@@ -63,6 +63,10 @@ function fakeRoom() {
         for (const socket of sockets.keys()) send(socket, { t: 'ops', from: me.id, batch: message.batch, ops: message.ops });
       } else if (message.t === 'cursor') {
         for (const socket of sockets.keys()) if (socket !== ws) send(socket, { t: 'cursor', from: me.id, at: message.at });
+      } else if (message.t === 'rename') {
+        // 改名字送給所有人，包含自己
+        me.name = message.name;
+        for (const socket of sockets.keys()) send(socket, { t: 'peer', peer: me });
       }
     });
     ws.onClose(() => {
@@ -130,6 +134,32 @@ test('shares a whiteboard: both people edit it, and each keeps their own board',
   await expect(bob.getByRole('group', { name: /^Variable / })).toBeVisible();
 
   await context.close();
+});
+
+// 同一個瀏覽器開兩個分頁：名字存在同一份 localStorage，後來的分頁換一個沒人用的；
+// 名字是在中文介面時取的，英文介面也用英文顯示（白板套件 0.1.26）
+test('two tabs in one browser get different names, shown in the interface language', async ({ page: first, isMobile }) => {
+  test.skip(isMobile, '兩個分頁的流程在桌機測過就好');
+  const room = fakeRoom();
+  await join(first, '勇敢烏龜', room);
+  await first.goto('/#/board/scratch');
+  await first.getByRole('button', { name: 'Share' }).click();
+  await first.getByRole('dialog', { name: 'Share this board' }).getByRole('button', { name: 'Create link' }).click();
+  await expect(first).toHaveURL(/room=[a-z0-9]{16}$/);
+  await first.keyboard.press('Escape');
+
+  const second = await first.context().newPage();
+  await second.routeWebSocket(/\/(room|view)\//, room);
+  await second.goto(first.url());
+  await expect(status(second)).toHaveText('2 people here');
+
+  await first.getByRole('button', { name: /^Shared room/ }).click();
+  const people = first.getByRole('list', { name: 'Shared room' }).getByRole('listitem');
+  await expect(people.first()).toContainText('Brave Turtle (you)');
+  await expect(people).toHaveCount(2);
+  const other = (await people.nth(1).innerText()).trim();
+  expect(other).not.toBe('Brave Turtle');
+  expect(other, 'no Chinese in an English interface').toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
 });
 
 // 只能看的連結（模擬面試的面試官）：?watch=…，看得到白板跟著動，但不能改，也不會動到自己的白板
