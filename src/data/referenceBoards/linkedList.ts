@@ -25,7 +25,8 @@ function reverseLinkedList(): BoardDoc {
     },
     {
       caption: 'Save next = 3, point 2 back at 1, then move forward again.',
-      elements: [list(['prev', 'next']), pointer('prev', 'prev', 'head', 1), pointer('curr', 'curr', 'head', 2), pointer('next', 'next', 'head', 2)],
+      // 2 改指回 1 之後，2 → 3 那條就沒了：3 還沒反轉，自己指向 None
+      elements: [list(['prev', 'none']), pointer('prev', 'prev', 'head', 1), pointer('curr', 'curr', 'head', 2), pointer('next', 'next', 'head', 2)],
     },
     { caption: example, elements: reversed },
     { caption: cost, elements: [...reversed, result] },
