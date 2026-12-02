@@ -22,6 +22,22 @@ function pointersInRange(elements: BoardDoc['elements']): string[] {
   });
 }
 
+/**
+ * 單向串列每個節點最多只有一個 next：第 i 個空隙是 'next' 表示 i 指向 i+1，'prev' 表示 i+1 指向 i，
+ * 所以節點 i 往外指的是右邊空隙的 'next'、左邊空隙的 'prev'，最後一個節點還有接回去的 cycle。
+ * 反轉串列時忘了拿掉舊的箭頭，就會畫出 1 ← 2 → 3 這種不可能的樣子。
+ */
+function nodesWithTwoNext(elements: BoardDoc['elements']): string[] {
+  return elements.flatMap((el) => {
+    if (el.type !== 'list' || el.variant !== 'linked' || !el.links) return [];
+    const links = el.links;
+    return el.items.flatMap((_, i) => {
+      const out = Number(links[i] === 'next') + Number(i > 0 && links[i - 1] === 'prev') + Number(i === el.items.length - 1 && el.cycle !== undefined);
+      return out > 1 ? [`${el.id} node ${i}: ${links.join(', ')}`] : [];
+    });
+  });
+}
+
 describe('reference boards', () => {
   it('has one board for every problem, in the file of its pattern', () => {
     for (const [pattern, made] of modules) {
@@ -43,6 +59,7 @@ describe('reference boards', () => {
       expect(doc.steps!.length, `${id}`).toBeLessThanOrEqual(MAX_STEPS);
       for (const step of doc.steps!) {
         expect(pointersInRange(step.elements), `${id} ${step.id}`).toEqual([]);
+        expect(nodesWithTwoNext(step.elements), `${id} ${step.id}`).toEqual([]);
         expect(
           boardToSvg({ elements: step.elements }, undefined, {
             measure: (s) => s.length * 8,
