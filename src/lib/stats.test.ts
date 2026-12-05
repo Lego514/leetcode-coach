@@ -13,29 +13,45 @@ import {
   newProblemsStartedOn,
   planToTarget,
   practiceAttempts,
+  practicePortions,
   practiceStreak,
-  streakDays,
   summarizePatterns,
   weeklyCounts,
 } from './stats';
 
+const solved = (day: string, problemId = 1, mode = 'solo') => ({ day, problemId, mode });
+
 describe('practiceStreak', () => {
   it('counts back from today, or from yesterday if today is empty', () => {
-    expect(practiceStreak(['2026-09-14', '2026-09-15', '2026-09-16'], '2026-09-16')).toBe(3);
-    expect(practiceStreak(['2026-09-14', '2026-09-15'], '2026-09-16')).toBe(2);
-    expect(practiceStreak(['2026-09-13'], '2026-09-16')).toBe(0);
+    const days = (...list: string[]) => practicePortions(list.map((day) => solved(day)), []);
+    expect(practiceStreak(days('2026-09-14', '2026-09-15', '2026-09-16'), '2026-09-16')).toBe(3);
+    expect(practiceStreak(days('2026-09-14', '2026-09-15'), '2026-09-16')).toBe(2);
+    // 9/14 用保護，9/15 沒保護、補簽期限 9/18 過了
+    expect(practiceStreak(days('2026-09-13'), '2026-09-19')).toBe(0);
   });
 
   it('counts days with only flashcards', () => {
-    const practiced = [{ day: '2026-09-14' }, { day: '2026-09-16' }];
+    const practiced = [solved('2026-09-14'), solved('2026-09-16')];
     const cards = [{ day: '2026-09-15' }, { day: '2026-09-16' }];
-    expect(practiceStreak(streakDays(practiced, cards), '2026-09-16')).toBe(3);
+    expect(practiceStreak(practicePortions(practiced, cards), '2026-09-16')).toBe(3);
     // 沒有卡片那天：9/14 練習存了一次保護，9/15 用掉，連續天數不斷（9/15 不算進天數）
-    expect(practiceStreak(streakDays(practiced, []), '2026-09-16')).toBe(2);
+    expect(practiceStreak(practicePortions(practiced, []), '2026-09-16')).toBe(2);
   });
 
   it('counts days with only behavioral practice', () => {
-    expect(practiceStreak(streakDays([{ day: '2026-09-16' }], [], [{ day: '2026-09-15' }]), '2026-09-16')).toBe(2);
+    expect(practiceStreak(practicePortions([solved('2026-09-16')], [], [{ day: '2026-09-15' }]), '2026-09-16')).toBe(2);
+  });
+});
+
+describe('practicePortions', () => {
+  it('counts each problem once a day, each round of cards and each rehearsal, and skips marked old problems', () => {
+    const attempts = [solved('2026-09-16', 1), solved('2026-09-16', 1), solved('2026-09-16', 2), solved('2026-09-16', 3, 'import'), solved('2026-09-15', 9, 'import')];
+    const cards = Array.from({ length: 11 }, () => ({ day: '2026-09-16' }));
+    const portions = practicePortions(attempts, cards, [{ day: '2026-09-16' }]);
+    // 兩題 + 兩回合卡片（11 張） + 一次開口練習
+    expect(portions.get('2026-09-16')).toBe(5);
+    // 只有批次標記的那天不算有練
+    expect(portions.has('2026-09-15')).toBe(false);
   });
 });
 

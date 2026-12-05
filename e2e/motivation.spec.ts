@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishRound } from './cards';
 
 // 讓人想繼續刷：今天的目標和連續天數保護、上週回顧、征服一題的慶祝、準備度、題型地圖、每週回顧。
 // 固定在星期一，上週回顧才會出現；示範資料照這一天編
@@ -115,4 +116,39 @@ test('shows shields, and uses one on a missed day', async ({ page }) => {
   await expect(goal.getByRole('listitem', { name: 'T: shield used' })).toBeVisible();
   await expect(goal).toContainText('Practice today to earn a shield');
   await page.screenshot({ path: 'test-results/shield-used.png' });
+});
+
+// 補簽：保護用完之後漏掉的一天，在之後三天內多做一份就補上，不算進天數
+test('offers a make-up when the shields are gone, and makes up the day with extra practice', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try it with demo data' }).click();
+  const goal = page.getByRole('region', { name: 'Today’s goal' });
+  await expect(goal).toContainText('41-day streak');
+
+  // 示範資料最後一天是 10/19（一）：10/20、10/21 用掉兩個保護，10/22（四）沒有保護了，10/25 以前還能補
+  await page.clock.setFixedTime(new Date('2026-10-23T12:00:00'));
+  await page.reload();
+  await expect(goal).toContainText('You missed Thu and your shields are used up. Do 2 more today to make it up and keep your streak.');
+  await expect(goal).toContainText('Make it up by Sun, Oct 25.');
+  // 還在等補簽，連續天數先不算斷
+  await expect(goal).toContainText('41-day streak');
+  await expect(goal.getByRole('listitem', { name: 'T: missed, can still make up' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/make-up-offer.png' });
+
+  // 一回合卡片是今天自己的一份，再一回合補 10/22
+  const known = new Map<string, string>();
+  await goal.getByRole('link', { name: 'Do a round of flashcards' }).click();
+  await finishRound(page, known);
+  await page.goto('/');
+  await expect(goal).toContainText('Do 1 more today');
+  await goal.getByRole('link', { name: 'Do a round of flashcards' }).click();
+  await finishRound(page, known);
+  await page.goto('/');
+
+  await expect(goal).toContainText('You missed yesterday, and today’s extra portion made it up, so your streak is safe.');
+  await expect(goal.getByRole('listitem', { name: 'T: made up' })).toBeVisible();
+  await expect(goal.locator('.streak-make-up')).toHaveCount(0);
+  // 補簽的那天不算進天數：41 天加上今天
+  await expect(goal).toContainText('42-day streak');
+  await page.screenshot({ path: 'test-results/made-up.png' });
 });

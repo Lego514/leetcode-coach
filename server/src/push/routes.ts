@@ -1,8 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { pushSubscribeSchema, pushUnsubscribeSchema, type PushConfigResponse } from '../../../shared/protocol';
-import { streakState } from '../../../shared/streak';
+import { dayPortions, streakState, type Portions, type StreakState } from '../../../shared/streak';
+import type { Database } from '../db/client';
 import { pushSubscriptions, records } from '../db/schema';
 import { HttpError, readJson, requireUser, type AppDeps, type AppEnv } from '../http';
 
@@ -62,24 +63,70 @@ function daysBefore(day: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** 到昨天為止連續練習了幾天；跟網頁一樣，漏掉的日子有保護就不算斷 */
-export function streakBefore(days: ReadonlySet<string>, today: string): number {
-  return streakState([...days].filter((day) => day < today), today).streak;
+/** 到昨天為止的連續天數；跟網頁一樣，漏掉的日子有保護、補簽或還在補簽期限內就不算斷 */
+export function streakBefore(portions: Portions, today: string): StreakState {
+  return streakState(new Map([...portions].filter(([day]) => day < today)), today);
 }
 
-/** 提醒的文字：有連續紀錄時提一下，比較有動力 */
-export function reminderMessage(locale: string, streak: number): PushMessage {
+/**
+ * 每天練了幾份，跟網頁的 practicePortions（src/lib/stats.ts）一樣：同一天同一題算一份、卡片一回合一份、
+ * 開口練習一次一份，批次標記的舊題不算；份數的算法共用 shared/streak.ts 的 dayPortions
+ */
+export async function portionsSince(db: Database, userId: string, since: string): Promise<Map<string, number>> {
+  const day = sql<string>`${records.data}->>'day'`;
+  const rows = await db
+    .select({
+      day,
+      problems: sql<number>`(count(distinct ${records.data}->>'problemId') filter (where ${records.collection} = 'attempts'))::int`,
+      cards: sql<number>`(count(*) filter (where ${records.collection} = 'cardReviews'))::int`,
+      rehearsals: sql<number>`(count(*) filter (where ${records.collection} = 'rehearsals'))::int`,
+    })
+    .from(records)
+    .where(
+      and(
+        eq(records.userId, userId),
+        inArray(records.collection, ['attempts', 'cardReviews', 'rehearsals']),
+        eq(records.deleted, false),
+        sql`${day} >= ${since}`,
+        sql`not (${records.collection} = 'attempts' and coalesce(${records.data}->>'mode', '') = 'import')`,
+      ),
+    )
+    .groupBy(day);
+  const portions = new Map<string, number>();
+  for (const row of rows) {
+    const count = dayPortions({ problems: Number(row.problems), cards: Number(row.cards), rehearsals: Number(row.rehearsals) });
+    if (count > 0) portions.set(row.day, count);
+  }
+  return portions;
+}
+
+/** 提醒的文字：有連續紀錄時提一下，比較有動力；保護用完、還能補簽時說今天要做幾份 */
+export function reminderMessage(locale: string, state: Pick<StreakState, 'streak' | 'pending'>): PushMessage {
   const url = './#/';
+  const { streak, pending } = state;
+  // 今天自己一份，加上每個等著補簽的日子一份
+  const need = pending.length + 1;
   if (locale === 'en') {
+    const missed = pending.length === 1 ? 'a day' : `${pending.length} days`;
     return {
       title: 'LeetCode Coach',
-      body: streak >= 2 ? `You’re on a ${streak}-day streak. One problem today keeps it going.` : 'You haven’t practiced today. Open today’s plan?',
+      body:
+        streak >= 1 && pending.length > 0
+          ? `Your shields are used up and you missed ${missed}. Do ${need} today (problems, flashcard rounds or out-loud practice) to make it up and keep your ${streak}-day streak.`
+          : streak >= 2
+            ? `You’re on a ${streak}-day streak. One problem today keeps it going.`
+            : 'You haven’t practiced today. Open today’s plan?',
       url,
     };
   }
   return {
     title: '刷題教練',
-    body: streak >= 2 ? `已經連續 ${streak} 天了，今天也寫一題吧。` : '今天還沒練習，打開看看今天的題目吧。',
+    body:
+      streak >= 1 && pending.length > 0
+        ? `保護用完了，還有 ${pending.length} 天沒練：今天做 ${need} 份（題目、卡片或開口練習都算）就能補簽，連續 ${streak} 天不會斷。`
+        : streak >= 2
+          ? `已經連續 ${streak} 天了，今天也寫一題吧。`
+          : '今天還沒練習，打開看看今天的題目吧。',
     url,
   };
 }
@@ -143,26 +190,15 @@ export function pushRoutes(deps: AppDeps, options: PushOptions | undefined) {
         const local = localTime(now, sub.timeZone);
         // 還沒到提醒時間，或今天已經處理過
         if (local.hour < sub.hour || sub.lastSentDay === local.day) continue;
-        const days = await db
-          .selectDistinct({ day: sql<string>`${records.data}->>'day'` })
-          .from(records)
-          .where(
-            and(
-              eq(records.userId, sub.userId),
-              eq(records.collection, 'attempts'),
-              eq(records.deleted, false),
-              // 連續天數最多算一年
-              sql`${records.data}->>'day' >= ${daysBefore(local.day, 366)}`,
-            ),
-          );
-        const practiced = new Set(days.map((d) => d.day));
+        // 連續天數最多算一年
+        const portions = await portionsSince(db, sub.userId, daysBefore(local.day, 366));
         await db.update(pushSubscriptions).set({ lastSentDay: local.day }).where(eq(pushSubscriptions.endpoint, sub.endpoint));
-        if (practiced.has(local.day)) {
+        if (portions.has(local.day)) {
           skipped += 1;
           continue;
         }
         try {
-          const result = await options.send(sub, reminderMessage(sub.locale, streakBefore(practiced, local.day)));
+          const result = await options.send(sub, reminderMessage(sub.locale, streakBefore(portions, local.day)));
           if (result === 'gone') {
             await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, sub.endpoint));
             removed += 1;

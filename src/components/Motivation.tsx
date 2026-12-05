@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { MAX_FREEZES, streakState } from '../../shared/streak';
+import { MAKE_UP_DAYS, MAKE_UP_LIMIT, MAKE_UP_PERIOD, MAX_FREEZES, streakState, type Portions, type StreakState } from '../../shared/streak';
 import { getPattern } from '../data/patterns';
 import type { Problem } from '../data/problems';
 import { useI18n } from '../i18n';
@@ -33,7 +33,7 @@ import { Sheet } from './ui';
 
 // 讓人想繼續刷的畫面：今天的目標和連續天數保護、做完一題的慶祝、準備度、題型地圖、每週回顧
 
-type DayState = 'done' | 'frozen' | 'missed' | 'today' | 'later';
+type DayState = 'done' | 'frozen' | 'madeUp' | 'pending' | 'missed' | 'today' | 'later';
 
 /** 連續天數的保護畫成盾牌：存著的是上色、打勾的盾牌（光從左上方來，左半邊亮一點），空位是虛線的藍圖 */
 function ShieldIcon({ filled }: { filled: boolean }) {
@@ -51,23 +51,54 @@ function ShieldIcon({ filled }: { filled: boolean }) {
 }
 
 /**
+ * 保護用完、還能補簽的日子：告訴使用者今天再做幾份就補得上、最晚哪天。
+ * 一份是一題、一回合卡片或一次開口練習（shared/streak.ts 的 dayPortions）
+ */
+function MakeUpOffer({ state, today }: { state: StreakState; today: Day }) {
+  const { t, fmt } = useI18n();
+  const m = t.motivation;
+  if (state.pending.length === 0) return null;
+  // 每個等著補簽的日子要多一份；今天還沒練的話，今天自己也要一份
+  const need = state.pending.length + (state.practicedToday ? 0 : 1);
+  const deadline = state.pending[0].deadline;
+  return (
+    <div className="streak-make-up" role="status">
+      <p>{rich(m.makeUpOffer(state.pending.map((p) => fmt.weekday(p.day)).join(m.listSeparator), need), { b: bold })}</p>
+      <p className="today-card-muted">
+        {deadline === today ? m.makeUpLastDay : m.makeUpDeadline(fmt.day(deadline))} {m.portionHint}
+      </p>
+      <Link className="btn btn-small" to="/cards">
+        {m.makeUpCards}
+      </Link>
+    </div>
+  );
+}
+
+/**
  * 今天頁最上面的一張卡：今天的目標（做 1 題或一回合卡片）、這週七天、連續天數保護、下一個目標，
  * 左邊是小的演算法樹，點進去看完整的
  */
-export function TodayCard({ days, tasks, ...tree }: TreeProps & { days: readonly Day[]; tasks: Omit<TodayTasks, 'checkedIn'> }) {
+export function TodayCard({ portions, tasks, ...tree }: TreeProps & { portions: Portions; tasks: Omit<TodayTasks, 'checkedIn'> }) {
   const { t, locale } = useI18n();
   const m = t.motivation;
   const { today } = tree;
-  const state = useMemo(() => streakState(days, today), [days, today]);
-  const practiced = useMemo(() => new Set(days), [days]);
+  const state = useMemo(() => streakState(portions, today), [portions, today]);
   const model = useTree(tree);
   const companion = useCompanion();
   const milestone = useMemo(() => nextMilestone(tree.problems, tree.progress, today), [tree.problems, tree.progress, today]);
   const frozen = new Set(state.frozen);
+  const madeUp = new Set(state.madeUp);
+  const pending = new Set(state.pending.map((p) => p.day));
   const weekStart = startOfWeek(today);
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const stateOf = (day: Day): DayState =>
-    day > today ? 'later' : practiced.has(day) ? 'done' : frozen.has(day) ? 'frozen' : day === today ? 'today' : 'missed';
+  const stateOf = (day: Day): DayState => {
+    if (day > today) return 'later';
+    if (portions.has(day)) return 'done';
+    if (frozen.has(day)) return 'frozen';
+    if (madeUp.has(day)) return 'madeUp';
+    if (pending.has(day)) return 'pending';
+    return day === today ? 'today' : 'missed';
+  };
   const { ready, fading, fruits } = model.state;
   const next = nextStage(model.state.started);
   const status = todayStatus({ ...tasks, checkedIn: state.practicedToday });
@@ -116,6 +147,8 @@ export function TodayCard({ days, tasks, ...tree }: TreeProps & { days: readonly
               {m.frozeYesterday}
             </p>
           )}
+          {madeUp.has(addDays(today, -1)) && <p className="streak-saved">{m.madeUpYesterday}</p>}
+          <MakeUpOffer state={state} today={today} />
           <p>{rich(m.streak(state.streak), { b: bold })}</p>
           <p className="shield-row" title={m.freezesHint(MAX_FREEZES)}>
             <span aria-hidden>{m.shieldsTitle}</span>
@@ -135,9 +168,15 @@ export function TodayCard({ days, tasks, ...tree }: TreeProps & { days: readonly
               <li key={day} className="streak-day" data-state={s} aria-label={m.dayLabel(m.weekdays[i], m.dayStates[s])}>
                 <span className="streak-dot" aria-hidden>
                   {s === 'frozen' && <ShieldIcon filled />}
-                  {s === 'done' && (
+                  {(s === 'done' || s === 'madeUp') && (
                     <svg className="streak-check" viewBox="0 0 24 24">
                       <path d="m7.5 12.5 3 3 6-6.5" />
+                    </svg>
+                  )}
+                  {/* 還能補簽：再做一份就補上 */}
+                  {s === 'pending' && (
+                    <svg className="streak-plus" viewBox="0 0 24 24">
+                      <path d="M12 7.5v9M7.5 12h9" />
                     </svg>
                   )}
                 </span>
@@ -166,7 +205,9 @@ export function TodayCard({ days, tasks, ...tree }: TreeProps & { days: readonly
               {t.tree.seeFull}
             </Link>
           </div>
-          <p className="field-hint">{m.freezesHint(MAX_FREEZES)}</p>
+          <p className="field-hint">
+            {m.freezesHint(MAX_FREEZES)} {m.makeUpHint(MAKE_UP_DAYS, MAKE_UP_LIMIT, MAKE_UP_PERIOD)}
+          </p>
         </div>
       </div>
     </section>

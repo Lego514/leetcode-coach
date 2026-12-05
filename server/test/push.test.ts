@@ -6,15 +6,38 @@ import { startTestServer, TestClient, type TestServer } from './helpers';
 const SECRET = 'cron-secret';
 const ENDPOINT = 'https://push.example.test/sub/1';
 
-function attempt(day: string) {
+function attempt(day: string, problemId = 1, mode = 'practice') {
   return {
     collection: 'attempts' as const,
     key: randomUUID(),
     updatedAt: 100,
     deleted: false,
-    data: { problemId: 1, day, at: `${day}T10:00:00.000Z`, rating: 'solo', mode: 'practice' },
+    data: { problemId, day, at: `${day}T10:00:00.000Z`, rating: 'solo', mode },
   };
 }
+
+function card(day: string) {
+  return {
+    collection: 'cardReviews' as const,
+    key: randomUUID(),
+    updatedAt: 100,
+    deleted: false,
+    data: { cardId: 'tip:heap-min', day, at: `${day}T10:00:00.000Z`, result: 'good' },
+  };
+}
+
+function rehearsal(day: string) {
+  return {
+    collection: 'rehearsals' as const,
+    key: randomUUID(),
+    updatedAt: 100,
+    deleted: false,
+    data: { questionId: 'tell-me-about-yourself', day, startedAt: `${day}T10:00:00.000Z`, limitSec: 120, usedSec: 90, covered: [] },
+  };
+}
+
+/** 每天練一份 */
+const perDay = (days: string[]) => new Map(days.map((day) => [day, 1]));
 
 describe('daily reminders', () => {
   let server: TestServer;
@@ -96,6 +119,24 @@ describe('daily reminders', () => {
     expect(sent[0].message.body).toBe('You’re on a 3-day streak. One problem today keeps it going.');
   });
 
+  it('counts flashcards and out-loud practice like the web app, but not marked old problems', async () => {
+    await subscribe(21, 'Asia/Taipei', ENDPOINT, 'en');
+    // 9/13 只批次標記了舊題（不算），9/14 開口練習，9/15 一回合卡片
+    await client.sync(0, [attempt('2026-09-13', 7, 'import'), rehearsal('2026-09-14'), ...Array.from({ length: 5 }, () => card('2026-09-15'))]);
+    server.clock.now = new Date('2026-09-16T13:30:00Z');
+    expect((await (await sendDue()).json()).sent).toBe(1);
+    expect(sent[0].message.body).toBe('You’re on a 2-day streak. One problem today keeps it going.');
+  });
+
+  it('says how much to do today when a missed day can still be made up', async () => {
+    await subscribe(21);
+    // 9/9、9/10 練習存了兩次保護，9/11、9/12 用掉，9/13 沒有保護：9/16 以前多做一份就補得上
+    await client.sync(0, [attempt('2026-09-09'), attempt('2026-09-10')]);
+    server.clock.now = new Date('2026-09-14T13:30:00Z');
+    expect((await (await sendDue()).json()).sent).toBe(1);
+    expect(sent[0].message.body).toBe('保護用完了，還有 1 天沒練：今天做 2 份（題目、卡片或開口練習都算）就能補簽，連續 2 天不會斷。');
+  });
+
   it('drops subscriptions the push service says are gone, and unsubscribes', async () => {
     await subscribe(21, 'Asia/Taipei', 'https://push.example.test/sub/gone');
     await subscribe(21, 'Asia/Taipei', ENDPOINT);
@@ -124,11 +165,23 @@ describe('reminder helpers', () => {
   });
 
   it('counts the streak up to yesterday', () => {
-    expect(streakBefore(new Set(['2026-09-13', '2026-09-14', '2026-09-15']), '2026-09-16')).toBe(3);
+    expect(streakBefore(perDay(['2026-09-13', '2026-09-14', '2026-09-15']), '2026-09-16').streak).toBe(3);
     // 每練習一天存一次保護：9/14 沒練用掉 9/13 存的，不會斷（跟網頁的連續天數一樣）
-    expect(streakBefore(new Set(['2026-09-13', '2026-09-15']), '2026-09-16')).toBe(2);
-    // 最多存兩次：連漏三天就斷了
-    expect(streakBefore(new Set(['2026-09-08', '2026-09-09', '2026-09-13', '2026-09-15']), '2026-09-16')).toBe(2);
-    expect(reminderMessage('en', 1).body).toBe('You haven’t practiced today. Open today’s plan?');
+    expect(streakBefore(perDay(['2026-09-13', '2026-09-15']), '2026-09-16').streak).toBe(2);
+    // 最多存兩次：連漏三天、第三天的補簽期限（9/15）也過了，就斷了
+    expect(streakBefore(perDay(['2026-09-08', '2026-09-09', '2026-09-13', '2026-09-15']), '2026-09-16').streak).toBe(2);
+    // 今天練的不算進「到昨天為止」
+    expect(streakBefore(perDay(['2026-09-15', '2026-09-16']), '2026-09-16')).toMatchObject({ streak: 1, practicedToday: false });
+    expect(reminderMessage('en', { streak: 1, pending: [] }).body).toBe('You haven’t practiced today. Open today’s plan?');
+  });
+
+  it('asks for one extra portion per missed day that can still be made up', () => {
+    const pending = [
+      { day: '2026-09-13', deadline: '2026-09-16' },
+      { day: '2026-09-14', deadline: '2026-09-17' },
+    ];
+    expect(reminderMessage('en', { streak: 5, pending }).body).toBe(
+      'Your shields are used up and you missed 2 days. Do 3 today (problems, flashcard rounds or out-loud practice) to make it up and keep your 5-day streak.',
+    );
   });
 });

@@ -24,6 +24,7 @@ import {
   planToTarget,
   problemsStartedOn,
   practiceAttempts,
+  practicePortions,
   needsRewrite,
   reviewsDoneOn,
 } from '../lib/stats';
@@ -141,9 +142,10 @@ export function TodayPage() {
   // 用今天開始時的狀態排今天的新題：今天才第一次練的題目當作還沒做過，做完一題清單才不會整個換掉。
   // 今天標記「以前刷過」的題目不算練習，照樣當作做過
   const practicedFirstToday = useMemo(() => new Set(problemsStartedOn(attempts ?? [], day)), [attempts, day]);
-  // 有練習的日子：練題目、微複習、講解練習都算；連續天數和每週回顧用
+  // 做過微複習或開口練習的日子：上週回顧用（連續天數用下面的 portions）
   const otherDays = useMemo(() => [...(cardReviews ?? []), ...(rehearsals ?? [])].map((r) => r.day), [cardReviews, rehearsals]);
-  const activeDays = useMemo(() => [...practiceAttempts(attempts ?? []).map((a) => a.day), ...otherDays], [attempts, otherDays]);
+  // 每天練了幾份：連續天數、保護和補簽用（shared/streak.ts）
+  const portions = useMemo(() => practicePortions(attempts ?? [], cardReviews ?? [], rehearsals ?? []), [attempts, cardReviews, rehearsals]);
   // 最近 Medium 常要看提示時，今天少排 Medium（設定可以關）；只會比使用者設的上限更嚴
   const adaptation = useMemo(
     () => adaptDifficulty(attempts ?? [], (id) => catalog.byId.get(id), day, settings.dailyNew),
@@ -286,7 +288,7 @@ export function TodayPage() {
 
         {loaded && attempts && (
           <TodayCard
-            days={activeDays}
+            portions={portions}
             tasks={{
               newDone: startedToday,
               newGoal: startedToday + newProblems.length,
