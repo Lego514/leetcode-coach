@@ -4561,6 +4561,51 @@ a.more-account:hover {
   border-color: var(--pen);
 }
 
+/* 補簽補上的日子：之後多做一份補回來的，跟有練習的日子同色，但只畫外框，看得出不是當天練的 */
+.streak-day[data-state='madeUp'] .streak-dot {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--level-4);
+}
+
+.streak-day[data-state='madeUp'] .streak-check {
+  stroke: var(--level-4);
+}
+
+/* 還能補簽的日子：虛線圈加一個「＋」，提醒再做一份 */
+.streak-day[data-state='pending'] .streak-dot {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--pen);
+}
+
+.streak-plus {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+/* 保護用完、還能補簽：今天再做幾份 */
+.streak-make-up {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--pen);
+  border-radius: var(--radius);
+  background: var(--pen-soft);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.streak-make-up p {
+  margin: 0;
+}
+
 .streak-day[data-state='today'] .streak-weekday {
   color: var(--pen);
   font-weight: 700;

@@ -1,33 +1,101 @@
 import { describe, expect, it } from 'vitest';
-import { streakState } from '../../shared/streak';
+import { dayPortions, MAKE_UP_LIMIT, streakState } from '../../shared/streak';
 import type { Problem } from '../data/problems';
 import { addDays } from './dates';
 import { conquests, isReady, nextMilestone, paceOf, todayStatus, patternLevels, progressBefore, readiness, weekSummary, winsFor } from './motivation';
 import { schedule, type Rating } from './srs';
+import { ROUND_SIZE } from './cards';
 
 const run = (start: string, n: number) => Array.from({ length: n }, (_, i) => addDays(start, i));
+/** 每天練一份；同一天寫兩次就是兩份 */
+const perDay = (days: readonly string[]) => {
+  const portions = new Map<string, number>();
+  for (const day of days) portions.set(day, (portions.get(day) ?? 0) + 1);
+  return portions;
+};
 
 describe('streakState', () => {
   it('earns a shield every day you practice and uses it on a missed day', () => {
-    expect(streakState(['2026-10-01'], '2026-10-01')).toMatchObject({ streak: 1, freezes: 1, practicedToday: true, frozen: [] });
+    expect(streakState(perDay(['2026-10-01']), '2026-10-01')).toMatchObject({ streak: 1, freezes: 1, practicedToday: true, frozen: [] });
     // 10/2 沒練，10/3 回來：保護用掉，連續天數不斷（沒練的那天不算進天數）；10/3 練了又存一次
-    expect(streakState(['2026-10-01', '2026-10-03'], '2026-10-03')).toMatchObject({ streak: 2, freezes: 1, frozen: ['2026-10-02'] });
+    expect(streakState(perDay(['2026-10-01', '2026-10-03']), '2026-10-03')).toMatchObject({ streak: 2, freezes: 1, frozen: ['2026-10-02'] });
   });
 
-  it('breaks without a shield, and does not count today until you practice', () => {
-    // 練一天只存一次：連漏兩天，第二天就斷了
-    expect(streakState(['2026-10-01'], '2026-10-04')).toMatchObject({ streak: 0, freezes: 0, frozen: ['2026-10-02'] });
-    expect(streakState(run('2026-10-01', 3), '2026-10-04')).toMatchObject({ streak: 3, freezes: 2, practicedToday: false });
+  it('breaks once a missed day has no shield and its make-up window has passed, and does not count today until you practice', () => {
+    // 練一天只存一次：10/2 用掉，10/3 沒有保護，等到 10/6 還沒多做一份就斷了
+    expect(streakState(perDay(['2026-10-01']), '2026-10-07')).toMatchObject({ streak: 0, freezes: 0, frozen: ['2026-10-02'], pending: [] });
+    expect(streakState(perDay(run('2026-10-01', 3)), '2026-10-04')).toMatchObject({ streak: 3, freezes: 2, practicedToday: false });
   });
 
   it('keeps at most two shields, and each covers one missed day', () => {
     const days = run('2026-09-01', 21);
-    const full = streakState(days, '2026-09-21');
-    expect(full).toMatchObject({ streak: 21, freezes: 2 });
-    // 連續漏兩天用掉兩次，第三天就斷了
-    expect(streakState([...days, '2026-09-24'], '2026-09-24')).toMatchObject({ streak: 22, frozen: ['2026-09-22', '2026-09-23'] });
-    // 斷掉後重新開始，那天練習又存一次
-    expect(streakState([...days, '2026-09-25'], '2026-09-25')).toMatchObject({ streak: 1, freezes: 1 });
+    expect(streakState(perDay(days), '2026-09-21')).toMatchObject({ streak: 21, freezes: 2 });
+    // 連續漏兩天用掉兩次
+    expect(streakState(perDay([...days, '2026-09-24']), '2026-09-24')).toMatchObject({ streak: 22, frozen: ['2026-09-22', '2026-09-23'] });
+    // 第三天沒練、保護用完：過了補簽期限就斷，之後重新開始，那天練習又存一次
+    expect(streakState(perDay([...days, '2026-09-28']), '2026-09-28')).toMatchObject({ streak: 1, freezes: 1, madeUp: [], pending: [] });
+  });
+});
+
+describe('make-up days (補簽)', () => {
+  const days = run('2026-09-01', 21);
+
+  it('waits while a missed day can still be made up, telling you by when', () => {
+    // 9/22、9/23 用掉保護，9/24 沒有保護：9/27 以前多做一份就能補上，先不算斷
+    const state = streakState(perDay([...days, '2026-09-25']), '2026-09-25');
+    expect(state).toMatchObject({ streak: 22, frozen: ['2026-09-22', '2026-09-23'], madeUp: [], pending: [{ day: '2026-09-24', deadline: '2026-09-27' }] });
+    // 今天還沒練也一樣在等
+    expect(streakState(perDay(days.concat()), '2026-09-25').pending).toEqual([{ day: '2026-09-24', deadline: '2026-09-27' }]);
+  });
+
+  it('makes up a missed day with an extra portion done within three days, without counting it', () => {
+    // 9/25 練了兩份：一份是 9/25 自己的，一份補 9/24
+    const today = streakState(perDay([...days, '2026-09-25', '2026-09-25']), '2026-09-25');
+    expect(today).toMatchObject({ streak: 22, madeUp: ['2026-09-24'], pending: [] });
+    // 9/27 才多做也來得及；9/28 就太晚了
+    expect(streakState(perDay([...days, '2026-09-27', '2026-09-27']), '2026-09-27')).toMatchObject({ streak: 22, madeUp: ['2026-09-24'] });
+    expect(streakState(perDay([...days, '2026-09-28', '2026-09-28']), '2026-09-28')).toMatchObject({ streak: 1, madeUp: [] });
+  });
+
+  it('uses shields first, so extra work is only spent when the shields are gone', () => {
+    const state = streakState(perDay(['2026-10-01', '2026-10-01', '2026-10-03', '2026-10-03']), '2026-10-03');
+    expect(state).toMatchObject({ streak: 2, frozen: ['2026-10-02'], madeUp: [] });
+  });
+
+  it('needs one extra portion for each missed day', () => {
+    // 練了 9/1–9/21，9/22–9/23 用保護，9/24、9/25 都沒練：9/26 要做三份才補得上兩天
+    const two = streakState(perDay([...days, '2026-09-26', '2026-09-26']), '2026-09-26');
+    expect(two).toMatchObject({ madeUp: ['2026-09-24'], pending: [{ day: '2026-09-25', deadline: '2026-09-28' }] });
+    const three = streakState(perDay([...days, '2026-09-26', '2026-09-26', '2026-09-26']), '2026-09-26');
+    expect(three).toMatchObject({ streak: 22, madeUp: ['2026-09-24', '2026-09-25'], pending: [] });
+  });
+
+  // 每三天一輪：練一天做兩份、漏兩天。漏的第一天用前一天存的保護，第二天靠下一輪多做的一份補簽
+  const everyThirdDay = (rounds: number) => run('2026-09-01', rounds * 3).filter((_, i) => i % 3 === 0).flatMap((day) => [day, day]);
+
+  it(`allows at most ${MAKE_UP_LIMIT} make-up days in any 30 days`, () => {
+    const state = streakState(perDay(everyThirdDay(12)), '2026-10-05');
+    // 9/12 是 30 天裡的第四次：斷掉；到 10/3 時 9/3 已經超過 30 天，又能補了
+    expect(state.madeUp).toEqual(['2026-09-03', '2026-09-06', '2026-09-09', '2026-10-03']);
+    // 9/30 也因為上限斷過，10/1 重新開始：10/1、10/4 兩天
+    expect(state.streak).toBe(2);
+  });
+
+  it('drops a waiting make-up once the streak breaks anyway', () => {
+    // 9/3、9/6 補簽了；9/9 還在等（期限 9/12），但 9/10 也沒練、已經到上限：斷了，9/9 也不用等了
+    expect(streakState(perDay(everyThirdDay(3)), '2026-09-11')).toMatchObject({ streak: 0, madeUp: ['2026-09-03', '2026-09-06'], pending: [] });
+    // 9/10 還沒過完（今天）的話，9/9 照樣在等
+    expect(streakState(perDay(everyThirdDay(3)), '2026-09-10').pending).toEqual([{ day: '2026-09-09', deadline: '2026-09-12' }]);
+  });
+});
+
+describe('dayPortions', () => {
+  it('counts a problem, a round of cards, or a rehearsal as one portion each', () => {
+    expect(dayPortions({ problems: 0, cards: 0, rehearsals: 0 })).toBe(0);
+    expect(dayPortions({ problems: 2, cards: ROUND_SIZE * 2, rehearsals: 1 })).toBe(5);
+    // 練一點點也算當天有打卡
+    expect(dayPortions({ problems: 0, cards: 3, rehearsals: 0 })).toBe(1);
+    expect(dayPortions({ problems: 1, cards: 3, rehearsals: 0 })).toBe(1);
   });
 });
 

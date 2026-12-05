@@ -1,6 +1,6 @@
 import { PATTERN_ORDER, type PatternId } from '../data/patterns';
 import type { Problem } from '../data/problems';
-import { streakState } from '../../shared/streak';
+import { dayPortions, streakState, type Portions } from '../../shared/streak';
 import { addDays, diffDays, startOfWeek, type Day } from './dates';
 import { masteryOf, recallOn, stageOf, type Rating, type ReviewState } from './srs';
 
@@ -36,18 +36,34 @@ export function newProblemsStartedOn(attempts: readonly AttemptLike[], day: Day)
   return problemsStartedOn(attempts, day).length;
 }
 
-/** 連續練習天數；今天還沒練習時算到昨天，不會因為早上打開就歸零。漏掉的日子有保護就不會斷（見 shared/streak.ts） */
-export function practiceStreak(days: Iterable<Day>, today: Day): number {
-  return streakState(days, today).streak;
+/** 連續練習天數；今天還沒練習時算到昨天，不會因為早上打開就歸零。漏掉的日子有保護或補簽就不會斷（見 shared/streak.ts） */
+export function practiceStreak(portions: Portions, today: Day): number {
+  return streakState(portions, today).streak;
 }
 
-/** 算連續天數用的日子：有練習題目，或做過微複習 */
-export function streakDays(
-  practiced: readonly { day: Day }[],
+/**
+ * 每天練了幾份，算連續天數和補簽用：練題目（同一天同一題只算一份，批次標記的舊題不算）、
+ * 微複習（一回合一份）、開口練習都算。份數的算法在 shared/streak.ts 的 dayPortions，每日提醒也用同一個
+ */
+export function practicePortions(
+  attempts: readonly { day: Day; problemId: number; mode: string }[],
   cardReviews: readonly { day: Day }[],
   rehearsals: readonly { day: Day }[] = [],
-): Day[] {
-  return [...practiced, ...cardReviews, ...rehearsals].map((item) => item.day);
+): Map<Day, number> {
+  const counts = new Map<Day, { problems: Set<number>; cards: number; rehearsals: number }>();
+  const countsOn = (day: Day) => {
+    const existing = counts.get(day);
+    if (existing) return existing;
+    const fresh = { problems: new Set<number>(), cards: 0, rehearsals: 0 };
+    counts.set(day, fresh);
+    return fresh;
+  };
+  for (const a of practiceAttempts(attempts)) countsOn(a.day).problems.add(a.problemId);
+  for (const c of cardReviews) countsOn(c.day).cards += 1;
+  for (const r of rehearsals) countsOn(r.day).rehearsals += 1;
+  return new Map(
+    [...counts].map(([day, c]) => [day, dayPortions({ problems: c.problems.size, cards: c.cards, rehearsals: c.rehearsals })]),
+  );
 }
 
 /** 最長連續幾天；日子不用排序，重複的會合併 */

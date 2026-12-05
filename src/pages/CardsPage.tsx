@@ -34,7 +34,7 @@ import {
 } from '../lib/cards';
 import type { Catalog } from '../lib/catalog';
 import { formatDuration } from '../lib/dates';
-import { practiceAttempts, practiceStreak, streakDays } from '../lib/stats';
+import { practicePortions, practiceStreak } from '../lib/stats';
 import { useRestTimer, type RestTimer } from '../lib/useRestTimer';
 import { recordCardReview } from '../store/actions';
 import type { AttemptRecord, CardReviewRecord, ProgressRecord } from '../store/db';
@@ -269,7 +269,7 @@ function Round({ catalog, progress, reviews, attempts, scope, settings, timerBut
         forgotExplain={cards.some((c, i) => firstTry[i] === 'again' && c.options.length === 0)}
         problems={catalog.byId}
         todayCount={reviews.filter((r) => r.day === day).length}
-        streak={practiceStreak(streakDays(practiceAttempts(attempts), reviews, rehearsals ?? []), day)}
+        streak={practiceStreak(practicePortions(attempts, reviews, rehearsals ?? []), day)}
         onAgain={onAgain}
       />
     );
