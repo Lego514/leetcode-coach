@@ -19,15 +19,19 @@ const VIEW_ID = 'v'.repeat(24);
 
 /**
  * 跟真的伺服器一樣：照收到的順序套用修改，再傳給所有人（包含送的人）。
- * /view/… 連進來的人只能看：init 裡沒有只能看的代碼，送來的修改擋下來
+ * /view/… 連進來的人只能看：init 裡沒有只能看的代碼，送來的修改擋下來。
+ * 擋下來或放不下（超過 maxElements 個元件，真的伺服器是 800）的修改退回，接著送一次 init 重新同步。
+ * batches 記著收到的每一批修改的編號，看用戶端有沒有一直重送
  */
-function fakeRoom() {
+function fakeRoom(maxElements = 800) {
   let doc: { elements: El[]; steps?: unknown[] } = { elements: [] };
   let stored = false;
   let n = 0;
   const sockets = new Map<WebSocketRoute, Peer>();
+  const batches: number[] = [];
   const send = (ws: WebSocketRoute, message: unknown) => ws.send(JSON.stringify(message));
-  const apply = (ops: Op[]) => {
+  /** 套用一批修改後的內容（還沒存回房間） */
+  const applied = (ops: Op[]) => {
     let elements = [...doc.elements];
     let steps = doc.steps;
     for (const op of ops) {
@@ -38,9 +42,9 @@ function fakeRoom() {
       } else if (op.k === 'del') elements = elements.filter((el) => el.id !== op.id);
       else steps = op.steps.length > 0 ? op.steps : undefined;
     }
-    doc = steps ? { elements, steps } : { elements };
+    return steps ? { elements, steps } : { elements };
   };
-  return (ws: WebSocketRoute) => {
+  const handler = (ws: WebSocketRoute) => {
     n += 1;
     const viewer = new URL(ws.url()).pathname.includes('/view/');
     const me: Peer = {
@@ -53,12 +57,20 @@ function fakeRoom() {
     send(ws, { t: 'init', you: me, doc, empty: !stored && doc.elements.length === 0, peers, ...(!viewer && { viewId: VIEW_ID }) });
     for (const other of sockets.keys()) send(other, { t: 'join', peer: me });
     sockets.set(ws, me);
+    const refuse = (batch: number, reason: 'read_only' | 'too_large') => {
+      send(ws, { t: 'reject', batch, reason });
+      const others = [...sockets].filter(([socket]) => socket !== ws).map(([, peer]) => peer);
+      send(ws, { t: 'init', you: me, doc, empty: false, peers: others, ...(!viewer && { viewId: VIEW_ID }) });
+    };
     ws.onMessage((raw) => {
       const message = JSON.parse(String(raw));
+      if (message.t === 'ops') batches.push(message.batch);
       if (message.t === 'ops' && viewer) {
-        send(ws, { t: 'reject', batch: message.batch, reason: 'read_only' });
+        refuse(message.batch, 'read_only');
       } else if (message.t === 'ops') {
-        apply(message.ops);
+        const next = applied(message.ops);
+        if (next.elements.length > maxElements) return refuse(message.batch, 'too_large');
+        doc = next;
         stored = true;
         for (const socket of sockets.keys()) send(socket, { t: 'ops', from: me.id, batch: message.batch, ops: message.ops });
       } else if (message.t === 'cursor') {
@@ -74,6 +86,7 @@ function fakeRoom() {
       for (const socket of sockets.keys()) send(socket, { t: 'leave', id: me.id });
     });
   };
+  return Object.assign(handler, { batches });
 }
 
 async function join(page: Page, name: string, room: (ws: WebSocketRoute) => void) {
@@ -214,4 +227,32 @@ test('a view-only link watches the shared board without editing it', async ({ pa
   await expect(bob.getByRole('group', { name: /^Array nums/ })).toHaveCount(0);
 
   await context.close();
+});
+
+// 房間放不下的修改（真的伺服器是 800 個元件，這裡設成 1 個）：退回一次、換回房間的內容、標題列說為什麼。
+// 0.1.26 以前會在退回、重新同步、重送之間一直繞，畫面上什麼都沒說（白板套件 0.1.27）
+test('a change the shared room refuses is undone once, and the header says why', async ({ page: alice, isMobile }) => {
+  test.skip(isMobile, '共用的流程在桌機測過就好；手機上的提示在白板套件的 e2e 測');
+  const room = fakeRoom(1);
+  await join(alice, 'Alice', room);
+  await alice.goto('/#/board/scratch');
+  await alice.getByRole('button', { name: 'Array', exact: true }).click();
+  await alice.getByRole('button', { name: 'Share' }).click();
+  await alice.getByRole('dialog', { name: 'Share this board' }).getByRole('button', { name: 'Create link' }).click();
+  await expect(alice.getByRole('textbox', { name: 'Can edit' })).toHaveValue(alice.url());
+  await alice.keyboard.press('Escape');
+  await expect(status(alice)).toHaveText('1 person here');
+
+  // 第二個元件放不下：變數退回，標題列說為什麼
+  await alice.getByRole('button', { name: 'Variable', exact: true }).click();
+  await expect(status(alice)).toHaveText('Board too big to share, so your last change was undone');
+  await expect(alice.getByRole('group', { name: /^Variable / })).toHaveCount(0);
+
+  // 改陣列：房間接受，提示消失。房間只收到放進房間、加變數、改陣列這三批，被退回的沒有重送
+  await alice.getByRole('group', { name: /^Array nums/ }).dblclick();
+  await alice.getByRole('textbox', { name: 'Cell 0' }).fill('7');
+  await alice.keyboard.press('Enter');
+  await expect(alice.getByRole('group', { name: 'Array nums: 7, 2, 3, 4' })).toBeVisible();
+  await expect(status(alice)).toHaveText('1 person here');
+  expect(room.batches).toEqual([1, 2, 3]);
 });
