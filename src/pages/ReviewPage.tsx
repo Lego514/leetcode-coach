@@ -181,6 +181,35 @@ function ReviewQueue({
   );
 }
 
+// 重寫的三步，畫成三格小圖（24×24、線條 1.8，跟導覽列的圖示一樣）
+const REWRITE_ICONS = {
+  // 劃掉的眼睛：不看筆記
+  noNotes: (
+    <path d="M3 3l18 18M10.6 6.1A9.4 9.4 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.2-3.2 3.5M6.6 7.6C4.6 8.9 3.2 10.8 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.4 4.2-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  ),
+  // 程式碼的角括號：從頭寫到通過
+  write: <path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" />,
+  // 燈泡：照用了多少提示評分
+  rate: <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z" />,
+} as const;
+
+/** 上次靠提示或解答的題：不看筆記 → 從頭寫到通過 → 照用了多少提示評分 */
+function RewriteSteps() {
+  const { t } = useI18n();
+  return (
+    <ol className="rewrite-steps">
+      {(Object.keys(REWRITE_ICONS) as (keyof typeof REWRITE_ICONS)[]).map((step) => (
+        <li key={step}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {REWRITE_ICONS[step]}
+          </svg>
+          <span>{t.review.rewriteSteps[step]}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 interface ReviewCardProps {
   problem: Problem;
   progress: ProgressRecord;
@@ -245,7 +274,7 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
       {rewrite ? (
         <div className="review-step review-rewrite">
           <h3>{t.review.rewriteTitle}</h3>
-          <p>{t.review.rewriteBody(t.ratings[progress.lastRating].label)}</p>
+          <RewriteSteps />
           <div className="btn-row" style={{ marginTop: 16 }}>
             <Link className="btn btn-primary" to={`/practice/${problem.id}`}>
               {t.review.rewriteStart}

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openAdvancedSettings } from './settings';
+import { openMoreActions } from './info';
 
 test('schedules reviews with FSRS and reschedules them when the target retention changes', async ({ page }) => {
   // 先標記一題「記得很清楚」：第一次自己解出，FSRS 排在 2 天後
@@ -39,6 +40,7 @@ test('schedules reviews with FSRS and reschedules them when the target retention
 // 最熟的情況：很快解出，而且講得清楚。很快但還沒講，說明會提示去講一次；講清楚之後這題重排、隔更久
 test('counts a fast solve as Easy once it is explained clearly', async ({ page }) => {
   await page.goto('/#/problems/1');
+  await openMoreActions(page);
   await page.getByRole('button', { name: 'Record without timer' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/Minutes spent/).fill('5');

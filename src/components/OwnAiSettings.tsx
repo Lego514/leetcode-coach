@@ -66,9 +66,20 @@ export function OwnAiSettings() {
   }
 
   return (
-    <Sheet title={a.title} id="own-ai">
+    // 畫面上一句；能用在哪、金鑰存在哪、訂閱為什麼不行收在 ⓘ
+    <Sheet
+      title={a.title}
+      id="own-ai"
+      info={
+        <>
+          <p>{a.intro}</p>
+          <p>{a.privacy}</p>
+          <p>{a.subscriptionNote}</p>
+        </>
+      }
+    >
       <div className="sheet-body stack" style={{ gap: 12 }}>
-        <p className="sheet-note">{a.intro}</p>
+        <p className="sheet-note">{a.lede}</p>
         {saved && (
           <p className="own-ai-current" role="status">
             {a.current(PROVIDER_INFO[saved.provider].label, saved.model, maskKey(saved.apiKey))}
@@ -85,11 +96,16 @@ export function OwnAiSettings() {
               ))}
             </select>
           </label>
-          <label className="field">
-            <span className="field-label">{a.key}</span>
+          {/* 說明不放在 <label> 裡：欄位的名字才只有「API 金鑰」 */}
+          <div className="field">
+            <label className="field-label" htmlFor={`${id}-key`}>
+              {a.key}
+            </label>
             <input
+              id={`${id}-key`}
               className="input"
               type="password"
+              aria-describedby={`${id}-key-hint`}
               autoComplete="off"
               spellCheck={false}
               value={apiKey}
@@ -99,7 +115,10 @@ export function OwnAiSettings() {
                 setMessage(null);
               }}
             />
-          </label>
+            <span className="field-hint" id={`${id}-key-hint`}>
+              {a.keyHint}
+            </span>
+          </div>
           <label className="field span-2">
             <span className="field-label">{a.model}</span>
             <input className="input" list={`${id}-models`} spellCheck={false} value={model} onChange={(e) => setModel(e.target.value)} />
@@ -134,8 +153,6 @@ export function OwnAiSettings() {
             </button>
           )}
         </div>
-        <p className="field-hint">{a.privacy}</p>
-        <p className="field-hint">{a.subscriptionNote}</p>
       </div>
     </Sheet>
   );

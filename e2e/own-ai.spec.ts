@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { openInfo } from './info';
 
 // 自己的 AI 金鑰：瀏覽器直接呼叫 AI。測試裡攔下 Anthropic、OpenAI 的網址，換成假的回應，不會花到錢
 
@@ -95,6 +96,10 @@ test('adds my own Anthropic key and gets explanation feedback without signing in
   await page.goto('/#/settings');
   const settings = page.getByRole('region', { name: 'Your own AI key' });
   await expect(settings.getByLabel('AI service')).toHaveValue('anthropic');
+  // 金鑰存在哪寫在欄位下面；其他說明收在 ⓘ
+  await expect(settings.getByText('Stays in this browser; never sent to our server.')).toBeVisible();
+  await openInfo(settings);
+  await expect(settings).toContainText('It never reaches our server');
   await settings.getByLabel('API key', { exact: true }).fill('sk-ant-test-1234567890');
   await settings.getByRole('button', { name: 'Test connection' }).click();
   await expect(settings).toContainText('Connected. Found 2 models.');
