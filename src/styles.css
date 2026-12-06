@@ -698,6 +698,76 @@ kbd,
   border-top: 1px solid var(--rule);
 }
 
+/* 第一次打開的三個步驟：圓圈裡的數字、說明、右邊就是要按的按鈕；第一題那步的數字用主色 */
+.welcome-steps {
+  counter-reset: welcome;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome-steps > li {
+  counter-increment: welcome;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  color: var(--ink);
+}
+
+.welcome-steps > li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.welcome-steps > li::before {
+  content: counter(welcome);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.welcome-steps > li:last-child:has(.btn-primary)::before {
+  border-color: var(--pen);
+  background: var(--pen);
+  color: var(--on-pen);
+}
+
+.welcome-steps .field-hint {
+  margin-top: 2px;
+}
+
+.welcome-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--rule);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--sheet-2);
+}
+
+.welcome-demo .field-hint {
+  flex: 1 1 240px;
+}
+
+@media (max-width: 599px) {
+  .welcome-steps > li {
+    padding: 12px 16px;
+  }
+
+  .welcome-demo {
+    padding: 12px 16px 14px;
+  }
+}
+
 .problem-row {
   display: grid;
   grid-template-columns: 14px minmax(0, 1fr) auto;
@@ -6392,4 +6462,76 @@ button.head-item-slot:hover {
 
 .github-status[data-linked] {
   color: var(--ink);
+}
+
+/* 模擬面試・講解的設定：一行摘要（題目在上、細節在下），右邊是「調整」；要改才打開下面的欄位 */
+.mock-summary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet-2);
+}
+
+.mock-summary-text {
+  min-width: 0;
+}
+
+.mock-summary-problem {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.mock-summary-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.mock-summary-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mock-summary-facts svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* 關掉的（不錄音、沒有逐字稿）淡一點 */
+.mock-summary-facts li[data-off] {
+  color: var(--ink-3);
+}
+
+.mock-adjust-toggle {
+  flex: none;
+}
+
+/* .stack 是 flex，蓋過了 hidden 屬性 */
+.mock-adjust[hidden] {
+  display: none;
+}
+
+.mock-adjust-toggle .chevron {
+  transition: transform 0.15s ease;
+}
+
+.mock-adjust-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mock-adjust-toggle .chevron {
+    transition: none;
+  }
 }

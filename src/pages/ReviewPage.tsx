@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useToast } from '../components/toast';
 import { ReviewForecast } from '../components/ReviewForecast';
 import { SpotArt } from '../components/SpotArt';
@@ -29,8 +29,9 @@ export function ReviewPage() {
   const attempts = useAttempts();
   const [skipped, setSkipped] = useState<number[]>([]);
   const [doneCount, setDoneCount] = useState(0);
-  // 在清單上點了哪一題，就先做它
-  const [picked, setPicked] = useState<number | null>(null);
+  // 在清單上點了哪一題，就先做它；從今天頁的「複習」來的（?problem=N）也是
+  const [params] = useSearchParams();
+  const [picked, setPicked] = useState<number | null>(() => Number(params.get('problem')) || null);
   // 做完今天的上限後，按「再複習 5 題」加上去（只算這次打開的時候）
   const [extra, setExtra] = useState(0);
 

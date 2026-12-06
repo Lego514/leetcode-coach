@@ -8,7 +8,7 @@ import { recallOn } from '../lib/srs';
 import { dueState, needsRewrite } from '../lib/stats';
 import { fadeOf, recallPercent } from '../lib/tree';
 import type { ProgressRecord } from '../store/db';
-import { DifficultyTag, LeetCodeLink, MasteryCell, stageLabel } from './ui';
+import { AgainIcon, CheckIcon, DifficultyTag, LeetCodeLink, MasteryCell, PlayPauseIcon, stageLabel } from './ui';
 
 interface ProblemRowProps {
   problem: Problem;
@@ -79,5 +79,34 @@ export function ProblemRow({ problem, progress, today, marked, showPattern, comp
         {actions}
       </div>
     </div>
+  );
+}
+
+interface RowActionsProps {
+  problem: Problem;
+  /** 到期的題目：主要按鈕是「複習」，打開複習頁先做這題（要重寫、計時寫一次都在複習頁裡） */
+  review?: boolean;
+  /** 題庫一整頁都是題目，主要按鈕不用強調色 */
+  plain?: boolean;
+  onLog: () => void;
+}
+
+/** 題目列的兩個按鈕：計時做（到期的題是複習），和已經在 LeetCode 寫完、直接記下來 */
+export function RowActions({ problem, review, plain, onLog }: RowActionsProps) {
+  const { t } = useI18n();
+  return (
+    <>
+      <Link
+        className={plain ? 'btn btn-small' : 'btn btn-small btn-primary'}
+        to={review ? `/review?problem=${problem.id}` : `/practice/${problem.id}`}
+      >
+        {review ? <AgainIcon /> : <PlayPauseIcon running={false} />}
+        {review ? t.common.reviewIt : t.common.startTimed}
+      </Link>
+      <button type="button" className="btn btn-small btn-quiet" onClick={onLog}>
+        <CheckIcon />
+        {t.common.logIt}
+      </button>
+    </>
   );
 }

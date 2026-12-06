@@ -106,6 +106,15 @@ export function PlayPauseIcon({ running }: { running: boolean }) {
   );
 }
 
+/** 打勾：已經寫完、記下來（題目列的「已寫完」） */
+export function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m3.5 8.5 3 3 6-7" />
+    </svg>
+  );
+}
+
 /** 麥克風：開口講解（複習頁的「講一次」） */
 export function MicIcon() {
   return (

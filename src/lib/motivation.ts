@@ -2,7 +2,7 @@ import { PATTERN_ORDER, type PatternId } from '../data/patterns';
 import { DIFFICULTIES } from '../../shared/constants';
 import type { Difficulty, Problem } from '../data/problems';
 import { addDays, type Day } from './dates';
-import { recallOn, replay, stageOf, type Rating, type ReviewState } from './srs';
+import { recallOn, replay, stageOf, type Rating, type ReviewState, type StageInput } from './srs';
 
 // 讓人想繼續刷的東西：看得到自己變強（題型等級、準備度、每週回顧）和「征服」的時刻。
 // 全部從練習紀錄和複習排程算出來，不另外存。
@@ -272,4 +272,32 @@ export function nextStep({
   const first = newProblems[0];
   if (first) return { kind: 'new', problem: { id: first.id, title: first.title } };
   return cardsToday === 0 ? { kind: 'cards' } : null;
+}
+
+/** 「講一次就已熟練」最多列幾題：太多就變成另一份待辦清單 */
+export const ONE_EXPLANATION_LIMIT = 3;
+
+type MasteryCandidate = StageInput & Pick<ReviewState, 'due'> & Partial<Pick<ReviewState, 'stability'>>;
+
+/**
+ * 記得住、只差講清楚一次就「已熟練」的題（階段是 remembered：從來沒講過，或最近一次沒講清楚）。
+ * 到期的不列（複習頁的「現在講一次」會帶到），今天已經講過的也不列（講清楚了就升級，沒講清楚今天不再催）。
+ * 記得最牢的（穩定度高）先列，一樣的照題號
+ */
+export function oneExplanationAway<P extends { id: number }>(
+  problems: readonly P[],
+  progress: ReadonlyMap<number, MasteryCandidate>,
+  today: Day,
+  explainedToday: ReadonlySet<number>,
+  limit = ONE_EXPLANATION_LIMIT,
+): P[] {
+  return problems
+    .flatMap((problem) => {
+      const state = progress.get(problem.id);
+      if (!state || stageOf(state) !== 'remembered' || state.due <= today || explainedToday.has(problem.id)) return [];
+      return [{ problem, stability: state.stability ?? state.interval }];
+    })
+    .sort((a, b) => b.stability - a.stability || a.problem.id - b.problem.id)
+    .slice(0, limit)
+    .map(({ problem }) => problem);
 }

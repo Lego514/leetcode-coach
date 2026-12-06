@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { AddProblemForm } from '../components/AddProblemForm';
-import { ProblemRow } from '../components/ProblemRow';
+import { ProblemRow, RowActions } from '../components/ProblemRow';
 import { RecordDialog } from '../components/RecordDialog';
 import { useToast } from '../components/toast';
 import { Dialog, MasteryLegend, PageHead, Sheet } from '../components/ui';
@@ -36,7 +36,8 @@ export function ProblemsPage() {
   const [params, setParams] = useSearchParams();
   const [recording, setRecording] = useState<Problem | null>(null);
   const [adding, setAdding] = useState(false);
-  const [selecting, setSelecting] = useState(false);
+  // 今天頁的「標記」連到 ?mark=1：直接進入勾選以前刷過的題
+  const [selecting, setSelecting] = useState(() => params.get('mark') === '1');
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
 
   // 網址參數可能被手動改過，不認得的值就退回預設
@@ -110,6 +111,7 @@ export function ProblemsPage() {
   function stopSelecting() {
     setSelecting(false);
     setSelected(new Set());
+    if (latestParams.current.has('mark')) setParam('mark', '', '');
   }
 
   return (
@@ -264,14 +266,7 @@ export function ProblemsPage() {
                               />
                             )
                           ) : (
-                            <>
-                              <Link className="btn btn-small" to={`/practice/${p.id}`}>
-                                {t.common.start}
-                              </Link>
-                              <button className="btn btn-small btn-quiet" onClick={() => setRecording(p)}>
-                                {t.common.record}
-                              </button>
-                            </>
+                            <RowActions problem={p} plain onLog={() => setRecording(p)} />
                           )
                         }
                       />

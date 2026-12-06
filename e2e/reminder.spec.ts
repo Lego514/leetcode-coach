@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { logFirstNewProblem } from './record';
 
 // 每日提醒：瀏覽器的通知權限和推播訂閱換成假的（測試裡沒有推播服務，service worker 也關掉了），
 // 確認設定頁會把訂閱和時間交給伺服器、關掉時取消。真的寄送在 server/test/push.test.ts 測。
@@ -55,7 +56,8 @@ test('turns the reminder on from Today, changes it in Settings, turns it off, an
 
   await register(page, 'reminder@e2e.test');
 
-  // 今天頁一鍵打開：時間是預設的 20:00，時區是瀏覽器的
+  // 今天頁一鍵打開：時間是預設的 20:00，時區是瀏覽器的。第一次打開只有歡迎卡，記了第一題才問
+  await logFirstNewProblem(page);
   await page.goto('/');
   await expect(card(page)).toContainText('Get a daily practice reminder');
   const subscribed = page.waitForRequest((r) => r.url().endsWith('/api/push/subscribe'));
@@ -104,7 +106,7 @@ test.describe('on iPhone', () => {
   test.use({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_SAFARI });
 
   test('Safari asks to add the app to the home screen first, in place of the sign-in banner @desktop', async ({ page }) => {
-    await page.goto('/');
+    await logFirstNewProblem(page);
     await expect(card(page)).toContainText('Tap Share at the bottom of Safari, choose Add to Home Screen');
     await expect(page.getByRole('complementary', { name: /Sign in/ })).toHaveCount(0);
   });
@@ -116,7 +118,7 @@ test.describe('on iPhone', () => {
       // iPhone 上的 Chrome：user agent 裡有 CriOS
       Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.0.0 Mobile/15E148 Safari/604.1' });
     });
-    await page.goto('/');
+    await logFirstNewProblem(page);
     await expect(card(page)).toContainText('open this page in Safari');
     await card(page).getByRole('button', { name: 'Copy link' }).click();
     await expect(page.getByText('Link copied. Paste it into Safari.')).toBeVisible();
@@ -125,7 +127,7 @@ test.describe('on iPhone', () => {
 
   test('opened from the home screen, asks to sign in with GitHub @desktop', async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
-    await page.goto('/');
+    await logFirstNewProblem(page);
     await expect(card(page)).toContainText('Sign in to get daily reminders');
     await expect(card(page).getByRole('link', { name: 'Sign in with GitHub' })).toHaveAttribute('href', /api\/auth\/github\/start\?intent=signin/);
   });

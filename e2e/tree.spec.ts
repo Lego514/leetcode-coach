@@ -63,6 +63,8 @@ test('puts reviews and new problems right after today’s goal', async ({ page }
   await page.goto('/');
   await page.getByRole('button', { name: 'Try it with demo data' }).click();
   await expect(page.getByRole('region', { name: 'Today’s goal' })).toBeVisible();
+  // 第一次打開時沒有「該複習的題目」，示範資料寫進去之後才出現
+  await expect(page.getByRole('region', { name: /^Due for review/ }).getByRole('listitem').first()).toBeVisible();
   const titles = await page.locator('.page .sheet-title').allTextContents();
   const order = ['Today’s goal', 'Due for review', 'New problems', 'Flashcards', 'Done today'].map((name) =>
     titles.findIndex((title) => title.startsWith(name)),

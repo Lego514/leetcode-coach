@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dayPortions, MAKE_UP_LIMIT, streakState } from '../../shared/streak';
 import type { Problem } from '../data/problems';
 import { addDays } from './dates';
-import { conquests, isReady, nextMilestone, nextStep, paceOf, todayStatus, patternLevels, progressBefore, readiness, weekSummary, winsFor } from './motivation';
+import { conquests, isReady, nextMilestone, nextStep, oneExplanationAway, paceOf, todayStatus, patternLevels, progressBefore, readiness, weekSummary, winsFor } from './motivation';
 import { schedule, type Rating } from './srs';
 import { ROUND_SIZE } from './cards';
 
@@ -287,5 +287,35 @@ describe('next step on Today', () => {
   it('offers a round of flashcards when new problems and reviews are done, and nothing after that', () => {
     expect(nextStep({ due: 0, newProblems: [], cardsToday: 0 })).toEqual({ kind: 'cards' });
     expect(nextStep({ due: 0, newProblems: [], cardsToday: 5 })).toBeNull();
+  });
+});
+
+describe('one explanation from mastered', () => {
+  const today = '2026-12-06';
+  const later = '2027-01-20';
+  const problems = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ id }));
+  const remembered = (stability: number, due = later) => ({ interval: 40, stability, due, explained: false });
+
+  it('lists remembered problems that are not due yet, the most stable first, at most three', () => {
+    const progress = new Map([
+      [1, remembered(45)],
+      [2, remembered(90)],
+      [3, remembered(60)],
+      [4, remembered(60)],
+    ]);
+    expect(oneExplanationAway(problems, progress, today, new Set()).map((p) => p.id)).toEqual([2, 3, 4]);
+    expect(oneExplanationAway(problems, progress, today, new Set(), 10).map((p) => p.id)).toEqual([2, 3, 4, 1]);
+  });
+
+  it('skips problems that are due, already mastered, still short-term, or explained today', () => {
+    const progress = new Map([
+      [1, remembered(50, today)],
+      [2, { ...remembered(80), explained: true }],
+      [3, { interval: 12, stability: 12, due: later, explained: false }],
+      [4, remembered(70)],
+      [5, remembered(65)],
+    ]);
+    expect(oneExplanationAway(problems, progress, today, new Set([4])).map((p) => p.id)).toEqual([5]);
+    expect(oneExplanationAway(problems, new Map(), today, new Set())).toEqual([]);
   });
 });
