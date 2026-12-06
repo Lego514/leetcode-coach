@@ -6,11 +6,13 @@ import { hasStepNotes, SolvingStepsSheet } from '../components/SolvingSteps';
 import { CodeTextarea } from '../components/CodeTextarea';
 import { EditAttemptDialog } from '../components/EditAttemptDialog';
 import { RecordDialog } from '../components/RecordDialog';
+import { MoreMenu } from '../components/MoreMenu';
+import { NavIcon } from '../components/NavIcon';
 import { ScheduleWhy } from '../components/ScheduleWhy';
 import { ReferenceExplanation, useHasExplanation } from '../components/ReferenceExplanation';
 import { NodeIcon } from '../components/TreeArt';
 import { useToast } from '../components/toast';
-import { DifficultyTag, Dialog, LeetCodeLink, MasteryCell, PageHead, Sheet, stageLabel } from '../components/ui';
+import { CheckIcon, DifficultyTag, Dialog, LeetCodeLink, MasteryCell, MicIcon, PageHead, Sheet, stageLabel } from '../components/ui';
 import { EXPLANATION_SCAFFOLD, MOCK_MINUTES } from '../data/interview';
 import { STUDY_LISTS } from '../data/lists';
 import { getPattern } from '../data/patterns';
@@ -76,6 +78,8 @@ function ProblemDetail({ problem }: { problem: Problem }) {
   const why = attempts && explanations ? explainLatest(attempts, retention, target, explanations) : null;
   // 寫得不順被提早拉回來確認的題：寫「該確認了」，不寫逾期、不用紅字
   const due = progress ? dueState(progress, day) : undefined;
+  const recall = progress ? recallOn(progress, day) : undefined;
+  const stage = progress ? stageOf(progress) : undefined;
 
   return (
     <div className="page">
@@ -96,22 +100,29 @@ function ProblemDetail({ problem }: { problem: Problem }) {
           {problem.premium && <span>{t.common.premium}</span>}
           <LeetCodeLink slug={problem.slug}>{t.common.solveOnLeetCode}</LeetCodeLink>
         </div>
+        {/* 一個主要的按鈕；不計時記錄、模擬面試、講解、白板收在「⋯」 */}
         <div className="btn-row" style={{ marginTop: 16 }}>
           <Link className="btn btn-primary" to={`/practice/${problem.id}`}>
             {t.detail.startPractice}
           </Link>
-          <button className="btn" onClick={() => setRecording(true)}>
-            {t.detail.recordDirectly}
-          </button>
-          <Link className="btn" to={`/mock?problem=${problem.id}`}>
-            {t.detail.mockThis}
-          </Link>
-          <Link className="btn" to={`/mock?problem=${problem.id}&kind=explain`}>
-            {t.detail.explainThis}
-          </Link>
-          <Link className="btn" to={`/board/${problem.id}`}>
-            {t.detail.board}
-          </Link>
+          <MoreMenu>
+            <button type="button" className="more-menu-item" onClick={() => setRecording(true)}>
+              <CheckIcon />
+              {t.detail.recordDirectly}
+            </button>
+            <Link className="more-menu-item" to={`/mock?problem=${problem.id}`}>
+              <NavIcon name="mock" />
+              {t.detail.mockThis}
+            </Link>
+            <Link className="more-menu-item" to={`/mock?problem=${problem.id}&kind=explain`}>
+              <MicIcon />
+              {t.detail.explainThis}
+            </Link>
+            <Link className="more-menu-item" to={`/board/${problem.id}`}>
+              <NavIcon name="board" />
+              {t.detail.board}
+            </Link>
+          </MoreMenu>
         </div>
       </PageHead>
 
@@ -139,41 +150,48 @@ function ProblemDetail({ problem }: { problem: Problem }) {
                       {node.kind === 'leaf' && node.fruit && <span className="tree-node-fruit">{t.tree.legend.fruit}</span>}
                     </p>
                   </div>
+                  {/* 一直看得到的三行：哪天複習、現在還記得幾 %、上次的結果；記憶、做過幾次收在「詳細」 */}
                   <dl className="facts">
-                    <dt>{t.detail.stage}</dt>
-                    <dd>
-                    {t.stages[stageOf(progress)]}
-                    {/* 記得住但還沒講清楚：只差講解就是已熟練 */}
-                    {stageOf(progress) === 'remembered' && (
-                      <span className="stage-next">
-                        {t.detail.explainToMaster}{' '}
-                        <Link to={`/mock?problem=${problem.id}&kind=explain`}>{t.detail.explainThis}</Link>
-                      </span>
-                    )}
-                  </dd>
-                    {recallOn(progress, day) !== undefined && (
+                    <dt>{t.detail.nextReview}</dt>
+                    <dd className={due === 'overdue' ? 'overdue' : undefined}>
+                      {t.detail.nextReviewValue(fmt.day(progress.due), due === 'confirm' ? t.detail.confirmNow : t.date.relative(diffDays(day, progress.due)))}
+                      {due === 'confirm' && <span className="stage-next">{t.detail.confirmEarly}</span>}
+                    </dd>
+                    {recall !== undefined && (
                       <>
                         <dt>{t.detail.recallNow}</dt>
-                        <dd>{recallPercent(recallOn(progress, day)!)}%</dd>
-                        <dt>{t.detail.memory}</dt>
-                        <dd>{t.detail.memoryValue(Math.round(progress.stability), Math.round(progress.difficulty * 10) / 10)}</dd>
-                    </>
+                        <dd>{recallPercent(recall)}%</dd>
+                      </>
+                    )}
+                    <dt>{t.detail.lastResult}</dt>
+                    <dd>{t.ratings[progress.lastRating].label}</dd>
+                  </dl>
+                  {/* 記得住但還沒講清楚：只差講解就是已熟練 */}
+                  {stage === 'remembered' && (
+                    <p className="stage-next schedule-next-step">
+                      {t.detail.explainToMaster} <Link to={`/mock?problem=${problem.id}&kind=explain`}>{t.detail.explainThis}</Link>
+                    </p>
                   )}
-                  <dt>{t.detail.nextReview}</dt>
-                  <dd className={due === 'overdue' ? 'overdue' : undefined}>
-                    {t.detail.nextReviewValue(fmt.day(progress.due), due === 'confirm' ? t.detail.confirmNow : t.date.relative(diffDays(day, progress.due)))}
-                    {due === 'confirm' && <span className="stage-next">{t.detail.confirmEarly}</span>}
-                  </dd>
-                  <dt>{t.detail.lastResult}</dt>
-                  <dd>{t.ratings[progress.lastRating].label}</dd>
-                  <dt>{t.detail.attempts}</dt>
-                  <dd>{t.detail.times(progress.attempts)}</dd>
-                  <dt>{t.detail.lapses}</dt>
-                  <dd>{t.detail.times(progress.lapses)}</dd>
-                  <dt>{t.detail.firstDone}</dt>
-                  <dd>{fmt.day(progress.firstDay)}</dd>
-                </dl>
-                {why && <ScheduleWhy explanation={why} target={target} />}
+                  {why && <ScheduleWhy explanation={why} target={target} />}
+                  <details className="schedule-why schedule-more">
+                    <summary>{t.detail.scheduleMore}</summary>
+                    <dl className="facts">
+                      <dt>{t.detail.stage}</dt>
+                      <dd>{t.stages[stageOf(progress)]}</dd>
+                      {recall !== undefined && (
+                        <>
+                          <dt>{t.detail.memory}</dt>
+                          <dd>{t.detail.memoryValue(Math.round(progress.stability), Math.round(progress.difficulty * 10) / 10)}</dd>
+                        </>
+                      )}
+                      <dt>{t.detail.attempts}</dt>
+                      <dd>{t.detail.times(progress.attempts)}</dd>
+                      <dt>{t.detail.lapses}</dt>
+                      <dd>{t.detail.times(progress.lapses)}</dd>
+                      <dt>{t.detail.firstDone}</dt>
+                      <dd>{fmt.day(progress.firstDay)}</dd>
+                    </dl>
+                  </details>
                 </>
               ) : (
                 <p className="sheet-note">{t.detail.notStarted}</p>

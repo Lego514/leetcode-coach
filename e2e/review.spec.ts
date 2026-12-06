@@ -71,6 +71,8 @@ test('asks me to rewrite problems I needed help with last time', async ({ page, 
   await expect(page.locator('#review-title')).toContainText(rowTitle);
   await expect(page.getByRole('heading', { name: 'Rewrite this one' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show my notes' })).toHaveCount(0);
+  // 怎麼重寫：三格小圖，不寫一段說明
+  await expect(page.locator('.rewrite-steps li')).toHaveText(['Without your notes', 'Write it until it passes', 'Hints used set the rating']);
 
   // 計時重寫：練習頁標成「重寫」
   await page.getByRole('link', { name: 'Rewrite with a timer' }).click();

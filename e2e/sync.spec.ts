@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openMoreActions } from './info';
 
 // 測試專用的假帳號，只存在這次測試的資料庫裡
 const password = 'e2e-password-123';
@@ -24,6 +25,7 @@ async function signIn(page: Page, email: string, mode: 'Register' | 'Sign in') {
 
 async function recordSolved(page: Page, problemId: number) {
   await page.goto(`/#/problems/${problemId}`);
+  await openMoreActions(page);
   await page.getByRole('button', { name: 'Record without timer' }).click();
   const dialog = page.getByRole('dialog', { name: 'Record this attempt' });
   await dialog.getByRole('button', { name: /Solved alone/ }).click();

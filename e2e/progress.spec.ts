@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { openInfo } from './info';
+import { openInfo, openMoreActions } from './info';
 
 test('shows a year of practice as a heatmap', async ({ page, isMobile }) => {
   await page.goto('/#/problems/1');
+  await openMoreActions(page);
   await page.getByRole('button', { name: 'Record without timer' }).click();
   const dialog = page.getByRole('dialog', { name: 'Record this attempt' });
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
@@ -36,6 +37,7 @@ test('records where I got stuck and shows what I get stuck on most', async ({ pa
     [746, ['Can’t optimize']],
   ] as const) {
     await page.goto(`/#/problems/${id}`);
+    await openMoreActions(page);
     await page.getByRole('button', { name: 'Record without timer' }).click();
     const dialog = page.getByRole('dialog', { name: 'Record this attempt' });
     await dialog.getByRole('button', { name: /Needed a hint/ }).click();

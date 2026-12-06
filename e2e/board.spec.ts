@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openMoreActions } from './info';
 
 /** 存檔狀態：看文字，等存好才往下做 */
 const saveStatus = (scope: Page | Locator) => scope.locator('.board-save');
@@ -213,6 +214,7 @@ test('opens a problem’s whiteboard from practice without stopping the timer', 
   // 從題目頁打開的是同一張白板（開新分頁，練習頁的離開確認才不會擋住）
   const other = await page.context().newPage();
   await other.goto('/#/problems/1');
+  await openMoreActions(other);
   await other.getByRole('main').getByRole('link', { name: 'Whiteboard', exact: true }).click();
   await expect(other.getByRole('dialog', { name: '1. Two Sum' }).getByRole('group', { name: /^Dict count/ })).toBeVisible();
   await other.getByRole('button', { name: 'Close' }).click();
@@ -339,7 +341,7 @@ test('lists my whiteboards and says where they are stored', async ({ page, isMob
 
   await page.goto('/#/board');
   await expect(page.getByRole('heading', { level: 1, name: 'My whiteboards' })).toBeVisible();
-  await expect(page.getByText('Whiteboards are stored in this browser on this device')).toBeVisible();
+  await expect(page.getByText('Stored on this device; sign in to sync.')).toBeVisible();
   const list = page.getByRole('region', { name: /^Problem whiteboards/ });
   await expect(list).toContainText('1 element');
 
@@ -350,7 +352,7 @@ test('lists my whiteboards and says where they are stored', async ({ page, isMob
   // 刪除前先確認
   await list.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('dialog', { name: 'Delete this whiteboard?' }).getByRole('button', { name: 'Delete' }).click();
-  await expect(list).toContainText('No problem whiteboards yet');
+  await expect(list).toContainText('None yet');
 });
 
 test('switching straight from one whiteboard to another never mixes them up', async ({ page }) => {

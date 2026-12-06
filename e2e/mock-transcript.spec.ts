@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openInfo } from './info';
+import { openInfo, openMoreActions } from './info';
 
 // 瀏覽器的語音辨識要連 Google 的服務，測試裡換成可以由測試程式送出結果的假物件
 function installFakeRecognition() {
@@ -157,6 +157,7 @@ test('lists the explanation drill first, remembers choices, and says why there�
 
   // 題目頁的「模擬面試這題」沒寫類型：照樣是完整模擬，不被上次的選擇蓋掉
   await page.goto('/#/problems/1');
+  await openMoreActions(page);
   await page.getByRole('link', { name: 'Mock interview', exact: true }).click();
   await expect(page).toHaveURL(/#\/mock\?problem=1$/);
   await expect(page.getByRole('button', { name: 'Full mock' })).toHaveAttribute('aria-pressed', 'true');

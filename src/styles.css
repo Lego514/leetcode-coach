@@ -719,6 +719,10 @@ kbd,
   color: var(--ink-2);
 }
 
+.info-text p + p {
+  margin-top: 8px;
+}
+
 .sheet-body {
   padding: 16px 20px 20px;
 }
@@ -1953,13 +1957,17 @@ kbd,
  * 等寬數字只留給會上下對齊或一直跳動的數字（計時、計數、表格）
  */
 
-/* 記得住但還沒講清楚：在狀態下面提示只差講解 */
+/* 記得住但還沒講清楚：在複習排程的三行下面提示只差講解；寫得不順提早回來的，寫在下次複習那一行下面 */
 .stage-next {
   display: block;
   margin-top: 2px;
   font-size: 13px;
   color: var(--ink-2);
   font-variant-numeric: normal;
+}
+
+.schedule-next-step {
+  margin-top: 10px;
 }
 
 .history li {
@@ -3704,6 +3712,7 @@ audio {
 
 /* 我的白板 */
 .board-storage-note {
+  width: fit-content;
   max-width: 64ch;
   margin: 12px 0 0;
   padding: 10px 14px;
@@ -4795,9 +4804,50 @@ a.more-account:hover {
   font-weight: 600;
 }
 
-.review-rewrite p {
-  margin: 0;
-  max-width: 62ch;
+/* 這題要重寫：三格小圖（不看筆記 → 從頭寫到通過 → 照提示評分），中間用箭頭連起來 */
+.rewrite-steps {
+  display: flex;
+  gap: 24px;
+  max-width: 520px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rewrite-steps li {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.rewrite-steps svg {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 11px;
+  border-radius: 50%;
+  background: var(--pen-soft);
+  color: var(--pen);
+}
+
+/* 箭頭畫在兩格中間、對齊圓圈的中心 */
+.rewrite-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: -12px;
+  width: 7px;
+  height: 7px;
+  border-top: 1.8px solid var(--ink-3);
+  border-right: 1.8px solid var(--ink-3);
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 
 /* ---------- 今天的目標、連續天數保護 ---------- */
@@ -6838,4 +6888,73 @@ button.head-item-slot:hover {
 /* 跳到卡片時，標題上面留一點空 */
 .sheet-title {
   scroll-margin-top: 16px;
+}
+
+/* 「⋯」：不常用的動作收在這裡，按了在下面打開（components/MoreMenu.tsx） */
+.more-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.more-menu-toggle {
+  padding: 6px 10px;
+}
+
+.more-menu-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.more-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+
+.more-menu-list[hidden] {
+  display: none;
+}
+
+.more-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more-menu-item:hover,
+.more-menu-item:focus-visible {
+  background: var(--pen-soft);
+  color: var(--pen);
+}
+
+.more-menu-item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink-3);
+}
+
+.more-menu-item:hover svg,
+.more-menu-item:focus-visible svg {
+  color: var(--pen);
 }

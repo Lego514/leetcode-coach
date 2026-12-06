@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openMoreActions } from './info';
 
 // 陪刷題的卡皮巴拉：今天卡的樹下面有一隻，還沒練習在打瞌睡、練了很開心；
 // 收集到頭上的道具會慶祝，進度頁可以換著戴
@@ -94,6 +95,7 @@ test('celebrates with bubble tea or a hot spring once today’s goal is done', {
   // 新使用者今天的目標是 3 題新題
   for (const id of [1, 217, 242]) {
     await page.goto(`/#/problems/${id}`);
+    await openMoreActions(page);
     await page.getByRole('button', { name: 'Record without timer' }).click();
     const dialog = page.getByRole('dialog', { name: 'Record this attempt' });
     await dialog.getByRole('button', { name: /Solved alone/ }).click();
