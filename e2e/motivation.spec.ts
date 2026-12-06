@@ -1,5 +1,16 @@
-import { expect, test } from '@playwright/test';
-import { finishRound } from './cards';
+import { expect, test, type Page } from '@playwright/test';
+
+/** 用今天頁的「記錄其他題目」記一題自己解出的題 */
+async function recordProblem(page: Page, url: string, title: string) {
+  await page.getByRole('region', { name: /^Done today/ }).getByRole('button', { name: 'Record another problem' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Record another problem' });
+  await dialog.getByLabel('Problem number, title, or LeetCode URL').fill(url);
+  await dialog.getByRole('button', { name: 'Find problem' }).click();
+  await expect(dialog).toContainText(title);
+  await dialog.getByRole('button', { name: /Solved alone/ }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
 
 // 讓人想繼續刷：今天的目標和連續天數保護、上週回顧、征服一題的慶祝、準備度、題型地圖、每週回顧。
 // 固定在星期一，上週回顧才會出現；示範資料照這一天編
@@ -135,15 +146,13 @@ test('offers a make-up when the shields are gone, and makes up the day with extr
   await expect(goal.getByRole('listitem', { name: 'T: missed, can still make up' })).toBeVisible();
   await page.screenshot({ path: 'test-results/make-up-offer.png' });
 
-  // 一回合卡片是今天自己的一份，再一回合補 10/22
-  const known = new Map<string, string>();
-  await goal.getByRole('link', { name: 'Do a round of flashcards' }).click();
-  await finishRound(page, known);
-  await page.goto('/');
+  await expect(goal.getByRole('link', { name: 'Do a round of flashcards' })).toBeVisible();
+
+  // 一題是今天自己的一份，再一題補 10/22。
+  // 不用卡片：答錯的卡會在最後重考，每次作答都算，第一次不知道答案時一回合可能就算成兩份
+  await recordProblem(page, 'https://leetcode.com/problems/median-of-two-sorted-arrays/', 'Median of Two Sorted Arrays');
   await expect(goal).toContainText('Do 1 more today');
-  await goal.getByRole('link', { name: 'Do a round of flashcards' }).click();
-  await finishRound(page, known);
-  await page.goto('/');
+  await recordProblem(page, 'https://leetcode.com/problems/valid-anagram/', 'Valid Anagram');
 
   await expect(goal).toContainText('You missed yesterday, and today’s extra portion made it up, so your streak is safe.');
   await expect(goal.getByRole('listitem', { name: 'T: made up' })).toBeVisible();

@@ -39,21 +39,25 @@ test('puts the next step at the top of Today: reviews first, then the first new 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  // 手機上提示最多的時候（示範資料、登入提示都在，英文又比較長）下一步也在第一屏
+  // 手機上提示最多的時候（示範資料、登入或提醒的提示都在，英文又比較長）下一步也在第一屏
   test('shows the next step without scrolling', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-19T12:00:00'));
     await page.goto('/');
     await page.getByRole('button', { name: 'Try it with demo data' }).click();
     await expect(page.getByText('You’re looking at demo data')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
-    const next = page.getByRole('region', { name: 'Today’s goal' }).getByRole('link', { name: /^Next: / });
+    const goal = page.getByRole('region', { name: 'Today’s goal' });
+    const next = goal.getByRole('link', { name: /^Next: / });
     await expect(next).toBeInViewport({ ratio: 1 });
     // 也沒被底部的分頁列擋住
     const button = (await next.boundingBox())!;
     const tabbar = (await page.locator('.tabbar').boundingBox())!;
     expect(button.y + button.height).toBeLessThanOrEqual(tabbar.y);
-    // 登入提示在今天的目標下面
-    await expect(page.getByRole('complementary', { name: 'Sign in to sync across devices' })).toBeVisible();
+    // 提示在今天的目標下面：Chromium 是登入提示，iPhone 的 Safari 是「加到主畫面」的提醒，兩個是同一種框
+    const banner = page.getByRole('complementary').and(page.locator('.signin-banner'));
+    await expect(banner).toBeVisible();
+    const goalBox = (await goal.boundingBox())!;
+    expect((await banner.boundingBox())!.y).toBeGreaterThanOrEqual(goalBox.y + goalBox.height);
   });
 });
 
