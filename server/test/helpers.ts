@@ -28,6 +28,7 @@ export async function startTestServer(
     push?: PushOptions;
     adminEmails?: string[];
     trustProxy?: boolean;
+    edgeSecret?: string;
     staticDir?: string;
     syncLimits?: SyncLimits;
   } = {},
@@ -47,6 +48,7 @@ export async function startTestServer(
     push: options.push,
     adminEmails: options.adminEmails,
     trustProxy: options.trustProxy,
+    edgeSecret: options.edgeSecret,
     staticDir: options.staticDir,
     syncLimits: options.syncLimits,
   });

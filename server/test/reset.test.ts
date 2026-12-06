@@ -83,6 +83,30 @@ describe('password reset', () => {
     expect(unknown.status).toBe(400);
   });
 
+  it('lets only one of two requests that use the same link at once change the password', async () => {
+    const { sent, mail } = mailbox();
+    const client = await withAccount(mail);
+    await client.request('POST', '/api/auth/forgot-password', { email: EMAIL });
+    const token = tokenFrom(sent[0]);
+
+    // 同時送出：算密碼雜湊要一點時間，兩個請求都會在對方換掉密碼之前查到這張還沒用過的 token
+    const first = new TestClient(server!.app);
+    const second = new TestClient(server!.app);
+    const [a, b] = await Promise.all([
+      first.request('POST', '/api/auth/reset-password', { token, password: NEW_PASSWORD }),
+      second.request('POST', '/api/auth/reset-password', { token, password: 'another password' }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([200, 400]);
+
+    // 留下的是成功的那個請求設的密碼；失敗的那個沒有登入
+    const winner = a.status === 200 ? NEW_PASSWORD : 'another password';
+    const loser = a.status === 200 ? 'another password' : NEW_PASSWORD;
+    const check = new TestClient(server!.app);
+    expect((await check.login(EMAIL, loser)).status).toBe(401);
+    expect((await check.login(EMAIL, winner)).status).toBe(200);
+    expect(await (a.status === 200 ? second : first).whoami()).toBeNull();
+  });
+
   it('only keeps the newest link for an account', async () => {
     const { sent, mail } = mailbox();
     const client = await withAccount(mail);

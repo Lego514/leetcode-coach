@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { pushSubscriptions } from '../src/db/schema';
 import { localTime, reminderMessage, streakBefore, type PushMessage, type PushTarget } from '../src/push/routes';
 import { startTestServer, TestClient, type TestServer } from './helpers';
 
 const SECRET = 'cron-secret';
-const ENDPOINT = 'https://push.example.test/sub/1';
+const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/sub-1';
+const GONE = 'https://fcm.googleapis.com/fcm/send/sub-gone';
 
 function attempt(day: string, problemId = 1, mode = 'practice') {
   return {
@@ -80,6 +82,22 @@ describe('daily reminders', () => {
     expect((await client.request('POST', '/api/push/subscribe', { endpoint: 'http://insecure.test/x', keys: { p256dh: 'p', auth: 'a' }, hour: 9, timeZone: 'UTC', locale: 'en' })).status).toBe(400);
   });
 
+  it('only takes push service addresses, so the server can’t be made to call other hosts', async () => {
+    expect((await subscribe(9, 'UTC', 'https://internal.example/hook')).status).toBe(400);
+    expect((await subscribe(9, 'UTC', 'https://fcm.googleapis.com:8443/fcm/send/x')).status).toBe(400);
+    expect((await subscribe(9, 'UTC', 'https://web.push.apple.com/abc')).status).toBe(204);
+  });
+
+  it('drops a stored subscription that isn’t a push service instead of calling it', async () => {
+    // 這個檢查之前存下來的訂閱：不寄，直接刪掉
+    await subscribe(21, 'Asia/Taipei', ENDPOINT);
+    await server.database.db.update(pushSubscriptions).set({ endpoint: 'https://internal.example/hook' });
+    server.clock.now = new Date('2026-09-16T13:30:00Z');
+    expect(await (await sendDue()).json()).toEqual({ sent: 0, skipped: 0, removed: 1 });
+    expect(sent).toEqual([]);
+    expect(await server.database.db.select().from(pushSubscriptions)).toEqual([]);
+  });
+
   it('only runs with the cron secret', async () => {
     expect((await sendDue('wrong')).status).toBe(401);
     expect((await client.request('POST', '/api/push/send-due', {}, { origin: '' })).status).toBe(401);
@@ -138,9 +156,9 @@ describe('daily reminders', () => {
   });
 
   it('drops subscriptions the push service says are gone, and unsubscribes', async () => {
-    await subscribe(21, 'Asia/Taipei', 'https://push.example.test/sub/gone');
+    await subscribe(21, 'Asia/Taipei', GONE);
     await subscribe(21, 'Asia/Taipei', ENDPOINT);
-    gone.add('https://push.example.test/sub/gone');
+    gone.add(GONE);
     server.clock.now = new Date('2026-09-16T13:30:00Z');
     expect(await (await sendDue()).json()).toEqual({ sent: 1, skipped: 0, removed: 1 });
     // 關掉提醒之後就不寄了

@@ -9,6 +9,9 @@ on:
     - cron: '7 * * * *'
   workflow_dispatch:
 
+# 只呼叫伺服器，不需要讀寫 repo
+permissions: {}
+
 jobs:
   send:
     runs-on: ubuntu-latest
