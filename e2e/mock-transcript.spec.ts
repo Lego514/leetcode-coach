@@ -129,6 +129,41 @@ test.describe('explanation drill with a transcript', () => {
   });
 });
 
+// 講解練習排第一個、記住上次的選擇；逐字稿旁邊寫 AI 回饋要用它，沒勾的話講完說清楚為什麼沒有 AI 回饋
+test('lists the explanation drill first, remembers choices, and says why there’s no AI feedback without a transcript', async ({ page }) => {
+  await page.addInitScript(installFakeRecognition);
+  await page.goto('/#/mock');
+  const kinds = page.getByRole('group', { name: 'Session type' }).getByRole('button');
+  await expect(kinds).toHaveText(['Explanation drill', 'Full mock']);
+  await expect(page.getByRole('button', { name: 'Full mock' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Explanation drill' }).click();
+  const transcript = page.getByLabel('Transcribe what I say');
+  await expect(transcript).not.toBeChecked();
+  await expect(page.locator('label', { has: transcript })).toContainText('Needed for AI feedback');
+  await transcript.check();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Explanation drill' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(transcript).toBeChecked();
+  await transcript.uncheck();
+
+  // 題目頁的「模擬面試這題」沒寫類型：照樣是完整模擬，不被上次的選擇蓋掉
+  await page.goto('/#/problems/1');
+  await page.getByRole('link', { name: 'Mock interview', exact: true }).click();
+  await expect(page).toHaveURL(/#\/mock\?problem=1$/);
+  await expect(page.getByRole('button', { name: 'Full mock' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goto('/#/problems/1');
+  await page.goto('/#/mock?problem=1&kind=explain');
+  await expect(transcript).not.toBeChecked();
+  await page.getByLabel('Record my explanation').uncheck();
+  await page.getByRole('button', { name: 'Start timer' }).click();
+  await page.getByRole('button', { name: 'Finish and review' }).click();
+  await expect(page.getByRole('note').filter({ hasText: 'No transcript this time' })).toHaveText(
+    'No transcript this time, so there’s no AI feedback or follow-up questions. Next time, check “Transcribe what I say” before you start, or choose Typed.',
+  );
+  await expect(page.getByRole('region', { name: 'Transcript' })).toHaveCount(0);
+});
+
 test('disables the transcript option when the browser cannot recognize speech', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown>;

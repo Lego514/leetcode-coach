@@ -10,6 +10,53 @@ test('adds one more new problem after the daily goal', async ({ page }) => {
   await expect(newList(page).getByRole('listitem')).toHaveCount(4);
 });
 
+// 打開今天頁就知道現在做什麼：今天的目標最上面有「下一步」，先複習到期的，沒有的話做第一題新題
+test('puts the next step at the top of Today: reviews first, then the first new problem', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-19T12:00:00'));
+  await page.goto('/');
+  const goal = page.getByRole('region', { name: 'Today’s goal' });
+  const next = goal.getByRole('link', { name: /^Next: / });
+  // 第一次打開沒有要複習的：下一步就是新題清單的第一題
+  await expect(next).toHaveText(/^Next: \d+\. \S/);
+  const title = (await next.textContent())!.replace(/^Next: \d+\. /, '');
+  await expect(newList(page).getByRole('listitem').first()).toContainText(title);
+  // 進度的小框可以點：新題捲到下面的清單
+  await goal.getByRole('link', { name: 'New 0/3' }).click();
+  await expect(newList(page)).toBeInViewport();
+  await next.click();
+  await expect(page).toHaveURL(/#\/practice\/\d+$/);
+
+  // 示範資料有到期的題目：先複習，複習的小框也連到複習頁
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try it with demo data' }).click();
+  await expect(page.getByText('You’re looking at demo data')).toBeVisible();
+  await expect(next).toHaveText(/^Next: review \d+ problems$/);
+  await expect(goal.getByRole('link', { name: /^Review 1\/\d+$/ })).toHaveAttribute('href', '#/review');
+  await next.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Review' })).toBeVisible();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  // 手機上提示最多的時候（示範資料、登入提示都在，英文又比較長）下一步也在第一屏
+  test('shows the next step without scrolling', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-19T12:00:00'));
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try it with demo data' }).click();
+    await expect(page.getByText('You’re looking at demo data')).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const next = page.getByRole('region', { name: 'Today’s goal' }).getByRole('link', { name: /^Next: / });
+    await expect(next).toBeInViewport({ ratio: 1 });
+    // 也沒被底部的分頁列擋住
+    const button = (await next.boundingBox())!;
+    const tabbar = (await page.locator('.tabbar').boundingBox())!;
+    expect(button.y + button.height).toBeLessThanOrEqual(tabbar.y);
+    // 登入提示在今天的目標下面
+    await expect(page.getByRole('complementary', { name: 'Sign in to sync across devices' })).toBeVisible();
+  });
+});
+
 test('records problems outside the daily list, adding missing ones first', async ({ page }) => {
   await page.goto('/');
 
@@ -249,6 +296,9 @@ test('never carries demo data into an account', { tag: '@desktop' }, async ({ pa
 
   await page.goto('/#/account');
   const account = page.getByRole('region', { name: 'Account & sync' });
+  // 說明寫的跟實際一樣：示範資料不會合併進帳號
+  await expect(account).toContainText('Signing in clears the demo data first, so it won’t go into your account.');
+  await expect(account).not.toContainText('will be merged into your account');
   await account.getByRole('group', { name: 'Sign in or register' }).getByRole('button', { name: 'Register' }).click();
   await account.getByLabel('Email', { exact: true }).fill(`demo-${Date.now()}@example.com`);
   await account.getByLabel('Password').fill('e2e-password-123');

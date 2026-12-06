@@ -57,7 +57,7 @@ const zhTW = {
     review: '複習',
     cards: '微複習',
     board: '白板',
-    mock: '模擬面試',
+    mock: '模擬面試・講解',
     stories: '行為面試',
     problems: '題庫',
     patterns: '模板卡',
@@ -363,6 +363,7 @@ const zhTW = {
     mergeOther: (owner: string, count: number) =>
       `這個瀏覽器裡目前是 ${owner} 的資料（${count} 筆練習紀錄），用這個帳號登入會把它們合併過去。`,
     mergeLocal: (count: number) => `登入後，這個瀏覽器裡的 ${count} 筆練習紀錄會合併到帳號裡。`,
+    demoNotMerged: '登入時會先清掉示範資料，不會進到你的帳號。',
     registered: '帳號建立好了，資料開始同步。',
     signedIn: '已登入，資料開始同步。',
     accountLabel: '帳號',
@@ -698,7 +699,7 @@ const zhTW = {
   },
 
   mock: {
-    title: '模擬面試',
+    title: '模擬面試・講解',
     lede: '照美國面試的流程計時練習，邊做邊把想法講出來。講解是你最需要練的部分，建議開著錄音，結束後聽一次。',
     kinds: { full: '完整模擬', explain: '講解練習' },
     onBoard: '白板',
@@ -805,6 +806,11 @@ const zhTW = {
     transcriptHint:
       '使用瀏覽器的語音辨識，Chrome 會把聲音送到 Google 的伺服器轉成文字。逐字稿會跟著紀錄儲存，登入時也會同步。',
     transcriptUnsupported: '這個瀏覽器不支援語音辨識，想要逐字稿可以改用 Chrome 或 Edge。',
+    transcriptForAi: 'AI 回饋要用',
+    noTranscriptNote: (canType: boolean) =>
+      `這次沒有逐字稿，所以沒有 AI 回饋和追問。下次開始前勾「產生英文逐字稿」${canType ? '，或選「用打字」' : ''}。`,
+    noTranscriptUnsupported: (canType: boolean) =>
+      `這個瀏覽器不能產生逐字稿，所以沒有 AI 回饋和追問。${canType ? '下次可以選「用打字」，或' : '下次可以'}改用 Chrome 或 Edge。`,
     transcriptTitle: '逐字稿',
     transcriptListening: '正在聽',
     transcriptPaused: '已暫停',
@@ -1417,7 +1423,7 @@ const zhTW = {
     stories: '用 STAR 寫行為面試的故事，看還缺哪些主題',
     cards: '5 張卡片約 1 分鐘，適合零碎時間',
     board: '拖拉陣列、指標、節點，把解題想法畫出來',
-    mock: '計時寫一題、錄下英文講解，像真的面試一樣',
+    mock: '兩分鐘用英文講解一題，或計時做一場完整模擬',
     patterns: '辨識訊號、常見錯誤與 Python 模板',
     phrases: '面試各步驟常用的英文句子',
     settings: '語言、清單、每日題數、目標日期、備份',
@@ -1708,6 +1714,9 @@ const zhTW = {
     notCheckedIn: '今日還沒打卡',
     newTasks: (done: number, goal: number) => `新題 ${done}/${goal}`,
     reviewTasks: (done: number, goal: number) => `複習 ${done}/${goal}`,
+    nextReview: (count: number) => `下一步：複習 ${count} 題`,
+    nextNew: (id: number, title: string) => `下一步：${id}. ${title}`,
+    nextCards: '下一步：一回合卡片',
     goalStart: '做 1 題或一回合卡片，開始新的連續天數。',
     streak: (n: number) => `連續 <b>${n}</b> 天`,
     shieldsTitle: '保護',

@@ -8,7 +8,7 @@ test('groups the sidebar by how often each page is used @desktop', async ({ page
   await expect(groups).toHaveCount(4);
   const names = async (i: number) => (await groups.nth(i).getByRole('link').allTextContents()).map((s) => s.replace(/\d+$/, '').trim());
   expect(await names(0)).toEqual(['Today', 'Review', 'Flashcards', 'Progress']);
-  expect(await names(1)).toEqual(['Mock interview', 'Behavioral', 'Interview sprint']);
+  expect(await names(1)).toEqual(['Mock & explain', 'Behavioral', 'Interview sprint']);
   expect(await names(2)).toEqual(['Problems', 'Patterns', 'Phrases', 'Whiteboard']);
   expect(await names(3)).toEqual(['Settings', 'Report a problem']);
   // 每一項都有小圖示
@@ -31,7 +31,7 @@ test.describe('on a phone', () => {
     await expect(more.getByRole('link')).toHaveCount(9);
     await expect(more.locator('.nav-icon')).toHaveCount(9);
     await expect(more.getByRole('link').first()).toContainText('Flashcards');
-    await expect(more.getByRole('link', { name: /^Mock interview/ })).toBeVisible();
+    await expect(more.getByRole('link', { name: /^Mock & explain/ })).toContainText('Explain a problem in English in two minutes');
     await expect(more.getByRole('link', { name: /^Progress/ })).toHaveCount(0);
   });
 });

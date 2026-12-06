@@ -59,7 +59,7 @@ const en: Messages = {
     review: 'Review',
     cards: 'Flashcards',
     board: 'Whiteboard',
-    mock: 'Mock interview',
+    mock: 'Mock & explain',
     stories: 'Behavioral',
     problems: 'Problems',
     patterns: 'Patterns',
@@ -370,6 +370,7 @@ const en: Messages = {
     mergeOther: (owner, n) =>
       `This browser currently holds ${owner}’s data (${count(n, 'attempt')}). Signing in with this account will merge it in.`,
     mergeLocal: (n) => `After you sign in, the ${count(n, 'attempt')} in this browser will be merged into your account.`,
+    demoNotMerged: 'Signing in clears the demo data first, so it won’t go into your account.',
     registered: 'Account created. Your data is syncing.',
     signedIn: 'Signed in. Your data is syncing.',
     accountLabel: 'Account',
@@ -710,7 +711,7 @@ const en: Messages = {
   },
 
   mock: {
-    title: 'Mock interview',
+    title: 'Mock & explain',
     lede: 'Practice with a timer, following the US interview flow, and think out loud as you go. Explaining is the skill that needs the most practice, so keep the recorder on and listen back afterwards.',
     kinds: { full: 'Full mock', explain: 'Explanation drill' },
     onBoard: 'Whiteboard',
@@ -818,6 +819,11 @@ const en: Messages = {
     transcriptHint:
       'Uses the browser’s speech recognition. Chrome sends the audio to Google’s servers to turn it into text. The transcript is saved with the session and synced when you’re signed in.',
     transcriptUnsupported: 'This browser doesn’t support speech recognition. Use Chrome or Edge to get a transcript.',
+    transcriptForAi: 'Needed for AI feedback',
+    noTranscriptNote: (canType) =>
+      `No transcript this time, so there’s no AI feedback or follow-up questions. Next time, check “Transcribe what I say” before you start${canType ? ', or choose Typed' : ''}.`,
+    noTranscriptUnsupported: (canType) =>
+      `This browser can’t transcribe, so there’s no AI feedback or follow-up questions. Next time, ${canType ? 'choose Typed, or ' : ''}use Chrome or Edge.`,
     transcriptTitle: 'Transcript',
     transcriptListening: 'Listening',
     transcriptPaused: 'Paused',
@@ -1451,7 +1457,7 @@ const en: Messages = {
     stories: 'STAR stories for behavioral questions, and which themes still need one',
     cards: 'Five cards in about a minute, for spare moments',
     board: 'Drag arrays, pointers, and nodes to sketch your approach',
-    mock: 'Solve one on a timer and record your explanation, like a real interview',
+    mock: 'Explain a problem in English in two minutes, or do a timed full mock',
     patterns: 'Signals, common mistakes, and Python templates',
     phrases: 'English phrases for each interview stage',
     settings: 'Language, lists, daily goal, target date, backups',
@@ -1742,6 +1748,9 @@ const en: Messages = {
     notCheckedIn: 'Not checked in yet',
     newTasks: (done, goal) => `New ${done}/${goal}`,
     reviewTasks: (done, goal) => `Review ${done}/${goal}`,
+    nextReview: (n) => `Next: review ${count(n, 'problem')}`,
+    nextNew: (id, title) => `Next: ${id}. ${title}`,
+    nextCards: 'Next: a round of flashcards',
     goalStart: 'Do 1 problem or one round of flashcards to start a new streak.',
     streak: (n) => `<b>${n}</b>-day streak`,
     shieldsTitle: 'Shields',

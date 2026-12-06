@@ -18,6 +18,7 @@ import {
   type CloudState,
 } from '../store/cloud';
 import { db } from '../store/db';
+import { useDemo } from '../store/demo';
 import { useToday } from '../store/queries';
 import { toDay, type Day } from '../lib/dates';
 import { useToast } from './toast';
@@ -177,6 +178,7 @@ function SignInForm({ expiredEmail, github }: { expiredEmail?: string; github: b
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
   const localAttempts = useLiveQuery(() => db.attempts.count(), []) ?? 0;
+  const demo = useDemo();
   const owner = useLiveQuery(async () => (await db.syncState.get('state'))?.email, []);
 
   async function submit(e: FormEvent) {
@@ -250,10 +252,15 @@ function SignInForm({ expiredEmail, github }: { expiredEmail?: string; github: b
             {isRegister && <span className="field-hint">{t.account.passwordHint(PASSWORD_MIN_LENGTH)}</span>}
           </div>
         </div>
-        {localAttempts > 0 && (
-          <p className="field-hint">
-            {mergesOtherAccount ? t.account.mergeOther(owner, localAttempts) : t.account.mergeLocal(localAttempts)}
-          </p>
+        {/* 示範資料登入時會先清掉（store/cloud.ts 的 enter），不會合併進帳號 */}
+        {demo ? (
+          <p className="field-hint">{t.account.demoNotMerged}</p>
+        ) : (
+          localAttempts > 0 && (
+            <p className="field-hint">
+              {mergesOtherAccount ? t.account.mergeOther(owner, localAttempts) : t.account.mergeLocal(localAttempts)}
+            </p>
+          )
         )}
         <div className="btn-row">
           <button type="submit" className="btn btn-primary" disabled={busy}>

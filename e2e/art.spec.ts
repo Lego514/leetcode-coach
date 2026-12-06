@@ -24,6 +24,18 @@ test('shows a picture where a page is still empty', async ({ page }) => {
   await expect(page.locator('.account-intro [data-spot="sync"]')).toBeVisible();
 });
 
+// 還沒做的題目，方格跟樹上還沒做到的部分一樣是藍色虛線，不會被當成可以勾的核取方塊
+test('draws problems not started yet as a dashed blueprint, not a checkbox', async ({ page }) => {
+  await page.goto('/#/problems');
+  const cell = page.locator('.problem-row').first().locator('.cell');
+  await expect(cell).toHaveAttribute('data-level', '0');
+  await expect(cell).toHaveCSS('border-top-style', 'dashed');
+  await expect(page.getByLabel('Legend').locator('.cell[data-level="0"]')).toHaveCSS('border-top-style', 'dashed');
+  // 熱度圖的空格是沒練習的日子，不是藍圖
+  await page.goto('/#/progress');
+  await expect(page.locator('.heatmap .cell[data-level="0"]').first()).toHaveCSS('border-top-style', 'none');
+});
+
 test('shows where a problem is on the tree, and each pattern’s level as the tree draws it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try it with demo data' }).click();

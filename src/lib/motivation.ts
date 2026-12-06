@@ -248,3 +248,28 @@ export function todayStatus(tasks: TodayTasks): TodayStatus {
   if (!tasks.checkedIn) return 'todo';
   return tasks.newDone >= tasks.newGoal && tasks.reviewDone >= tasks.reviewGoal ? 'allDone' : 'checkedIn';
 }
+
+/** 今天頁的「下一步」：打開 App 第一眼就知道現在做什麼，按一下就開始 */
+export type NextStep =
+  | { kind: 'review'; count: number }
+  | { kind: 'new'; problem: { id: number; title: string } }
+  | { kind: 'cards' };
+
+/**
+ * 先複習到期的（快忘了的先救），再做今天的第一題新題；兩樣都做完、今天還沒做卡片，就做一回合卡片。
+ * 都做完了是 null，不再催
+ */
+export function nextStep({
+  due,
+  newProblems,
+  cardsToday,
+}: {
+  due: number;
+  newProblems: readonly { id: number; title: string }[];
+  cardsToday: number;
+}): NextStep | null {
+  if (due > 0) return { kind: 'review', count: due };
+  const first = newProblems[0];
+  if (first) return { kind: 'new', problem: { id: first.id, title: first.title } };
+  return cardsToday === 0 ? { kind: 'cards' } : null;
+}

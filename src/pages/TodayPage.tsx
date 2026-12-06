@@ -16,6 +16,7 @@ import { getPattern, type PatternId } from '../data/patterns';
 import { inNewOrder, newOrderOf, problemsInList, skipPremium } from '../lib/catalog';
 import { adaptDifficulty, pickNewProblems, STRUGGLE_DAYS, stricterCap, strugglingPatterns, type NewPick } from '../lib/daily';
 import { addDays, startOfWeek, type Day } from '../lib/dates';
+import { nextStep } from '../lib/motivation';
 import {
   capDue,
   dueProblems,
@@ -228,6 +229,7 @@ export function TodayPage() {
     return problem ? [{ problem, attempt }] : [];
   });
   const cardsToday = (cardReviews ?? []).filter((r) => r.day === day).length;
+  const next = nextStep({ due: due.length, newProblems, cardsToday });
   const weekStart = startOfWeek(day);
   const thisWeek = practiced.filter((a) => a.day >= weekStart).length;
 
@@ -264,8 +266,6 @@ export function TodayPage() {
       </PageHead>
 
       <div className="stack">
-        {/* 一次只放一張提示：每日提醒的下一步（加入主畫面、登入、打開）優先，沒有的話才是登入提示 */}
-        {reminderSetup.step !== 'none' ? <ReminderBanner setup={reminderSetup} /> : <SignInBanner />}
         {firstRun && (
           <Sheet title={t.today.welcomeTitle} id="welcome">
             <div className="sheet-empty">
@@ -289,6 +289,7 @@ export function TodayPage() {
         {loaded && attempts && (
           <TodayCard
             portions={portions}
+            next={next}
             tasks={{
               newDone: startedToday,
               newGoal: startedToday + newProblems.length,
@@ -301,6 +302,10 @@ export function TodayPage() {
             today={day}
           />
         )}
+
+        {/* 一次只放一張提示：每日提醒的下一步（加入主畫面、登入、打開）優先，沒有的話才是登入提示。
+            放在今天的目標下面：手機上第一屏要先看得到「下一步」 */}
+        {reminderSetup.step !== 'none' ? <ReminderBanner setup={reminderSetup} /> : <SignInBanner />}
 
         <Sheet
           title={t.today.dueTitle}

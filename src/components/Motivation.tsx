@@ -9,6 +9,7 @@ import { problemsInList } from '../lib/catalog';
 import { addDays, startOfWeek, type Day } from '../lib/dates';
 import {
   nextMilestone,
+  type NextStep,
   paceOf,
   todayStatus,
   type TodayTasks,
@@ -29,7 +30,7 @@ import { TreeSvg, useTree, type TreeProps } from './AlgorithmTree';
 import { CompanionPet, useCompanion } from './Companion';
 import { ArtIcon, LEVEL_ART } from './TreeArt';
 import { useToast } from './toast';
-import { Sheet } from './ui';
+import { PlayPauseIcon, Sheet } from './ui';
 
 // 讓人想繼續刷的畫面：今天的目標和連續天數保護、做完一題的慶祝、準備度、題型地圖、每週回顧
 
@@ -78,7 +79,19 @@ function MakeUpOffer({ state, today }: { state: StreakState; today: Day }) {
  * 今天頁最上面的一張卡：今天的目標（做 1 題或一回合卡片）、這週七天、連續天數保護、下一個目標，
  * 左邊是小的演算法樹，點進去看完整的
  */
-export function TodayCard({ portions, tasks, ...tree }: TreeProps & { portions: Portions; tasks: Omit<TodayTasks, 'checkedIn'> }) {
+/** 「下一步」按鈕連到哪裡 */
+function nextStepTarget(step: NextStep): string {
+  if (step.kind === 'review') return '/review';
+  if (step.kind === 'new') return `/practice/${step.problem.id}`;
+  return '/cards';
+}
+
+export function TodayCard({
+  portions,
+  tasks,
+  next: step,
+  ...tree
+}: TreeProps & { portions: Portions; tasks: Omit<TodayTasks, 'checkedIn'>; next: NextStep | null }) {
   const { t, locale } = useI18n();
   const m = t.motivation;
   const { today } = tree;
@@ -105,11 +118,26 @@ export function TodayCard({ portions, tasks, ...tree }: TreeProps & { portions: 
   // 卡皮巴拉今天的樣子：還沒練在床上睡、還沒做完在用電腦、做完了喝珍奶或泡溫泉
   const pose = companion && companionPose(companion.mood === 'happy', status === 'allDone', today);
   const left = Math.max(0, tasks.newGoal - tasks.newDone) + Math.max(0, tasks.reviewGoal - tasks.reviewDone);
-  const pill = (done: boolean, text: string) => (
-    <li className="today-task" data-done={done || undefined}>
-      {text}
-    </li>
-  );
+  // 還沒做完的新題、複習可以點：新題捲到下面的清單，複習打開複習頁
+  const pill = (done: boolean, text: string, to?: string) => {
+    const link = to && !done;
+    return (
+      <li className="today-task" data-done={done || undefined} data-link={link || undefined}>
+        {link ? (
+          <Link to={to}>
+            {text}
+            <svg className="today-task-more" viewBox="0 0 16 16" aria-hidden>
+              <path d="m6 3.5 4.5 4.5L6 12.5" />
+            </svg>
+          </Link>
+        ) : (
+          text
+        )}
+      </li>
+    );
+  };
+  const stepLabel =
+    step?.kind === 'review' ? m.nextReview(step.count) : step?.kind === 'new' ? m.nextNew(step.problem.id, step.problem.title) : m.nextCards;
 
   return (
     <section className="sheet streak-card" aria-labelledby="streak-title">
@@ -122,11 +150,20 @@ export function TodayCard({ portions, tasks, ...tree }: TreeProps & { portions: 
         </p>
       </div>
       <div className="sheet-body today-card">
-        <ul className="today-tasks" aria-label={m.tasksLabel}>
-          {pill(state.practicedToday, state.practicedToday ? m.checkedIn : m.notCheckedIn)}
-          {tasks.newGoal > 0 && pill(tasks.newDone >= tasks.newGoal, m.newTasks(tasks.newDone, tasks.newGoal))}
-          {tasks.reviewGoal > 0 && pill(tasks.reviewDone >= tasks.reviewGoal, m.reviewTasks(tasks.reviewDone, tasks.reviewGoal))}
-        </ul>
+        {/* 第一屏就要看得到「現在做什麼」：進度旁邊是下一步的按鈕 */}
+        <div className="today-top">
+          <ul className="today-tasks" aria-label={m.tasksLabel}>
+            {pill(state.practicedToday, state.practicedToday ? m.checkedIn : m.notCheckedIn)}
+            {tasks.newGoal > 0 && pill(tasks.newDone >= tasks.newGoal, m.newTasks(tasks.newDone, tasks.newGoal), '/#new')}
+            {tasks.reviewGoal > 0 && pill(tasks.reviewDone >= tasks.reviewGoal, m.reviewTasks(tasks.reviewDone, tasks.reviewGoal), '/review')}
+          </ul>
+          {step && (
+            <Link className="btn btn-primary btn-small today-next" to={nextStepTarget(step)}>
+              <PlayPauseIcon running={false} />
+              {stepLabel}
+            </Link>
+          )}
+        </div>
         {tree.problems.length > 0 && (
           <div className="today-card-tree">
             <Link to="/progress#algorithm-tree" aria-label={t.tree.seeFull}>
