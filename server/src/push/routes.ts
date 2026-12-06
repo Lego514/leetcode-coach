@@ -6,6 +6,7 @@ import { dayPortions, streakState, type Portions, type StreakState } from '../..
 import type { Database } from '../db/client';
 import { pushSubscriptions, records } from '../db/schema';
 import { HttpError, readJson, requireUser, type AppDeps, type AppEnv } from '../http';
+import { isPushService } from './endpoints';
 
 // 每日提醒：使用者在設定裡選幾點提醒，瀏覽器訂閱推播後把訂閱存在這裡。
 // Render 免費方案閒置會睡，伺服器裡的計時器靠不住，所以由 GitHub Actions 每小時呼叫一次 POST /api/push/send-due（帶 CRON_SECRET），
@@ -147,6 +148,7 @@ export function pushRoutes(deps: AppDeps, options: PushOptions | undefined) {
       if (!options) throw new HttpError(404, 'not_found', 'Reminders are not set up on this server');
       const body = await readJson(c, pushSubscribeSchema);
       if (!validTimeZone(body.timeZone)) throw new HttpError(400, 'invalid_request', 'timeZone: unknown time zone');
+      if (!isPushService(body.endpoint)) throw new HttpError(400, 'invalid_request', 'endpoint: not a browser push service');
       const user = c.get('user');
       // 今天的提醒時間已經過了：從明天開始提醒，不要一打開就收到
       const local = localTime(deps.now(), body.timeZone);
@@ -187,6 +189,12 @@ export function pushRoutes(deps: AppDeps, options: PushOptions | undefined) {
       let skipped = 0;
       let removed = 0;
       for (const sub of subs) {
+        // 加上推播服務的檢查以前存下來的訂閱：不連，直接刪掉
+        if (!isPushService(sub.endpoint)) {
+          await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, sub.endpoint));
+          removed += 1;
+          continue;
+        }
         const local = localTime(now, sub.timeZone);
         // 還沒到提醒時間，或今天已經處理過
         if (local.hour < sub.hour || sub.lastSentDay === local.day) continue;

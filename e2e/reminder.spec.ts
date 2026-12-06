@@ -19,8 +19,8 @@ test.beforeEach(async ({ page }) => {
         return endpoint ? fake(endpoint) : null;
       },
       subscribe: async () => {
-        localStorage.setItem(KEY, 'https://push.example.test/e2e-device');
-        return fake('https://push.example.test/e2e-device');
+        localStorage.setItem(KEY, 'https://fcm.googleapis.com/fcm/send/e2e-device');
+        return fake('https://fcm.googleapis.com/fcm/send/e2e-device');
       },
     };
     const registration = { pushManager };
@@ -61,7 +61,7 @@ test('turns the reminder on from Today, changes it in Settings, turns it off, an
   const subscribed = page.waitForRequest((r) => r.url().endsWith('/api/push/subscribe'));
   await card(page).getByRole('button', { name: 'Remind me at 20:00' }).click();
   expect((await subscribed).postDataJSON()).toMatchObject({
-    endpoint: 'https://push.example.test/e2e-device',
+    endpoint: 'https://fcm.googleapis.com/fcm/send/e2e-device',
     hour: 20,
     timeZone: 'America/Los_Angeles',
     locale: 'en',
