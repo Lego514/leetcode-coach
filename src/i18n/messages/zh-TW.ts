@@ -713,6 +713,7 @@ const zhTW = {
     finish: '寫完了',
     summary: (minutes: number, hints: number, sawSolution: boolean) =>
       `花了 ${minutes} 分鐘${hints > 0 ? `，打開 ${hints} 層提示` : '，沒有用提示'}${sawSolution ? '，看過解答' : ''}`,
+    leave: '離開',
     keepGoing: '還沒寫完，繼續計時',
   },
 

@@ -19,7 +19,7 @@ import {
   suggestRating,
 } from '../lib/practice';
 import { useStopwatch } from '../lib/session';
-import { useCatalog, useProgress } from '../store/queries';
+import { useCatalog, useProgress, useToday } from '../store/queries';
 
 // 白板第一次打開時才下載
 const BoardEditor = lazy(async () => ({ default: (await import('../components/board/BoardEditor')).BoardEditor }));
@@ -75,6 +75,9 @@ function PracticeSession({ problem }: { problem: Problem }) {
   const targetSec = MOCK_MINUTES[problem.difficulty] * 60;
   const over = elapsedSec > targetSec;
   const isReview = !!progress;
+  const day = useToday();
+  // 手機上的「離開」：到期的題（在複習佇列裡）回複習頁，其他回今天頁
+  const leaveTo = progress && progress.due <= day ? '/review' : '/';
   // 上次靠提示或解答的複習題，這次是重寫
   const rewrite = needsRewrite(progress);
 
@@ -191,6 +194,11 @@ function PracticeSession({ problem }: { problem: Problem }) {
               <button className="btn" onClick={togglePause}>
                 <PlayPauseIcon running={running} />
                 {running ? t.common.pause : t.practice.resume}
+              </button>
+              {/* 手機上做題時收起了分頁列（styles.css），這裡留一個離開的按鈕；離開前照樣先確認 */}
+              {/* 換到固定的頁面，不用上一頁：WebKit 上離開保護攔不到上一頁 */}
+              <button type="button" className="btn btn-quiet practice-leave" onClick={() => navigate(leaveTo)}>
+                {t.practice.leave}
               </button>
             </div>
           )}

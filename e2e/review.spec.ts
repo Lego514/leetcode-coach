@@ -52,7 +52,7 @@ test('caps reviews per day, lists what is next, and lets me pick one or do more'
 });
 
 // 上次靠提示或解答的題目：今天頁和清單標「重寫」，複習卡請你計時重寫，也可以只回想
-test('asks me to rewrite problems I needed help with last time', async ({ page }) => {
+test('asks me to rewrite problems I needed help with last time', async ({ page, isMobile }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try it with demo data' }).click();
   // 示範資料最近幾天有看了提示、看了解答、還不懂的題目
@@ -72,7 +72,9 @@ test('asks me to rewrite problems I needed help with last time', async ({ page }
   // 計時重寫：練習頁標成「重寫」
   await page.getByRole('link', { name: 'Rewrite with a timer' }).click();
   await expect(page.locator('.page-head .chip-rewrite')).toHaveText('Rewrite');
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Review/ }).click();
+  // 回複習頁（手機上做題時收起分頁列，用計時器旁邊的「離開」，重寫的題回複習頁）
+  if (isMobile) await page.getByRole('button', { name: 'Leave', exact: true }).click();
+  else await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Review/ }).click();
   await page.getByRole('dialog', { name: 'Leave this practice session?' }).getByRole('button', { name: 'Leave without recording' }).click();
 
   // 只回想就好：換回一般的回想和筆記

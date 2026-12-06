@@ -6202,6 +6202,11 @@ button.head-item-slot:hover {
   }
 }
 
+/* 有分頁列或側邊欄的時候用它們離開，不需要這個按鈕（手機上收起分頁列時才顯示，見下面） */
+.practice-leave {
+  display: none;
+}
+
 /*
  * 計時做題是專注的時候：手機上收起分頁列，畫面留給題目，工具列移到最下面（離開本來就會先確認）。
  * :has() 要 iOS 15.4 以上；不支援的瀏覽器照舊，工具列在分頁列上面
@@ -6214,6 +6219,11 @@ button.head-item-slot:hover {
 
     .app:has(.practice-dock) .practice-dock {
       bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* 分頁列收起來了，計時器旁邊放「離開」 */
+    .practice-leave {
+      display: inline-flex;
     }
   }
 }

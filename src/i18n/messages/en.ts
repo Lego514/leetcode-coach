@@ -720,6 +720,7 @@ const en: Messages = {
     finish: 'I’m done',
     summary: (minutes, hints, sawSolution) =>
       `${minutes} min${hints > 0 ? `, ${count(hints, 'hint layer')} opened` : ', no hints'}${sawSolution ? ', saw the solution' : ''}`,
+    leave: 'Leave',
     keepGoing: 'Not done yet, keep going',
   },
 
