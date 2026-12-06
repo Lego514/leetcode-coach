@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dayPortions, MAKE_UP_LIMIT, streakState } from '../../shared/streak';
 import type { Problem } from '../data/problems';
 import { addDays } from './dates';
-import { conquests, isReady, nextMilestone, paceOf, todayStatus, patternLevels, progressBefore, readiness, weekSummary, winsFor } from './motivation';
+import { conquests, isReady, nextMilestone, nextStep, paceOf, todayStatus, patternLevels, progressBefore, readiness, weekSummary, winsFor } from './motivation';
 import { schedule, type Rating } from './srs';
 import { ROUND_SIZE } from './cards';
 
@@ -269,5 +269,23 @@ describe('today status', () => {
     expect(todayStatus({ newDone: 3, newGoal: 3, reviewDone: 6, reviewGoal: 6, checkedIn: true })).toBe('allDone');
     // 沒有新題、沒有複習的日子，打卡就算完成
     expect(todayStatus({ newDone: 0, newGoal: 0, reviewDone: 0, reviewGoal: 0, checkedIn: true })).toBe('allDone');
+  });
+});
+
+describe('next step on Today', () => {
+  const twoSum = { id: 1, title: 'Two Sum' };
+  const validAnagram = { id: 242, title: 'Valid Anagram' };
+
+  it('reviews what’s due before starting new problems, since reviews are what you’re about to forget', () => {
+    expect(nextStep({ due: 4, newProblems: [twoSum], cardsToday: 0 })).toEqual({ kind: 'review', count: 4 });
+  });
+
+  it('starts the first new problem once reviews are done', () => {
+    expect(nextStep({ due: 0, newProblems: [twoSum, validAnagram], cardsToday: 0 })).toEqual({ kind: 'new', problem: twoSum });
+  });
+
+  it('offers a round of flashcards when new problems and reviews are done, and nothing after that', () => {
+    expect(nextStep({ due: 0, newProblems: [], cardsToday: 0 })).toEqual({ kind: 'cards' });
+    expect(nextStep({ due: 0, newProblems: [], cardsToday: 5 })).toBeNull();
   });
 });

@@ -764,6 +764,13 @@ kbd,
   flex: none;
 }
 
+/* 還沒做：跟演算法樹還沒做到的部分一樣，是藍色虛線的藍圖；實心的灰框看起來像可以勾的核取方塊 */
+.cell[data-level='0'] {
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--blueprint);
+}
+
 .cell[data-level='1'] {
   background: var(--cell-1);
   box-shadow: inset 0 0 0 1px var(--cell-edge);
@@ -2200,8 +2207,9 @@ kbd,
   aspect-ratio: 1;
 }
 
-/* 一年三百多格，空格的框線淡一點，有練習的日子才跳出來 */
+/* 一年三百多格，空格的框線淡一點，有練習的日子才跳出來（熱度圖的空格是沒練習的日子，不是藍圖） */
 .heatmap .cell[data-level='0'] {
+  border: 0;
   background: var(--sheet-2);
   box-shadow: inset 0 0 0 1px var(--rule);
 }
@@ -4460,6 +4468,13 @@ a.more-account:hover {
   background: var(--pen-soft);
 }
 
+/* 模擬面試：「產生逐字稿」旁邊標出 AI 回饋要用它 */
+.chip-ai {
+  border-color: var(--pen);
+  color: var(--pen);
+  background: var(--pen-soft);
+}
+
 /* 還記得的機率：門檻跟方格的橘點一樣，空心點是橘框、實心點再加橘底 */
 .chip-recall {
   font-variant-numeric: tabular-nums;
@@ -5810,9 +5825,28 @@ button.head-item-slot:hover {
   border-radius: var(--radius);
 }
 
+/* 今天的進度和下一步：下一步的按鈕緊接在進度後面；窄的畫面換到下一行 */
+.today-top {
+  grid-area: tasks;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.today-next {
+  gap: 6px;
+  max-width: 100%;
+}
+
+.today-next .play-pause-icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
 /* 今天的進度：打卡、新題、複習分開，做完的打勾 */
 .today-tasks {
-  grid-area: tasks;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -5838,6 +5872,36 @@ button.head-item-slot:hover {
 
 .today-task[data-done]::before {
   content: '✓ ';
+}
+
+/* 還沒做完的新題、複習可以點：整顆膠囊都是連結，右邊一個小箭頭 */
+.today-task[data-link] {
+  padding: 0;
+}
+
+.today-task[data-link] a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px 4px 12px;
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+.today-task[data-link]:hover {
+  border-color: var(--pen);
+  color: var(--pen);
+}
+
+.today-task-more {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---------- 練習頁：逐步展開的解題步驟 ---------- */

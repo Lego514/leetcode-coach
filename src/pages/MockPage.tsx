@@ -37,6 +37,7 @@ import { useRecorder, useStopwatch } from '../lib/session';
 import { speechSupported, useSpeechTranscript } from '../lib/speech';
 import { RATINGS, strengthNow, type Rating } from '../lib/srs';
 import { deleteMock, recordAttempt, saveMock } from '../store/actions';
+import { lastMockKind, lastTranscriptChoice, rememberMockKind, rememberTranscriptChoice } from '../store/mockPrefs';
 import type { Clarity, MockKind, MockRecord } from '../store/db';
 import { useCatalog, useMocks, useNote, useProgressMap, useSettings, useToday } from '../store/queries';
 
@@ -137,8 +138,10 @@ function MockSetup({ onStart }: { onStart: (session: Session) => void }) {
   const { progress } = useProgressMap();
   const day = useToday();
   const [params] = useSearchParams();
-  const presetKind: MockKind = params.get('kind') === 'explain' ? 'explain' : 'full';
   const presetId = params.get('problem') ?? '';
+  // 連結指定了就照連結（題目頁的「模擬面試這題」沒寫 kind，是完整模擬）；直接打開時用上次選的
+  const presetKind: MockKind =
+    params.get('kind') === 'explain' ? 'explain' : params.get('kind') === 'full' || presetId ? 'full' : (lastMockKind() ?? 'full');
 
   const [kind, setKind] = useState<MockKind>(presetKind);
   const [pick, setPick] = useState<'random' | 'specific'>(presetId ? 'specific' : 'random');
@@ -149,7 +152,8 @@ function MockSetup({ onStart }: { onStart: (session: Session) => void }) {
   const [minutes, setMinutes] = useState('');
   const [withAudio, setWithAudio] = useState(true);
   const [canTranscribe] = useState(speechSupported);
-  const [withTranscript, setWithTranscript] = useState(false);
+  // AI 回饋和追問要有逐字稿；預設不勾（聲音會送到語音辨識服務），勾過就記住
+  const [withTranscript, setWithTranscript] = useState(lastTranscriptChoice);
   // 講解練習：用說的，或在不方便出聲的地方用打字
   const [how, setHow] = useState<'speak' | 'type'>('speak');
   const typed = kind === 'explain' && how === 'type';
@@ -179,6 +183,7 @@ function MockSetup({ onStart }: { onStart: (session: Session) => void }) {
 
   function chooseKind(next: MockKind) {
     setKind(next);
+    rememberMockKind(next);
     setSource(next === 'explain' ? 'seen' : 'unseen');
   }
 
@@ -226,7 +231,8 @@ function MockSetup({ onStart }: { onStart: (session: Session) => void }) {
             {t.mock.kind}
           </span>
           <div className="segmented" role="group" aria-labelledby="kind-label">
-            {(['full', 'explain'] as const).map((k) => (
+            {/* 講解練習放前面：兩分鐘就能練，是最常用的 */}
+            {(['explain', 'full'] as const).map((k) => (
               <button key={k} type="button" aria-pressed={kind === k} onClick={() => chooseKind(k)}>
                 {t.mock.kinds[k]}
               </button>
@@ -359,9 +365,13 @@ function MockSetup({ onStart }: { onStart: (session: Session) => void }) {
                     checked={canTranscribe && withTranscript}
                     disabled={!canTranscribe}
                     aria-describedby="transcript-hint"
-                    onChange={(e) => setWithTranscript(e.target.checked)}
+                    onChange={(e) => {
+                      setWithTranscript(e.target.checked);
+                      rememberTranscriptChoice(e.target.checked);
+                    }}
                   />
                   {t.mock.transcriptOption}
+                  {canTranscribe && <span className="chip chip-ai">{t.mock.transcriptForAi}</span>}
                 </label>
                 <span className="field-hint" id="transcript-hint">
                   {canTranscribe ? t.mock.transcriptHint : t.mock.transcriptUnsupported}
@@ -781,6 +791,12 @@ function MockReview({ session, result, onDone }: { session: Session; result: Ses
             </Sheet>
           )}
 
+          {/* 沒有逐字稿就沒有 AI 回饋：講完才發現的話，至少說清楚為什麼、下次怎麼做 */}
+          {result.transcript === null && (
+            <p className="notice" role="note">
+              {(speechSupported() ? t.mock.noTranscriptNote : t.mock.noTranscriptUnsupported)(session.kind === 'explain')}
+            </p>
+          )}
           {result.transcript !== null && (
             <TranscriptReview
               problem={problem}
