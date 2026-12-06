@@ -228,6 +228,7 @@ erDiagram
 
 - **Passwords** are hashed with scrypt (N=2^15) and a random salt. A failed login for an unknown email still runs a dummy hash, so response times don't reveal which emails are registered.
 - **Session tokens** are random 256-bit values. The database stores only their SHA-256 hash.
+- **Password reset links** carry a random 256-bit token, also stored only as a SHA-256 hash. A link lasts an hour, only the newest one for an account works, and it works once: the token is claimed with a single `UPDATE … WHERE used_at IS NULL` in the same transaction that changes the password, so two requests sent with the same link at the same moment can't both change it. A reset signs the account out everywhere else.
 - **The session cookie** is `HttpOnly` and `SameSite=Lax`. In production it is also `Secure` and uses the `__Host-` prefix. Sessions last 30 days and renew when used.
 - **CSRF**: writes must be `application/json`, which a cross-site browser request can't send without a CORS preflight that this API never grants. Requests from foreign `Origin`s and requests marked `Sec-Fetch-Site: cross-site` are rejected.
 - **Rate limits** apply to registration, to login attempts (per IP, per IP-plus-email, and per email alone, because the client IP comes from `X-Forwarded-For` and a client that reaches the API directly can change it on every request), to password reset requests (per IP and per email), to reports, to starting a GitHub sign-in, and to bursts of AI requests.
