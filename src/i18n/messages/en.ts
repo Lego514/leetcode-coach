@@ -285,6 +285,7 @@ const en: Messages = {
       forbidden: 'This account doesn’t have access.',
       rate_limited: 'Too many attempts. Try again in a few minutes.',
       payload_too_large: 'The data is too large to upload.',
+      storage_full: 'This account’s cloud storage is full, so new changes stay on this device. Delete boards or notes you no longer need, then sync again.',
       not_found: 'The sync server could not be found.',
       server_error: 'The server ran into a problem. Please try again later.',
       network_error: 'Can’t reach the server. Check your connection.',

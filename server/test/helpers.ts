@@ -5,6 +5,7 @@ import type { AiOptions } from '../src/ai/routes';
 import type { GithubOptions } from '../src/auth/github';
 import type { MailOptions } from '../src/auth/routes';
 import type { PushOptions } from '../src/push/routes';
+import type { SyncLimits } from '../src/sync/limits';
 import { createApp, type App } from '../src/app';
 import { openDatabase, type DatabaseHandle } from '../src/db/client';
 import { migrate } from '../src/db/migrate';
@@ -20,7 +21,16 @@ export interface TestServer {
 }
 
 export async function startTestServer(
-  options: { ai?: AiOptions; mail?: MailOptions; github?: GithubOptions; push?: PushOptions; adminEmails?: string[]; trustProxy?: boolean; staticDir?: string } = {},
+  options: {
+    ai?: AiOptions;
+    mail?: MailOptions;
+    github?: GithubOptions;
+    push?: PushOptions;
+    adminEmails?: string[];
+    trustProxy?: boolean;
+    staticDir?: string;
+    syncLimits?: SyncLimits;
+  } = {},
 ): Promise<TestServer> {
   const database = await openDatabase('pglite:memory');
   await migrate(database.db, MIGRATIONS_DIR);
@@ -38,6 +48,7 @@ export async function startTestServer(
     adminEmails: options.adminEmails,
     trustProxy: options.trustProxy,
     staticDir: options.staticDir,
+    syncLimits: options.syncLimits,
   });
   return { app, database, clock, close: () => database.close() };
 }

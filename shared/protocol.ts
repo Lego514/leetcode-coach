@@ -405,6 +405,7 @@ export type ApiErrorCode =
   | 'forbidden'
   | 'rate_limited'
   | 'payload_too_large'
+  | 'storage_full'
   | 'not_found'
   | 'ai_unavailable'
   | 'ai_quota_exceeded'

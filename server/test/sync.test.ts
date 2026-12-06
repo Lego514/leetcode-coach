@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SYNC_BATCH_SIZE } from '../../shared/constants';
 import type { SyncChange } from '../../shared/protocol';
@@ -208,5 +208,61 @@ describe('POST /api/sync', () => {
   it('drops unknown fields from stored data', async () => {
     const res = await client.sync(0, [{ collection: 'meta', key: '7', updatedAt: 1, deleted: false, data: { companies: ['Google'], secret: 'x' } }]);
     expect(res.changes[0].data).toEqual({ companies: ['Google'] });
+  });
+});
+
+describe('sync limits per account', () => {
+  let limited: TestServer;
+  let user: TestClient;
+
+  const start = async (limits: { maxRecords?: number; maxBytes?: number; perMinute?: number }) => {
+    limited = await startTestServer({ syncLimits: { maxRecords: 1000, maxBytes: 10_000_000, perMinute: 1000, ...limits } });
+    user = new TestClient(limited.app);
+    await user.register('limits@example.com');
+  };
+  const push = (changes: SyncChange[]) => user.request('POST', '/api/sync', { cursor: 0, changes });
+
+  afterEach(async () => {
+    await limited.close();
+  });
+
+  it('refuses new records past the record cap and keeps the upload out, but still syncs edits', async () => {
+    await start({ maxRecords: 3 });
+    expect((await push([noteChange('1', 'a', 1), noteChange('2', 'b', 1), noteChange('3', 'c', 1)])).status).toBe(200);
+    const full = await push([noteChange('4', 'd', 1)]);
+    expect(full.status).toBe(413);
+    expect(((await full.json()) as { error: { code: string } }).error.code).toBe('storage_full');
+    // 沒存進去，原本的三筆都在
+    expect((await user.sync(0, [])).changes.map((c) => c.key)).toEqual(['1', '2', '3']);
+    // 改已經有的那幾筆、刪掉一筆都照樣同步（刪掉的留著同步給其他裝置，所以不會空出位子）
+    expect((await push([noteChange('1', 'a2', 2), { collection: 'notes', key: '2', updatedAt: 2, deleted: true }])).status).toBe(200);
+    expect((await push([noteChange('4', 'd', 1)])).status).toBe(413);
+  });
+
+  it('refuses uploads that would take the account over its size cap', async () => {
+    await start({ maxBytes: 1000 });
+    expect((await push([noteChange('1', 'small', 1)])).status).toBe(200);
+    // 亂數的字壓縮不了，存起來一定超過 1000 位元組
+    const big: SyncChange = { collection: 'notes', key: '2', updatedAt: 1, deleted: false, data: { ...note('big'), explanation: randomBytes(700).toString('hex') } };
+    expect((await push([big])).status).toBe(413);
+    expect((await user.sync(0, [])).changes.map((c) => c.key)).toEqual(['1']);
+    // 換成小的照樣可以
+    expect((await push([noteChange('1', 'still small', 2)])).status).toBe(200);
+  });
+
+  it('limits how often one account can sync', async () => {
+    await start({ perMinute: 2 });
+    expect((await push([])).status).toBe(200);
+    expect((await push([])).status).toBe(200);
+    const res = await push([]);
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('60');
+    // 別的帳號不受影響
+    const other = new TestClient(limited.app);
+    await other.register('other-limits@example.com');
+    expect((await other.request('POST', '/api/sync', { cursor: 0, changes: [] })).status).toBe(200);
+    // 一分鐘後又可以
+    limited.clock.now = new Date(limited.clock.now.getTime() + 61_000);
+    expect((await push([])).status).toBe(200);
   });
 });

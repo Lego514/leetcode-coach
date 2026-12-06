@@ -11,6 +11,7 @@ import type { Database } from './db/client';
 import { errorBody, HttpError, requestGuard, type AppDeps, type AppEnv } from './http';
 import { pushRoutes, type PushOptions } from './push/routes';
 import { reportRoutes } from './reports/routes';
+import { SYNC_LIMITS, type SyncLimits } from './sync/limits';
 import { syncRoutes } from './sync/routes';
 
 export interface AppOptions {
@@ -30,6 +31,8 @@ export interface AppOptions {
   push?: PushOptions;
   /** 可以看所有回報的帳號 email（小寫）；沒設定時沒有人看得到收件匣 */
   adminEmails?: string[];
+  /** 每個帳號同步的上限；測試用小的值，平常用 SYNC_LIMITS */
+  syncLimits?: SyncLimits;
   now?: () => Date;
   log?: (message: string, error?: unknown) => void;
 }
@@ -73,7 +76,7 @@ export function createApp(options: AppOptions) {
   app.get('/api/health', (c) => c.json({ ok: true }));
   if (options.github) app.route('/api/auth/github', githubRoutes(deps, options.github));
   app.route('/api/auth', authRoutes(deps, options.mail, { github: Boolean(options.github) }));
-  app.route('/api/sync', syncRoutes(deps));
+  app.route('/api/sync', syncRoutes(deps, options.syncLimits ?? SYNC_LIMITS));
   app.route('/api/ai', aiRoutes(deps, options.ai));
   app.route('/api/reports', reportRoutes(deps, options.adminEmails ?? []));
   app.route('/api/push', pushRoutes(deps, options.push));
