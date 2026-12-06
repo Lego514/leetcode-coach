@@ -543,6 +543,28 @@ kbd,
   color: var(--ink-2);
 }
 
+/* 標題和旁邊的 ⓘ（components/ui.tsx 的 PageHead） */
+.page-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-heading .hint-more {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+
+.page-heading .hint-more svg {
+  width: 18px;
+  height: 18px;
+}
+
+.page-head .info-panel {
+  margin-top: 8px;
+}
+
 .back-link {
   display: inline-block;
   margin-bottom: 12px;
@@ -676,6 +698,25 @@ kbd,
 .sheet-note {
   font-size: 14px;
   color: var(--ink-3);
+}
+
+/* 卡片標題和旁邊的 ⓘ；按了說明在標題下面整行打開 */
+.sheet-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sheet-head .info-panel {
+  flex: 1 0 100%;
+}
+
+.info-text {
+  max-width: 68ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-2);
 }
 
 .sheet-body {
@@ -947,6 +988,31 @@ kbd,
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* 圖例收在「圖例」裡（components/ui.tsx 的 LegendFold）；按鈕的字跟左邊對齊 */
+.legend-toggle {
+  margin-left: -10px;
+}
+
+.legend-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* 收起來的圖例、說明不佔位置（上面的 display 會蓋過 hidden） */
+.legend-body[hidden],
+.info-panel[hidden] {
+  display: none;
+}
+
+.legend-note {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-3);
 }
 
 /* ---------- 難度、標籤 ---------- */
@@ -2125,18 +2191,26 @@ kbd,
 }
 
 /* 總覽下面：做過、會了、已熟練是什麼意思（整個 App 都用這三個詞） */
-.stat-defs {
-  margin: 0;
-  padding: 10px 20px 14px;
-  border-top: 1px solid var(--rule);
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--ink-3);
+/* 進度頁的總覽：做過、會了、已熟練的意思收在右上角的 ⓘ */
+.overview {
+  position: relative;
 }
 
-.stat-defs b {
+.overview > .hint-more {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
+}
+
+.overview > .info-panel {
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.overview .info-text b {
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 .stat-label {

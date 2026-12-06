@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { logFirstNewProblem } from './record';
 import { openAdvancedSettings } from './settings';
+import { openInfo } from './info';
 
 const newList = (page: Page) => page.getByRole('region', { name: /^New problems for today/ });
 const doneList = (page: Page) => page.getByRole('region', { name: /^Done today/ });
@@ -224,6 +225,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   const items = newList(page).getByRole('listitem');
   // 預設穿插：兩題陣列加一題別的模式，看不到模式名稱
   await expect(items).toHaveCount(3);
+  await openInfo(newList(page));
   await expect(newList(page)).toContainText('mostly in pattern order, with one from another pattern');
   await expect(items.nth(2)).toContainText('Mixed in from another pattern');
   await expect(newList(page)).not.toContainText('Arrays & Hashing');
@@ -240,6 +242,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   await expect(page.getByLabel('Pattern to focus on')).toHaveValue('graphs');
 
   await page.goto('/');
+  await openInfo(newList(page));
   await expect(newList(page)).toContainText('Focusing on Graphs');
   await expect(items).toHaveCount(3);
   for (let i = 0; i < 3; i += 1) await expect(items.nth(i)).toContainText('Graphs');
@@ -249,6 +252,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   await roadmap.click();
   await expect(roadmap).toBeChecked();
   await page.goto('/');
+  await openInfo(newList(page));
   await expect(newList(page)).toContainText('In NeetCode 150 pattern order');
   for (let i = 0; i < 3; i += 1) await expect(items.nth(i)).toContainText('Arrays & Hashing');
 
@@ -258,6 +262,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   await grindOrder.click();
   await expect(grindOrder).toBeChecked();
   await page.goto('/');
+  await openInfo(newList(page));
   await expect(newList(page)).toContainText('NeetCode 150, in Grind’s suggested order');
   await expect(items.nth(0)).toContainText('Two Sum');
   await expect(items.nth(1)).toContainText('Valid Parentheses');
@@ -269,6 +274,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   await byPattern.click();
   await expect(byPattern).toBeChecked();
   await page.goto('/');
+  await openInfo(newList(page));
   await expect(newList(page)).toContainText('In NeetCode 150 pattern order');
 });
 

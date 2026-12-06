@@ -131,6 +131,7 @@ const en: Messages = {
 
   legend: {
     label: 'Legend',
+    toggle: 'Legend',
     notStarted: 'Not started',
     mastered: 'Mastered (explained clearly too)',
     hint: 'Learning: under 7 days. Reviewing: 7–29 days. Remembered: 30 days or more. Mastered also needs your latest explanation to be clear. An orange dot means you haven’t touched it in a while; the color doesn’t drop.',
@@ -539,14 +540,16 @@ const en: Messages = {
     masterExplain: 'Explain it',
     masterExplainLabel: (title) => `Explain ${title}`,
     cardsTitle: 'Flashcards',
-    cardsLede: 'Five quick cards, about a minute. Do them between gym sets or while you wait; they count toward your streak.',
+    cardsLede: 'Five quick cards, about a minute.',
+    cardsInfo: 'Do them between gym sets or while you wait; they count toward your streak.',
     cardsDone: (n) => `${count(n, 'card')} reviewed today`,
   },
 
   problems: {
     title: 'Problems',
     lede: (list, total, started) =>
-      `${list}: ${total} problems, ${started} attempted. “Start timer” times you and offers hints; you solve the problem itself on LeetCode.`,
+      `${list}: ${total} problems, ${started} attempted`,
+    info: '“Start timer” times you and offers hints; you solve the problem itself on LeetCode.',
     list: 'List',
     pattern: 'Pattern',
     allPatterns: 'All patterns',
@@ -654,7 +657,8 @@ const en: Messages = {
 
   review: {
     title: 'Review',
-    lede: 'Recall the solution without your notes and explain it out loud in English, then open the notes to check. Rewriting it once is even better.',
+    lede: 'Explain it in English without your notes, then check.',
+    info: 'Recall the solution and say it out loud, then open your notes to check. Rewriting it once is even better.',
     doneTitle: (n) => `Reviewed ${count(n, 'problem')} today`,
     emptyTitle: 'Nothing to review right now',
     emptyFirstRun: 'Do a few new problems and record them. Problems due for review will show up here.',
@@ -727,7 +731,8 @@ const en: Messages = {
 
   mock: {
     title: 'Mock & explain',
-    lede: 'Practice with a timer, following the US interview flow, and think out loud as you go. Explaining is the skill that needs the most practice, so keep the recorder on and listen back afterwards.',
+    lede: 'Practice with a timer and think out loud.',
+    info: 'It follows the US interview flow. Explaining needs the most practice, so keep the recorder on and listen back afterwards.',
     kinds: { full: 'Full mock', explain: 'Explanation drill' },
     again: { full: 'Do it again', explain: 'Explain it again' },
     onBoard: 'Whiteboard',
@@ -1105,7 +1110,8 @@ const en: Messages = {
     saveCopyConfirm: 'Replace your own copy of this whiteboard with the shared one? Yours will be overwritten.',
     savedCopy: 'Saved to your whiteboard',
     listTitle: 'My whiteboards',
-    listLede: 'Each problem has its own whiteboard, plus a scratch board for anything else. Click “Whiteboard” on a problem or practice page to open that problem’s board.',
+    listLede: 'Each problem has its own whiteboard, plus a scratch board.',
+    listInfo: 'Click “Whiteboard” on a problem or practice page to open that problem’s board.',
     storageLocal: 'Whiteboards are stored in this browser on this device, along with your practice history. Sign in and they sync to the cloud, so you can open them on another computer or phone.',
     storageSynced: 'Whiteboards are stored on this device and synced to your account, so they show up wherever you sign in.',
     openBoard: 'Open',
@@ -1152,7 +1158,8 @@ const en: Messages = {
 
   patterns: {
     title: 'Patterns',
-    lede: (list) => `Recognition signals, common mistakes, and a Python template for each pattern. The squares are this pattern’s problems in ${list}.`,
+    lede: 'Recognition signals, common mistakes, and a Python template for each pattern.',
+    cellsNote: (list) => `The squares are this pattern’s problems in ${list}.`,
     listLabel: 'Patterns',
     doneCount: (started, total) => ` ${started} of ${total} attempted.`,
     back: 'Back to Patterns',
@@ -1172,6 +1179,7 @@ const en: Messages = {
   phrases: {
     title: 'Phrases',
     lede: 'Phrases for each stage of a coding interview.',
+    info: 'The self-quiz hides the English. Read the Chinese, say it out loud, then tap to check.',
     startQuiz: 'Start self-quiz',
     endQuiz: 'End self-quiz',
     scaffoldTitle: 'Outline for explaining a solution',
@@ -1189,7 +1197,6 @@ const en: Messages = {
 
   progress: {
     title: 'Progress',
-    lede: 'Worked out from what you’ve practiced: how ready you are, how clearly you explain, and where each pattern stands.',
     jumpLabel: 'Jump to',
     jumps: { tree: 'Tree', explain: 'Explaining', readiness: 'Readiness', stuck: 'Stuck', patterns: 'Patterns', weekly: 'Weekly' },
     list: 'List',
@@ -1430,7 +1437,8 @@ const en: Messages = {
 
   sprint: {
     title: 'Interview sprint',
-    lede: 'Enter your interview date and how much time you have each day. New problems and reviews are planned for every day until the interview, and the last days are review only. The plan is recalculated from your progress every day, so a missed day just spreads over the days left.',
+    lede: 'New problems and reviews for every day until your interview.',
+    info: 'Enter your interview date and how much time you have each day. The last days are review only. The plan is recalculated from your progress every day, so a missed day just spreads over the days left.',
     setupTitle: 'Start a sprint',
     editTitle: 'Change the sprint',
     dateLabel: 'Interview date',
@@ -1511,7 +1519,8 @@ const en: Messages = {
 
   stories: {
     title: 'Behavioral interviews',
-    lede: 'Write a few real stories in STAR form (Situation, Task, Action, Result), tag what each can answer, and see which common questions you still have no story for. One good story can answer several questions.',
+    lede: 'Write a few real stories. One good story can answer several questions.',
+    info: 'Use STAR form (Situation, Task, Action, Result), tag what each story can answer, and see which common questions you still have no story for.',
     coverageTitle: 'Coverage',
     coverageNote: (covered, total) => `${covered} of ${total} themes have a story. Pick a theme to see its questions.`,
     storyCount: (n) => count(n, 'story', 'stories'),
@@ -1672,7 +1681,8 @@ const en: Messages = {
     practiceButton: 'Practice a question',
     historyLine: (day, duration, story) => `${day} · ${duration} · ${story}`,
     title: 'Practice a behavioral question',
-    lede: 'Answer out loud in English as if the interviewer just asked. Aim for 1½ to 2½ minutes, and spend most of it on what you did.',
+    lede: 'Answer out loud in English in 1½ to 2½ minutes.',
+    info: 'Pretend the interviewer just asked. Spend most of it on what you did.',
     questionTitle: 'Question',
     themeLabel: 'Theme',
     anyTheme: 'Any theme',

@@ -116,7 +116,7 @@ export function ProblemsPage() {
 
   return (
     <div className="page">
-      <PageHead title={t.problems.title} lede={t.problems.lede(t.lists.labels[list], listTotal.length, listStarted)} />
+      <PageHead title={t.problems.title} lede={t.problems.lede(t.lists.labels[list], listTotal.length, listStarted)} info={t.problems.info} />
 
       <div className="filters" role="search">
         <label className="field">

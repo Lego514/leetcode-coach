@@ -181,7 +181,7 @@ export function ExplainReview({ result, steps, onAgain, onClose }: ExplainReview
           <p className="board-review-lede">{s.reviewLede(formatDuration(result.usedSec), seen, steps.length)}</p>
         </header>
         <div className="stack">
-          <Sheet title={s.stepTimesTitle} id="board-step-times" note={s.stepTimesNote}>
+          <Sheet title={s.stepTimesTitle} id="board-step-times" info={s.stepTimesNote}>
             <ol className="sheet-body board-step-times">
               {steps.map((step, i) => {
                 const sec = result.stepSecs[i] ?? 0;

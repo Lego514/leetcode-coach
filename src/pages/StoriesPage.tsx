@@ -43,12 +43,12 @@ export function StoriesPage() {
 
   return (
     <div className="page">
-      <PageHead title={s.title} lede={s.lede} />
+      <PageHead title={s.title} lede={s.lede} info={s.info} />
       <div className="stack">
         <Sheet
           title={t.rehearse.practiceTitle}
           id="practice"
-          note={t.rehearse.practiceNote}
+          info={t.rehearse.practiceNote}
           actions={
             <Link className="btn btn-primary btn-small" to="/stories/practice">
               {t.rehearse.practiceButton}
@@ -139,7 +139,7 @@ export function StoriesPage() {
         <Sheet
           title={theme ? s.questionsFor(s.themes[theme].name) : s.questionsTitle}
           id="questions"
-          note={s.questionsNote}
+          info={s.questionsNote}
           actions={
             theme && (
               <button type="button" className="btn btn-quiet btn-small" onClick={() => setTheme(null)}>

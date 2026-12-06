@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openInfo } from './info';
 
 test('plans a sprint to an interview, puts the company’s problems first, and ends it', async ({ page }) => {
   // 星期一；面試在 10 天後
@@ -31,6 +32,7 @@ test('plans a sprint to an interview, puts the company’s problems first, and e
   await expect(summary).toContainText('Company problems');
   // 新題照順序排、下一題放不下就留到隔天。今天：三題公司題（15 + 25 + 25 分鐘，跟練習的目標時間一樣）和行為面試 15 分鐘，
   // 剩的 10 分鐘建議練講解，連到講解練習
+  await openInfo(page.getByRole('region', { name: 'Day by day' }));
   await expect(page.getByRole('region', { name: 'Day by day' })).toContainText('instead of a shorter one jumping ahead');
   await expect(days.first()).toContainText('3 new · Behavioral');
   await expect(days.first()).toContainText('80 / 90 min');
@@ -46,6 +48,7 @@ test('plans a sprint to an interview, puts the company’s problems first, and e
   await expect(page.getByText('Acme interview in 10 days')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Practice a behavioral question' })).toBeVisible();
   const fresh = page.getByRole('region', { name: 'New problems for today' });
+  await openInfo(fresh);
   await expect(fresh).toContainText('the company’s problems and untouched patterns first');
   await expect(fresh.getByRole('listitem')).toHaveCount(3);
   await expect(fresh.getByRole('listitem').nth(0)).toContainText('Two Sum');

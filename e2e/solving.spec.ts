@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openInfo } from './info';
 
 test('writes solving steps during practice and finds them in the mock interview and on the problem page', async ({ page }) => {
   await page.goto('/#/practice/1');
@@ -105,6 +106,7 @@ test('points the hints at the step you are stuck on', async ({ page }) => {
   // 先看自己寫的暴力解，加上這一步怎麼想；還不算用了提示
   await expect(hints).toContainText('Your “Brute force”: Try every pair, O(n²)');
   await expect(hints).toContainText('What’s repeated:');
+  await openInfo(hints);
   await expect(hints).toContainText('Stuck? Hints open one layer at a time');
 
   // 直接打開這一步需要的那層提示

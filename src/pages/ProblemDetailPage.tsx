@@ -388,7 +388,7 @@ function CompanyEditor({ problemId }: { problemId: number }) {
   }
 
   return (
-    <Sheet title={t.detail.companiesTitle} id="companies" note={t.detail.companiesNote}>
+    <Sheet title={t.detail.companiesTitle} id="companies" info={t.detail.companiesNote}>
       <div className="sheet-body">
         <div className="tag-editor">
           {companies.map((c) => (

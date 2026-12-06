@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openAdvancedSettings } from './settings';
+import { openInfo } from './info';
 
 // 演算法樹：今天的目標卡裡的小樹和下一個目標，進度頁的完整樹（點葉子看是哪一題、分享成圖片）
 test('grows the algorithm tree from practice, small on Today and in full on Progress', async ({ page }) => {
@@ -93,6 +94,7 @@ test('schedules fewer Mediums after recent Mediums needed help, unless turned of
     await page.getByRole('button', { name: /^Needed a hint/ }).click();
   }
   await page.goto('/');
+  await openInfo(fresh);
   await expect(fresh).toContainText(/You solved \d+ of your last \d+ Medium problems on your own, so today has fewer Mediums/);
   await expect(fresh.locator('.difficulty[data-level="Hard"]')).toHaveCount(0);
 
@@ -106,6 +108,7 @@ test('schedules fewer Mediums after recent Mediums needed help, unless turned of
   await bar.getByRole('button', { name: /^Mark \d+ problems/ }).click();
   await expect(bar).toContainText('0 problems selected');
   await page.goto('/');
+  await openInfo(fresh);
   await expect(fresh).toContainText('your list has none left, so Mediums fill the rest');
   await expect(fresh.locator('.difficulty[data-level="Easy"]')).toHaveCount(0);
   await expect(fresh.locator('.difficulty[data-level="Hard"]')).toHaveCount(0);
@@ -117,6 +120,8 @@ test('schedules fewer Mediums after recent Mediums needed help, unless turned of
   await adaptive.click();
   await expect(adaptive).not.toBeChecked();
   await page.goto('/');
+  await openInfo(page.getByRole('region', { name: /^New problems/ }));
+  await expect(page.getByRole('region', { name: /^New problems/ })).toContainText('NeetCode 150');
   await expect(page.getByRole('region', { name: /^New problems/ })).not.toContainText('fewer Mediums');
 });
 

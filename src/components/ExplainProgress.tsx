@@ -24,7 +24,7 @@ export function ExplainProgressSheet({ mocks }: { mocks: readonly MockRecord[] }
   const { smooth, followUps } = result;
 
   return (
-    <Sheet title={e.title} id="explain-progress" note={e.note}>
+    <Sheet title={e.title} id="explain-progress" info={e.note}>
       <div className="sheet-body explain-progress">
         <p className="inline-stats">
           <span>{rich(t.progress.mockFull(full), { b: bold })}</span>

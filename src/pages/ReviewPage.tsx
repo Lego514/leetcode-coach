@@ -60,7 +60,7 @@ export function ReviewPage() {
 
   return (
     <div className="page">
-      <PageHead title={t.review.title} lede={t.review.lede} />
+      <PageHead title={t.review.title} lede={t.review.lede} info={t.review.info} />
       <div className="stack">
         {!loaded ? null : current ? (
           <ReviewCard
@@ -152,7 +152,7 @@ function ReviewQueue({
 }) {
   const { t } = useI18n();
   return (
-    <Sheet title={t.review.queueTitle(queue.length)} id="review-queue" note={t.review.queueHint}>
+    <Sheet title={t.review.queueTitle(queue.length)} id="review-queue" info={t.review.queueHint}>
       <ol className="rows review-queue">
         {queue.map((p, i) => {
           const state = progress.get(p.id)!;
