@@ -73,7 +73,9 @@ function DemoBanner() {
   if (!demo) return null;
   return (
     <div className="demo-banner" role="status">
-      <span>{t.demo.banner}</span>
+      <span>
+        {t.demo.banner} <span className="demo-banner-detail">{t.demo.bannerDetail}</span>
+      </span>
       <button type="button" className="btn btn-small" onClick={() => void clearDemoData()}>
         {t.demo.clear}
       </button>

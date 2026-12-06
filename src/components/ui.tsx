@@ -106,6 +106,26 @@ export function PlayPauseIcon({ running }: { running: boolean }) {
   );
 }
 
+/** 麥克風：開口講解（複習頁的「講一次」） */
+export function MicIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+      <rect x="5.5" y="1.75" width="5" height="8" rx="2.5" />
+      <path d="M3.25 7.5a4.75 4.75 0 0 0 9.5 0M8 12.25v2" />
+    </svg>
+  );
+}
+
+/** 再一次：繞一圈的箭頭（講解紀錄的「再講一次」） */
+export function AgainIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M13 8a5 5 0 1 1-1.5-3.6" />
+      <path d="M11.75 1.75v3h-3" />
+    </svg>
+  );
+}
+
 export function LeetCodeLink({
   slug,
   children = 'LeetCode',

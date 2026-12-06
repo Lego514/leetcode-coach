@@ -44,6 +44,26 @@ test('shows today’s goal, the streak with shields, and last week’s recap', a
   await expect(page.getByRole('region', { name: 'Last week' })).toHaveCount(0);
 });
 
+// 保護和補簽的規則平常收起來，按盾牌旁邊的「?」才打開：一排圖示加一句話
+test('keeps the shield rules behind a ? next to the shields', async ({ page }) => {
+  await page.goto('/');
+  const goal = page.getByRole('region', { name: 'Today’s goal' });
+  const help = goal.getByRole('button', { name: 'How shields and make-ups work' });
+  await expect(help).toHaveAttribute('aria-expanded', 'false');
+  await expect(goal).not.toContainText('Practice a day, save a shield');
+  await help.click();
+  await expect(help).toHaveAttribute('aria-expanded', 'true');
+  const rules = goal.locator('#shield-rules');
+  await expect(rules.getByRole('listitem')).toHaveText([
+    'Practice a day, save a shield (up to 2)',
+    'Miss a day and one is used, so your streak doesn’t break',
+    'Out of shields? Do one extra portion within 3 days to make the day up',
+  ]);
+  await expect(rules).toContainText('Up to 3 make-ups in any 30 days.');
+  await help.click();
+  await expect(rules).toHaveCount(0);
+});
+
 test('celebrates conquering a problem, and shows readiness, the pattern map, and the weekly recap', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try it with demo data' }).click();

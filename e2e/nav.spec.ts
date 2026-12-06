@@ -15,6 +15,15 @@ test('groups the sidebar by how often each page is used @desktop', async ({ page
   await expect(nav.locator('.nav-list .nav-link .nav-icon')).toHaveCount(13);
 });
 
+// 1280×720 的筆電：選單和底部的登入都不用捲側邊欄就看得到
+test('fits the whole sidebar and sign-in on a short laptop screen @desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(nav.getByRole('link', { name: 'Report a problem' })).toBeInViewport({ ratio: 1 });
+  await expect(nav.getByRole('link', { name: 'Sign in / Register' })).toBeInViewport({ ratio: 1 });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 

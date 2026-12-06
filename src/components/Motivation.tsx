@@ -75,6 +75,76 @@ function MakeUpOffer({ state, today }: { state: StreakState; today: Day }) {
   );
 }
 
+/** 週曆上一天的小圓點（跟這週七天同一套樣子），規則說明拿來當圖示 */
+function DayDot({ state }: { state: 'done' | 'frozen' | 'pending' | 'madeUp' }) {
+  return (
+    <span className="streak-day" data-state={state} aria-hidden>
+      <span className="streak-dot">
+        {state === 'frozen' && <ShieldIcon filled />}
+        {(state === 'done' || state === 'madeUp') && (
+          <svg className="streak-check" viewBox="0 0 24 24">
+            <path d="m7.5 12.5 3 3 6-6.5" />
+          </svg>
+        )}
+        {state === 'pending' && (
+          <svg className="streak-plus" viewBox="0 0 24 24">
+            <path d="M12 7.5v9M7.5 12h9" />
+          </svg>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** 規則圖示裡「變成」的小箭頭 */
+function RuleArrow() {
+  return (
+    <svg className="shield-rule-arrow" viewBox="0 0 16 16" aria-hidden>
+      <path d="M2.5 8h10M9 4.5 12.5 8 9 11.5" />
+    </svg>
+  );
+}
+
+/**
+ * 保護和補簽的規則：平常收起來，按盾牌旁邊的「?」才打開。
+ * 每條規則用週曆上的圓點畫出「哪天怎樣 → 變成怎樣」，細節（上限、不算天數）放在最下面一行小字
+ */
+function ShieldRules({ id }: { id: string }) {
+  const { t } = useI18n();
+  const m = t.motivation;
+  return (
+    <div className="shield-rules" id={id}>
+      <ul>
+        <li>
+          <span className="shield-rule-art">
+            <DayDot state="done" />
+            <RuleArrow />
+            <ShieldIcon filled />
+          </span>
+          <span>{m.ruleEarn(MAX_FREEZES)}</span>
+        </li>
+        <li>
+          <span className="shield-rule-art">
+            <DayDot state="frozen" />
+          </span>
+          <span>{m.ruleUse}</span>
+        </li>
+        <li>
+          <span className="shield-rule-art">
+            <DayDot state="pending" />
+            <RuleArrow />
+            <DayDot state="madeUp" />
+          </span>
+          <span>{m.ruleMakeUp(MAKE_UP_DAYS)}</span>
+        </li>
+      </ul>
+      <p className="today-card-muted">
+        {m.ruleFine(MAKE_UP_LIMIT, MAKE_UP_PERIOD)} {m.portionHint}
+      </p>
+    </div>
+  );
+}
+
 /**
  * 今天頁最上面的一張卡：今天的目標（做 1 題或一回合卡片）、這週七天、連續天數保護、下一個目標，
  * 左邊是小的演算法樹，點進去看完整的
@@ -98,6 +168,7 @@ export function TodayCard({
   const state = useMemo(() => streakState(portions, today), [portions, today]);
   const model = useTree(tree);
   const companion = useCompanion();
+  const [rulesOpen, setRulesOpen] = useState(false);
   const milestone = useMemo(() => nextMilestone(tree.problems, tree.progress, today), [tree.problems, tree.progress, today]);
   const frozen = new Set(state.frozen);
   const madeUp = new Set(state.madeUp);
@@ -149,7 +220,7 @@ export function TodayCard({
           {status === 'allDone' ? m.goalDone : status === 'checkedIn' ? m.goalCheckedIn : state.streak > 0 ? m.goalTodo : m.goalStart}
         </p>
       </div>
-      <div className="sheet-body today-card">
+      <div className="sheet-body today-card" data-rules={rulesOpen || undefined}>
         {/* 第一屏就要看得到「現在做什麼」：進度旁邊是下一步的按鈕 */}
         <div className="today-top">
           <ul className="today-tasks" aria-label={m.tasksLabel}>
@@ -187,17 +258,29 @@ export function TodayCard({
           {madeUp.has(addDays(today, -1)) && <p className="streak-saved">{m.madeUpYesterday}</p>}
           <MakeUpOffer state={state} today={today} />
           <p>{rich(m.streak(state.streak), { b: bold })}</p>
-          <p className="shield-row" title={m.freezesHint(MAX_FREEZES)}>
+          <div className="shield-row">
             <span aria-hidden>{m.shieldsTitle}</span>
             {Array.from({ length: MAX_FREEZES }, (_, i) => (
               <ShieldIcon key={i} filled={i < state.freezes} />
             ))}
             <span className="visually-hidden">{m.shieldCount(state.freezes, MAX_FREEZES)}</span>
-          </p>
+            <button
+              type="button"
+              className="help-dot"
+              aria-expanded={rulesOpen}
+              aria-controls="shield-rules"
+              aria-label={m.shieldRules}
+              title={m.shieldRules}
+              onClick={() => setRulesOpen((open) => !open)}
+            >
+              ?
+            </button>
+          </div>
           <p className="today-card-muted">
             {state.freezes >= MAX_FREEZES ? m.freezesFull : state.practicedToday ? m.earnedToday : m.earnToday}
           </p>
         </div>
+        {rulesOpen && <ShieldRules id="shield-rules" />}
         <ol className="streak-week today-card-week" aria-label={m.weekLabel}>
           {week.map((day, i) => {
             const s = stateOf(day);
@@ -242,9 +325,6 @@ export function TodayCard({
               {t.tree.seeFull}
             </Link>
           </div>
-          <p className="field-hint">
-            {m.freezesHint(MAX_FREEZES)} {m.makeUpHint(MAKE_UP_DAYS, MAKE_UP_LIMIT, MAKE_UP_PERIOD)}
-          </p>
         </div>
       </div>
     </section>

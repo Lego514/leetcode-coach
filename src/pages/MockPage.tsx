@@ -15,7 +15,7 @@ import { LeaveGuard } from '../components/LeaveGuard';
 import { StepFields, useStepNotes } from '../components/SolvingSteps';
 import { SaveStatus } from '../components/autosave';
 import { useToast } from '../components/toast';
-import { DifficultyTag, Dialog, LeetCodeLink, PageHead, PlayPauseIcon, Sheet } from '../components/ui';
+import { AgainIcon, DifficultyTag, Dialog, LeetCodeLink, PageHead, PlayPauseIcon, Sheet } from '../components/ui';
 import {
   CLARITY_OPTIONS,
   EXPLAIN_CHECKS,
@@ -90,12 +90,13 @@ export function MockPage() {
   }
 
   return (
-    <div className="page" style={phase.name === 'setup' ? undefined : { maxWidth: 1180 }}>
+    <div className={phase.name === 'setup' ? 'page' : 'page page-wide'}>
       {phase.name === 'setup' && (
         <>
           <PageHead title={t.mock.title} lede={t.mock.lede} />
           <div className="stack">
-            <MockSetup onStart={(session) => setPhase({ name: 'running', session })} />
+            {/* 紀錄的「再講一次」連到同一頁、只換網址參數：用 key 讓設定照新的參數重來 */}
+            <MockSetup key={params.toString()} onStart={(session) => setPhase({ name: 'running', session })} />
             <MockHistory />
           </div>
         </>
@@ -985,9 +986,18 @@ function MockHistory() {
                     <span className="problem-num">{m.problemId}</span>
                     <Link to={`/problems/${m.problemId}`}>{p?.title ?? t.mock.deletedProblem}</Link>
                   </div>
-                  <button className="btn btn-quiet btn-small" onClick={() => setPendingDelete(m)}>
-                    {t.common.delete}
-                  </button>
+                  <div className="btn-row">
+                    {p && (
+                      // 同一題再練一次：設定頁帶好題目和類型，捲回最上面
+                      <Link className="btn btn-small" to={`/mock?problem=${m.problemId}&kind=${m.kind}`}>
+                        <AgainIcon />
+                        {t.mock.again[m.kind]}
+                      </Link>
+                    )}
+                    <button className="btn btn-quiet btn-small" onClick={() => setPendingDelete(m)}>
+                      {t.common.delete}
+                    </button>
+                  </div>
                 </div>
                 <div className="problem-meta">
                   <span className="chip">{t.mock.kinds[m.kind]}</span>

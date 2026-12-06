@@ -59,6 +59,29 @@ test.describe('on a phone', () => {
     const goalBox = (await goal.boundingBox())!;
     expect((await banner.boundingBox())!.y).toBeGreaterThanOrEqual(goalBox.y + goalBox.height);
   });
+
+  // 示範橫幅只有一行；計時做題是專注的時候，收起分頁列，工具列移到最下面
+  test('keeps the demo banner to one line and hides the tab bar while practicing, with a Leave button instead', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try it with demo data' }).click();
+    const banner = page.locator('.demo-banner');
+    await expect(banner).toContainText('You’re looking at demo data');
+    expect((await banner.boundingBox())!.height).toBeLessThan(60);
+    await expect(page.locator('.tabbar')).toBeVisible();
+
+    await page.goto('/#/practice/1');
+    const dock = page.getByRole('group', { name: 'While solving' });
+    await expect(dock).toBeVisible();
+    await expect(page.locator('.tabbar')).toBeHidden();
+    const box = (await dock.boundingBox())!;
+    expect(page.viewportSize()!.height - (box.y + box.height)).toBeLessThan(40);
+
+    // 分頁列收起來了：計時器旁邊的「離開」照樣先問，離開後回到今天頁，分頁列回來
+    await page.getByRole('button', { name: 'Leave', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Leave this practice session?' }).getByRole('button', { name: 'Leave without recording' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    await expect(page.locator('.tabbar')).toBeVisible();
+  });
 });
 
 test('records problems outside the daily list, adding missing ones first', async ({ page }) => {

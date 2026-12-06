@@ -8,7 +8,8 @@ const en: Messages = {
     load: 'Try it with demo data',
     loadHint: 'Fills the app with six weeks of made-up practice so you can see every feature. Clear it anytime; it’s never synced.',
     loaded: 'Demo data loaded. Look around: reviews, progress, explanation drills, behavioral stories and practice, and whiteboards.',
-    banner: 'You’re looking at demo data: six weeks of made-up practice. Clearing it also removes anything you add meanwhile.',
+    banner: 'You’re looking at demo data.',
+    bannerDetail: 'Six weeks of made-up practice. Clearing it also removes anything you add meanwhile.',
     clear: 'Clear demo data',
   },
   app: {
@@ -668,14 +669,14 @@ const en: Messages = {
     doneCount: (n) => `, ${n} done`,
     thisOverdue: (relative) => `, this one is ${relative}`,
     thisConfirm: ', this one is back early because the last try wasn’t smooth',
-    confirmTag: 'Early check',
+    confirmTag: 'Time to check',
     details: 'Problem details',
     recallTitle: 'Recall first',
-    recall: [
-      'Which pattern does this problem use, and why?',
-      'Say the key idea in English, along with the time and space complexity.',
-      'Which edge cases need handling?',
-    ],
+    recall: {
+      pattern: 'Which pattern does this problem use, and why?',
+      explain: 'Say the key idea in English, along with the time and space complexity.',
+      edges: 'Which edge cases need handling?',
+    },
     reveal: 'Show my notes',
     redo: 'Rewrite it with a timer',
     explainNow: 'Explain it now',
@@ -708,6 +709,7 @@ const en: Messages = {
     finish: 'I’m done',
     summary: (minutes, hints, sawSolution) =>
       `${minutes} min${hints > 0 ? `, ${count(hints, 'hint layer')} opened` : ', no hints'}${sawSolution ? ', saw the solution' : ''}`,
+    leave: 'Leave',
     keepGoing: 'Not done yet, keep going',
   },
 
@@ -715,6 +717,7 @@ const en: Messages = {
     title: 'Mock & explain',
     lede: 'Practice with a timer, following the US interview flow, and think out loud as you go. Explaining is the skill that needs the most practice, so keep the recorder on and listen back afterwards.',
     kinds: { full: 'Full mock', explain: 'Explanation drill' },
+    again: { full: 'Do it again', explain: 'Explain it again' },
     onBoard: 'Whiteboard',
     sources: {
       unseen: 'Problems not yet attempted',
@@ -1542,14 +1545,14 @@ const en: Messages = {
       optimize: {
         name: 'Can’t optimize',
         hint: 'Had the brute force, not a better one',
-        tip: 'State the brute force, then ask what’s slow, what’s repeated, and what to keep. The pattern cards list the usual optimizations.',
-        action: 'Open pattern cards',
+        tip: 'State the brute force, then ask what’s slow, what’s repeated, and what to keep. The Patterns page lists the usual optimizations.',
+        action: 'Open Patterns',
       },
       implement: {
         name: 'Can’t code it',
         hint: 'Knew the approach but couldn’t turn it into code',
         tip: 'Get the Python template for this pattern into your fingers: write the skeleton first, then the details.',
-        action: 'Open pattern cards',
+        action: 'Open Patterns',
       },
       syntax: {
         name: 'Syntax / API',
@@ -1759,10 +1762,12 @@ const en: Messages = {
     earnToday: 'Practice today to earn a shield',
     earnedToday: 'Today’s shield is earned',
     freezesFull: 'Shields full',
-    freezesHint: (max) => `Every day you practice earns a shield, up to ${max}. Miss a day and one is used automatically, so your streak doesn’t break.`,
+    shieldRules: 'How shields and make-ups work',
+    ruleEarn: (max) => `Practice a day, save a shield (up to ${max})`,
+    ruleUse: 'Miss a day and one is used, so your streak doesn’t break',
+    ruleMakeUp: (days) => `Out of shields? Do one extra portion within ${days} days to make the day up`,
+    ruleFine: (limit, period) => `Up to ${limit} make-ups in any ${period} days. Days covered by a shield or a make-up don’t add to the count.`,
     frozeYesterday: 'You missed yesterday, so a shield kept your streak alive.',
-    makeUpHint: (days, limit, period) =>
-      `When your shields run out, you can make up a missed day by doing one extra portion within the next ${days} days (up to ${limit} days in any ${period}). Days covered by a shield or a make-up don’t add to the count.`,
     madeUpYesterday: 'You missed yesterday, and today’s extra portion made it up, so your streak is safe.',
     makeUpOffer: (missed, need) => `You missed ${missed} and your shields are used up. Do <b>${need}</b> more today to make it up and keep your streak.`,
     makeUpDeadline: (day) => `Make it up by ${day}.`,

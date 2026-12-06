@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// 空白和做完的時候的小插畫，和題目頁、模板卡上跟演算法樹同一套的小圖
+// 空白和做完的時候的小插畫，和題目頁、題型頁上跟演算法樹同一套的小圖
 
 test('shows a picture where a page is still empty', async ({ page }) => {
   // 還沒有要複習的題目：澆水壺放在一旁
@@ -49,7 +49,7 @@ test('shows where a problem is on the tree, and each pattern’s level as the tr
   await page.goto('/#/problems/153');
   await expect(schedule.locator('.node-icon .algo-sprout')).toBeVisible();
 
-  // 模板卡：做過的題型有小圖，還沒開始的是藍圖的一個點
+  // 題型頁：做過的題型有小圖，還沒開始的是藍圖的一個點
   await page.goto('/#/patterns');
   await expect(page.getByRole('link', { name: /^Arrays & Hashing/ }).locator('.pattern-art')).toBeVisible();
   await expect(page.getByRole('link', { name: /^Bit Manipulation/ }).locator('.pattern-art .algo-bud')).toBeVisible();
