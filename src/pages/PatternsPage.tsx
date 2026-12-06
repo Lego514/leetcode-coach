@@ -30,9 +30,9 @@ export function PatternsPage() {
 
   return (
     <div className="page">
-      <PageHead title={t.patterns.title} lede={t.patterns.lede(t.lists.labels[settings.activeList])} />
+      <PageHead title={t.patterns.title} lede={t.patterns.lede} />
       <div style={{ marginBottom: 16 }}>
-        <MasteryLegend />
+        <MasteryLegend before={t.patterns.cellsNote(t.lists.labels[settings.activeList])} />
       </div>
       <section className="sheet" aria-label={t.patterns.listLabel}>
         <ul className="pattern-list">

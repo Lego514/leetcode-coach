@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openInfo } from './info';
 
 // 瀏覽器的語音辨識要連 Google 的服務，測試裡換成可以由測試程式送出結果的假物件
 function installFakeRecognition() {
@@ -94,6 +95,7 @@ test.describe('explanation drill with a transcript', () => {
 
     // 講完之後直接顯示參考講法對照
     const reference = page.getByRole('region', { name: /^Reference explanation/ });
+    await openInfo(reference);
     await expect(reference).toContainText('Compare it with how you just explained it');
     await expect(reference).toContainText('The key insight is that for each number x');
     // 參考板書蓋在這一頁上打開：不換頁，還沒存的這次講解不會不見

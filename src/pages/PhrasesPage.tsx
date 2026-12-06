@@ -30,7 +30,7 @@ export function PhrasesPage() {
 
   return (
     <div className="page">
-      <PageHead title={t.phrases.title} lede={t.phrases.lede}>
+      <PageHead title={t.phrases.title} lede={t.phrases.lede} info={showTranslation ? t.phrases.info : undefined}>
         {showTranslation && (
           <div className="btn-row" style={{ marginTop: 16 }}>
             <button className="btn" aria-pressed={quiz} onClick={toggleQuiz}>
@@ -41,7 +41,7 @@ export function PhrasesPage() {
       </PageHead>
 
       <div className="stack">
-        <Sheet title={t.phrases.scaffoldTitle} id="scaffold" note={t.phrases.scaffoldNote}>
+        <Sheet title={t.phrases.scaffoldTitle} id="scaffold" info={t.phrases.scaffoldNote}>
           <pre className="sheet-body prose-block explain-scaffold" lang="en" style={{ margin: 0, fontFamily: 'inherit' }}>
             {EXPLANATION_SCAFFOLD}
           </pre>

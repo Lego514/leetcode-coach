@@ -86,7 +86,7 @@ export function TranscriptReview({
     <Sheet
       title={typed ? t.mock.typedReviewTitle : t.mock.transcriptTitle}
       id="transcript-review"
-      note={typed ? t.mock.typedReviewNote : t.mock.transcriptReviewNote}
+      info={typed ? t.mock.typedReviewNote : t.mock.transcriptReviewNote}
     >
       <div className="sheet-body stack" style={{ gap: 12 }}>
         <label className="visually-hidden" htmlFor="transcript-input">

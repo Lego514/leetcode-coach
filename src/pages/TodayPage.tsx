@@ -210,16 +210,9 @@ export function TodayPage() {
         : t.today.pick.focusDone(focusName)
       : listNote;
   const beyondGoal = Math.max(0, startedToday - settings.dailyNew);
-  const newNotes = [
-    sprintDay
-      ? t.today.sprint.newNote
-      : beyondGoal > 0
-        ? t.today.extraNote(beyondGoal)
-        : startedToday > 0
-          ? t.today.startedToday(startedToday)
-          : planNote,
-    adaptNote,
-  ].filter((line): line is string => Boolean(line));
+  // 看得到的只有今天做了幾題；怎麼挑的題（清單的順序、自動調整難度）收在 ⓘ
+  const newNote = sprintDay ? undefined : beyondGoal > 0 ? t.today.extraNote(beyondGoal) : startedToday > 0 ? t.today.startedToday(startedToday) : undefined;
+  const newInfo = [sprintDay ? t.today.sprint.newNote : planNote, adaptNote].filter((line): line is string => Boolean(line));
   const untouched = listProblems.filter((p) => !progress.has(p.id)).length;
   const moreAvailable = sprint && sprintDay ? sprint.plan.queue.length > newProblems.length : untouched > newProblems.length;
 
@@ -262,10 +255,11 @@ export function TodayPage() {
       title={t.today.newTitle}
       count={newProblems.length}
       id="new"
-      note={
-        newNotes.length > 0
+      note={newNote}
+      info={
+        newInfo.length > 0
           ? // 一句一行：前一句沒有句號，接在一起會黏成一句
-            newNotes.map((line) => (
+            newInfo.map((line) => (
               <span key={line} style={{ display: 'block' }}>
                 {line}
               </span>
@@ -378,14 +372,8 @@ export function TodayPage() {
             title={t.today.dueTitle}
             count={due.length}
             id="due"
-            note={
-              [
-                pulled.length > 0 ? t.today.sprint.pulledNote(pulled.length) : capped.later > 0 ? t.today.dueLater(capped.later) : '',
-                rewrites > 0 ? t.today.dueRewrite(rewrites) : '',
-              ]
-                .filter(Boolean)
-                .join(' ') || undefined
-            }
+            note={pulled.length > 0 ? t.today.sprint.pulledNote(pulled.length) : capped.later > 0 ? t.today.dueLater(capped.later) : undefined}
+            info={rewrites > 0 ? t.today.dueRewrite(rewrites) : undefined}
             actions={
               due.length > 0 ? (
                 <Link className="btn btn-primary btn-small" to="/review">
@@ -411,7 +399,7 @@ export function TodayPage() {
         {returning && newSheet}
 
         {almostMastered.length > 0 && (
-          <Sheet title={t.today.masterTitle} id="almost-mastered" note={t.today.masterNote}>
+          <Sheet title={t.today.masterTitle} id="almost-mastered" info={t.today.masterNote}>
             <ul className="rows">
               {almostMastered.map((p) => (
                 <li key={p.id}>
@@ -441,6 +429,7 @@ export function TodayPage() {
           title={t.today.cardsTitle}
           id="cards"
           note={cardsToday > 0 ? t.today.cardsDone(cardsToday) : undefined}
+          info={t.today.cardsInfo}
           actions={
             <Link className="btn btn-primary btn-small" to="/cards">
               {t.common.start}

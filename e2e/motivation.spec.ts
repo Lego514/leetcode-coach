@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openInfo, openLegend } from './info';
 
 /** 用今天頁的「記錄其他題目」記一題自己解出的題 */
 async function recordProblem(page: Page, url: string, title: string) {
@@ -81,6 +82,7 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
 
   await page.goto('/#/progress');
   // 熟練度方格的圖例每一格寫名字（深色模式裡最熟的是最亮的，不能寫「越深越熟」）；最深一格要講得清楚
+  await openLegend(page.locator('.sheet:has(#mastery)'));
   const legend = page.locator('.sheet:has(#mastery)').getByLabel('Legend');
   await expect(legend).toContainText('Learning');
   await expect(legend).toContainText('Remembered');
@@ -101,9 +103,10 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
   await expect(readiness.getByRole('meter', { name: 'Easy problems you can solve now' })).toBeVisible();
   await expect(readiness).toContainText('Tag companies on a problem’s details page');
 
-  // 整頁只用三個詞：做過、會了、已熟練。總覽寫出意思，準備度的長條同時有會了和做過，數字對得起來
+  // 整頁只用三個詞：做過、會了、已熟練。總覽的 ⓘ 寫出意思，準備度的長條同時有會了和做過，數字對得起來
   const overview = page.getByRole('region', { name: 'Overview' });
   const got = Number((await overview.locator('.stat').filter({ hasText: 'Got it' }).locator('.stat-value').textContent())!.trim());
+  await openInfo(overview);
   await expect(overview).toContainText('Got it: solved alone last time, and you still remember it (70% or more).');
   await expect(readiness).toContainText(`${got} of 150 problems you can solve now`);
   await expect(readiness.getByRole('meter', { name: 'Easy problems you can solve now' })).toHaveAttribute('aria-valuetext', /^Got \d+ of 28, attempted \d+$/);

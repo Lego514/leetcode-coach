@@ -137,7 +137,7 @@ export function CompanionSheet() {
   const { facts, unlocked, stage, next, mood, item } = companion;
 
   return (
-    <Sheet title={m.title} id="companion" note={m.note}>
+    <Sheet title={m.title} id="companion" info={m.note}>
       <div className="sheet-body companion">
         <div className="companion-hero">
           <Capybara stage={stage} mood={mood} item={item} className="capybara capybara-big" />

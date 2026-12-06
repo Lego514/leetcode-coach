@@ -6,7 +6,7 @@ import { ExplainProgressSheet } from '../components/ExplainProgress';
 import { ActivityHeatmap, WeeklyChart } from '../components/charts';
 import { PatternMap, ReadinessSheet, useRecapNumbers, WeeklyRecap } from '../components/Motivation';
 import { StuckSummary } from '../components/StuckSummary';
-import { MasteryCell, MasteryLegend, PageHead, Sheet, stageLabel, type SheetFold } from '../components/ui';
+import { MasteryCell, MasteryLegend, PageHead, Sheet, stageLabel, useInfoToggle, type SheetFold } from '../components/ui';
 import { getPattern } from '../data/patterns';
 import { useI18n } from '../i18n';
 import { rich } from '../i18n/rich';
@@ -120,11 +120,12 @@ export function ProgressPage() {
   );
 
   const showTree = attempts !== undefined && problems.length > 0;
+  const defs = useInfoToggle(rich(t.words.defs, { b: (text) => <b>{text}</b> }));
   const jumps = JUMPS.filter((j) => showTree || j.id !== 'algorithm-tree');
 
   return (
     <div className="page">
-      <PageHead title={t.progress.title} lede={t.progress.lede}>
+      <PageHead title={t.progress.title}>
         <nav aria-label={t.progress.jumpLabel}>
           <ul className="jump-links">
             {jumps.map((j) => (
@@ -152,7 +153,9 @@ export function ProgressPage() {
       </div>
 
       <div className="stack">
-        <section className="sheet" aria-label={t.progress.overview}>
+        <section className="sheet overview" aria-label={t.progress.overview}>
+          {/* 做過、會了、已熟練是什麼意思：收在右上角的 ⓘ */}
+          {defs.button}
           <div className="stat-line">
             <div className="stat">
               <p className="stat-label">{t.words.attempted}</p>
@@ -183,7 +186,7 @@ export function ProgressPage() {
               </p>
             </div>
           </div>
-          <p className="stat-defs">{rich(t.words.defs, { b: (text) => <b>{text}</b> })}</p>
+          {defs.panel}
         </section>
 
         {showTree && (
@@ -197,7 +200,7 @@ export function ProgressPage() {
         <Sheet
           title={t.progress.masteryTitle}
           id="mastery"
-          note={t.progress.masteryNote}
+          info={t.progress.masteryNote}
         >
           <div className="sheet-body">
             {problems.length === 0 ? (
@@ -236,10 +239,7 @@ export function ProgressPage() {
                   ))}
                 </div>
                 <div style={{ marginTop: 14 }}>
-                  <MasteryLegend />
-                  <p className="field-hint" style={{ marginTop: 6 }}>
-                    {t.legend.hint}
-                  </p>
+                  <MasteryLegend after={t.legend.hint} />
                 </div>
                 {fading > 0 && (
                   <p className="sheet-note" style={{ marginTop: 10 }}>
@@ -263,7 +263,7 @@ export function ProgressPage() {
 
         <WeeklyRecap recap={recap} fold={fold('weekly-recap')} />
 
-        <Sheet title={t.progress.weeklyTitle} id="weekly" fold={fold('weekly')} note={t.progress.weeklyNote}>
+        <Sheet title={t.progress.weeklyTitle} id="weekly" fold={fold('weekly')} info={t.progress.weeklyNote}>
           <div className="sheet-body">
             <WeeklyChart weeks={weeks} />
           </div>

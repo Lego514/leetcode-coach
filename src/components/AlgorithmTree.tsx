@@ -27,7 +27,7 @@ import type { RecapNumbers } from './Motivation';
 import { ShareTreeButton } from './ShareCard';
 import { Capybara, type CompanionMood } from './Capybara';
 import { Flower, Fruit, Ground, LEAF, LeafIcon, Seed, Seedling, Sprout, Trunk, VEIN } from './TreeArt';
-import { DifficultyTag, Sheet } from './ui';
+import { DifficultyTag, LegendFold, Sheet } from './ui';
 
 // 演算法樹：今天頁的「今天的目標」卡放小的（components/Motivation.tsx），進度頁放完整的（題型名稱、點葉子看是哪一題、圖例）
 
@@ -205,7 +205,7 @@ export function AlgorithmTree({ share, ...props }: TreeProps & { share?: { strea
     <Sheet
       title={t.tree.title}
       id="algorithm-tree"
-      note={t.tree.note}
+      info={t.tree.note}
       actions={
         share && (
           <ShareTreeButton
@@ -267,24 +267,26 @@ export function AlgorithmTree({ share, ...props }: TreeProps & { share?: { strea
             </Link>
           </div>
         )}
-        <ul className="algo-legend" aria-label={t.tree.legendLabel}>
-          {/* 圖例用的是樹上同一套圖 */}
-          <LegendItem shape={<LeafIcon shade="fresh" transform="translate(2 7)" />} text={t.tree.legend.leaf} />
-          <LegendItem shape={<LeafIcon shade="fading" transform="translate(2 7)" />} text={t.tree.legend.fading} />
-          <LegendItem shape={<LeafIcon shade="faded" transform="translate(2 7)" />} text={t.tree.legend.faded} />
-          <LegendItem shape={<Seedling transform="translate(11 13.5) scale(1.1)" />} text={t.tree.legend.sprout} />
-          <LegendItem shape={<Fruit stem={{ x: 11, y: -2 }} at={{ x: 11, y: 8 }} />} text={t.tree.legend.fruit} />
-          <LegendItem shape={<Flower x={11} y={7} scale={0.78} />} text={t.tree.legend.flower} />
-          <LegendItem
-            shape={
-              <>
-                <line className="algo-ghost" x1="2" y1="7" x2="20" y2="7" />
-                <circle className="algo-bud" cx="11" cy="7" r="2.4" />
-              </>
-            }
-            text={t.tree.legend.bud}
-          />
-        </ul>
+        <LegendFold>
+          <ul className="algo-legend" aria-label={t.tree.legendLabel}>
+            {/* 圖例用的是樹上同一套圖 */}
+            <LegendItem shape={<LeafIcon shade="fresh" transform="translate(2 7)" />} text={t.tree.legend.leaf} />
+            <LegendItem shape={<LeafIcon shade="fading" transform="translate(2 7)" />} text={t.tree.legend.fading} />
+            <LegendItem shape={<LeafIcon shade="faded" transform="translate(2 7)" />} text={t.tree.legend.faded} />
+            <LegendItem shape={<Seedling transform="translate(11 13.5) scale(1.1)" />} text={t.tree.legend.sprout} />
+            <LegendItem shape={<Fruit stem={{ x: 11, y: -2 }} at={{ x: 11, y: 8 }} />} text={t.tree.legend.fruit} />
+            <LegendItem shape={<Flower x={11} y={7} scale={0.78} />} text={t.tree.legend.flower} />
+            <LegendItem
+              shape={
+                <>
+                  <line className="algo-ghost" x1="2" y1="7" x2="20" y2="7" />
+                  <circle className="algo-bud" cx="11" cy="7" r="2.4" />
+                </>
+              }
+              text={t.tree.legend.bud}
+            />
+          </ul>
+        </LegendFold>
       </div>
     </Sheet>
   );

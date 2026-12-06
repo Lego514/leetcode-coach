@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openAdvancedSettings } from './settings';
+import { openInfo } from './info';
 
 // 複習：每天最多複習幾題，和複習頁的「接下來的題目」清單。用示範資料（有好幾題到期）
 test('caps reviews per day, lists what is next, and lets me pick one or do more', async ({ page }) => {
@@ -24,7 +25,7 @@ test('caps reviews per day, lists what is next, and lets me pick one or do more'
   // 複習頁：清單列出今天剩下的題目，點第三題就先做它
   await page.goto('/#/review');
   const queue = page.getByRole('region', { name: /^Up next/ });
-  await expect(queue.getByRole('button')).toHaveCount(left);
+  await expect(queue.getByRole('listitem').getByRole('button')).toHaveCount(left);
   // 接下來 7 天：今天做到上限，超過的寫「延後」，往後排
   const forecast = page.getByRole('region', { name: 'Next 7 days' });
   await expect(forecast.getByRole('listitem')).toHaveCount(7);
@@ -58,6 +59,7 @@ test('asks me to rewrite problems I needed help with last time', async ({ page, 
   await page.getByRole('button', { name: 'Try it with demo data' }).click();
   // 示範資料最近幾天有看了提示、看了解答、還不懂的題目
   const dueList = page.getByRole('region', { name: /^Due for review/ });
+  await openInfo(dueList);
   await expect(dueList).toContainText(/marked “Rewrite” needed a hint or the solution/);
   const rewriteRow = dueList.getByRole('listitem').filter({ has: page.locator('.chip-rewrite') }).first();
   await expect(rewriteRow).toBeVisible();

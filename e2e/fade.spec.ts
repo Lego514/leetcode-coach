@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openLegend } from './info';
 
 // 很久沒碰的題目：方格顏色（曾經練到哪）不掉，右上角多一個橘點，滑過去寫幾天沒碰。門檻跟演算法樹的黃葉、枯葉一樣
 const DAY = 24 * 60 * 60 * 1000;
@@ -49,6 +50,7 @@ test('marks long-untouched problems with a dot on the mastery cell, without drop
   await page.goto('/#/progress');
   const mastery = page.locator('.sheet:has(#mastery)');
   await expect(mastery.getByRole('link', { name: 'Two Sum, Learning, not touched in 150 days, probably forgotten some' })).toBeVisible();
+  await openLegend(mastery);
   const legend = mastery.getByLabel('Legend');
   await expect(legend).toContainText('Fading');
   await expect(legend).toContainText('Probably forgotten');

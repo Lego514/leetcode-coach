@@ -77,7 +77,7 @@ export function MockPage() {
     <div className={phase.name === 'setup' ? 'page' : 'page page-wide'}>
       {phase.name === 'setup' && (
         <>
-          <PageHead title={t.mock.title} lede={t.mock.lede} />
+          <PageHead title={t.mock.title} lede={t.mock.lede} info={t.mock.info} />
           <div className="stack">
             {/* 紀錄的「再講一次」連到同一頁、只換網址參數：用 key 讓設定照新的參數重來 */}
             <MockSetup key={params.toString()} onStart={(session) => setPhase({ name: 'running', session })} />
@@ -315,7 +315,7 @@ function MockSession({ session, onFinish }: { session: Session; onFinish: (resul
             </Sheet>
           ) : (
             <>
-              <Sheet title={t.mock.scaffoldTitle} id="scaffold" note={t.mock.scaffoldNote}>
+              <Sheet title={t.mock.scaffoldTitle} id="scaffold" info={t.mock.scaffoldNote}>
                 <pre className="sheet-body prose-block explain-scaffold" lang="en" style={{ margin: 0, fontFamily: 'inherit' }}>
                   {EXPLANATION_SCAFFOLD}
                 </pre>
@@ -644,7 +644,7 @@ function ReviewReference({ problem }: { problem: Problem }) {
   const [boardOpen, setBoardOpen] = useState(false);
   if (!hasExplanation) return null;
   return (
-    <Sheet title={t.reference.title} id="reference" note={t.reference.compareNote}>
+    <Sheet title={t.reference.title} id="reference" info={t.reference.compareNote}>
       <div className="sheet-body">
         <ReferenceExplanation problemId={problem.id} open onOpenBoard={() => setBoardOpen(true)} />
       </div>

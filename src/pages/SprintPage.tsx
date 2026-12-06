@@ -34,7 +34,7 @@ export function SprintPage() {
 
   return (
     <div className="page">
-      <PageHead title={s.title} lede={s.lede} />
+      <PageHead title={s.title} lede={s.lede} info={s.info} />
       {!state || editing ? (
         <SprintForm key={state ? 'edit' : 'new'} initial={state?.sprint} onDone={() => setEditing(false)} onCancel={state ? () => setEditing(false) : undefined} />
       ) : (
@@ -186,7 +186,7 @@ function SprintOverview({ state, onEdit }: { state: SprintState; onEdit: () => v
       </Sheet>
 
       {daysLeft > 0 && (
-        <Sheet title={s.daysTitle} id="sprint-days" note={s.daysNote}>
+        <Sheet title={s.daysTitle} id="sprint-days" info={s.daysNote}>
           <ol className="sheet-body sprint-days">
             {shown.map((d, i) => (
               <SprintDayRow key={d.day} day={d} today={i === 0} />
@@ -327,7 +327,7 @@ function TagCompany({ company, after }: { company: string; after: boolean }) {
   }
 
   return (
-    <Sheet title={after ? s.afterTitle(company) : s.tagTitle(company)} id="sprint-tag" note={after ? s.afterTagNote : s.tagNote}>
+    <Sheet title={after ? s.afterTitle(company) : s.tagTitle(company)} id="sprint-tag" info={after ? s.afterTagNote : s.tagNote}>
       <form className="sheet-body stack" style={{ gap: 10 }} onSubmit={(e) => void submit(e)}>
         <label className="visually-hidden" htmlFor="sprint-tag-input">
           {s.tagLabel(company)}

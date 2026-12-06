@@ -424,7 +424,7 @@ export function ReadinessSheet({
   }, [all, meta, progress, today]);
 
   return (
-    <Sheet title={m.readinessTitle} id="readiness" note={m.readinessNote}>
+    <Sheet title={m.readinessTitle} id="readiness" info={m.readinessNote}>
       <div className="sheet-body readiness">
         <p className="readiness-value">
           <strong>{percent(result.ready, result.total)}%</strong>
@@ -508,7 +508,7 @@ export function PatternMap({ problems, progress, today }: { problems: readonly P
   const levels = useMemo(() => patternLevels(problems, progress, today), [problems, progress, today]);
   if (levels.length === 0) return null;
   return (
-    <Sheet title={m.mapTitle} id="pattern-map" note={m.mapNote}>
+    <Sheet title={m.mapTitle} id="pattern-map" info={m.mapNote}>
       <ol className="sheet-body pattern-map">
         {levels.map((p) => {
           const name = getPattern(p.pattern, locale).name;

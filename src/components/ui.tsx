@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { Difficulty } from '../data/problems';
 import { diffDays, type Day } from '../lib/dates';
 import { stageOf, type StageInput } from '../lib/srs';
@@ -52,7 +52,39 @@ export function MasteryCell({ progress, label, today }: { progress: ProgressReco
   );
 }
 
-export function MasteryLegend() {
+/**
+ * 圖例先收起來：大部分時候看得懂，要查才按「圖例」打開，畫面上少一排小字。
+ * 收起來時不畫內容
+ */
+export function LegendFold({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="legend-fold">
+      <button type="button" className="btn btn-small btn-quiet fold-toggle legend-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
+        {t.legend.toggle}
+        <ChevronDownIcon />
+      </button>
+      <div id={id} className="legend-body" hidden={!open}>
+        {open && children}
+      </div>
+    </div>
+  );
+}
+
+/** 方格的圖例，收在「圖例」裡；before 放在圖例前面（方格是哪份清單的題目），after 放在後面（每個階段幾天） */
+export function MasteryLegend({ before, after }: { before?: ReactNode; after?: ReactNode }) {
+  return (
+    <LegendFold>
+      {before && <p className="legend-note">{before}</p>}
+      <MasteryLegendItems />
+      {after && <p className="legend-note">{after}</p>}
+    </LegendFold>
+  );
+}
+
+function MasteryLegendItems() {
   const { t } = useI18n();
   return (
     <div className="legend" aria-label={t.legend.label}>
@@ -226,10 +258,40 @@ export interface SheetFold {
   onToggle: () => void;
 }
 
+/** 標題旁的 ⓘ：說明收在這裡，按了才在標題下面打開 */
+function InfoButton({ open, controls, onToggle }: { open: boolean; controls: string; onToggle: () => void }) {
+  const { t } = useI18n();
+  return (
+    <button type="button" className="hint-more" aria-expanded={open} aria-controls={controls} aria-label={t.common.moreInfo} title={t.common.moreInfo} onClick={onToggle}>
+      <InfoIcon />
+    </button>
+  );
+}
+
+/** 標題旁的 ⓘ 和它打開的說明；說明預設收起來，收起來時不畫 */
+export function useInfoToggle(info: ReactNode): { button: ReactNode; panel: ReactNode } {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  if (!info) return { button: null, panel: null };
+  return {
+    button: <InfoButton open={open} controls={id} onToggle={() => setOpen((v) => !v)} />,
+    panel: (
+      <div id={id} className="info-panel" hidden={!open}>
+        {open && <div className="info-text">{info}</div>}
+      </div>
+    ),
+  };
+}
+
+/**
+ * 卡片。note 是一直看得到的短字（數字、狀態）；info 是說明，收在標題旁的 ⓘ，
+ * 畫面上才不會每張卡片都有一行灰字
+ */
 export function Sheet({
   title,
   count,
   note,
+  info,
   actions,
   children,
   id,
@@ -238,11 +300,13 @@ export function Sheet({
   title: ReactNode;
   count?: number;
   note?: ReactNode;
+  info?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   id?: string;
   fold?: SheetFold;
 }) {
+  const more = useInfoToggle(info);
   const heading = (
     <>
       {title}
@@ -253,18 +317,22 @@ export function Sheet({
   return (
     <section className="sheet" aria-labelledby={id} data-folded={fold && !fold.open ? '' : undefined}>
       <div className="sheet-head">
-        <h2 className="sheet-title" id={id}>
-          {fold ? (
-            <button type="button" className="sheet-fold-toggle fold-toggle" aria-expanded={fold.open} aria-controls={bodyId} onClick={fold.onToggle}>
-              {heading}
-              <ChevronDownIcon />
-            </button>
-          ) : (
-            heading
-          )}
-        </h2>
+        <div className="sheet-heading">
+          <h2 className="sheet-title" id={id}>
+            {fold ? (
+              <button type="button" className="sheet-fold-toggle fold-toggle" aria-expanded={fold.open} aria-controls={bodyId} onClick={fold.onToggle}>
+                {heading}
+                <ChevronDownIcon />
+              </button>
+            ) : (
+              heading
+            )}
+          </h2>
+          {more.button}
+        </div>
         {note && <p className="sheet-note">{note}</p>}
         {actions}
+        {more.panel}
       </div>
       {/* 收起來時不畫內容：打開才掛上去，裡面要量大小的東西（熱度圖捲到最近幾週）才量得到 */}
       {fold ? (
@@ -278,11 +346,17 @@ export function Sheet({
   );
 }
 
-export function PageHead({ title, lede, children }: { title: ReactNode; lede?: ReactNode; children?: ReactNode }) {
+/** 頁面標題。lede 是標題下一句短的；其他說明放 info，收在標題旁的 ⓘ */
+export function PageHead({ title, lede, info, children }: { title: ReactNode; lede?: ReactNode; info?: ReactNode; children?: ReactNode }) {
+  const more = useInfoToggle(info);
   return (
     <header className="page-head">
-      <h1 className="page-title">{title}</h1>
+      <div className="page-heading">
+        <h1 className="page-title">{title}</h1>
+        {more.button}
+      </div>
       {lede && <p className="page-lede">{lede}</p>}
+      {more.panel}
       {children}
     </header>
   );

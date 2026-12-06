@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openLegend } from './info';
 
 // 空白和做完的時候的小插畫，和題目頁、題型頁上跟演算法樹同一套的小圖
 
@@ -30,6 +31,7 @@ test('draws problems not started yet as a dashed blueprint, not a checkbox', asy
   const cell = page.locator('.problem-row').first().locator('.cell');
   await expect(cell).toHaveAttribute('data-level', '0');
   await expect(cell).toHaveCSS('border-top-style', 'dashed');
+  await openLegend(page.locator('main'));
   await expect(page.getByLabel('Legend').locator('.cell[data-level="0"]')).toHaveCSS('border-top-style', 'dashed');
   // 熱度圖的空格是沒練習的日子，不是藍圖
   await page.goto('/#/progress');

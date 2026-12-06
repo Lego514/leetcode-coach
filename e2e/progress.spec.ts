@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openInfo } from './info';
 
 test('shows a year of practice as a heatmap', async ({ page, isMobile }) => {
   await page.goto('/#/problems/1');
@@ -76,8 +77,11 @@ test('puts the main measures first, with jump links and the weekly cards folded'
   const jumps = page.getByRole('navigation', { name: 'Jump to' }).getByRole('link');
   await expect(jumps).toHaveText(['Tree', 'Explaining', 'Readiness', 'Stuck', 'Patterns', 'Weekly']);
 
-  // 方格的說明寫在方格那張卡上
-  await expect(page.getByRole('region', { name: 'Mastery by pattern' })).toContainText('Each square is a problem.');
+  // 方格的說明收在方格那張卡標題旁的 ⓘ，一開始看不到
+  const mastery = page.getByRole('region', { name: 'Mastery by pattern' });
+  await expect(mastery).not.toContainText('Each square is a problem.');
+  await openInfo(mastery);
+  await expect(mastery).toContainText('Each square is a problem.');
 
   // 跳到收起來的每週回顧：網址記下來，那張自己打開
   const recap = page.getByRole('region', { name: 'Weekly recap' });

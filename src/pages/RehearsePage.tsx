@@ -98,7 +98,7 @@ function RehearseSetup({ onStart }: { onStart: (setup: Setup) => void }) {
       <p className="back-link">
         <Link to="/stories">← {t.stories.back}</Link>
       </p>
-      <PageHead title={r.title} lede={r.lede} />
+      <PageHead title={r.title} lede={r.lede} info={r.info} />
       <div className="stack">
         <Sheet title={r.questionTitle} id="rehearse-question">
           <div className="sheet-body stack" style={{ gap: 14 }}>
@@ -141,7 +141,7 @@ function RehearseSetup({ onStart }: { onStart: (setup: Setup) => void }) {
           </div>
         </Sheet>
 
-        <Sheet title={r.storyTitle} id="rehearse-story" note={r.storyNote}>
+        <Sheet title={r.storyTitle} id="rehearse-story" info={r.storyNote}>
           <div className="sheet-body stack" style={{ gap: 12 }}>
             <label className="field">
               <span className="field-label">{r.storyLabel}</span>
@@ -369,7 +369,7 @@ function RehearseReview({ setup, spoken, onAgain }: { setup: Setup; spoken: Spok
           </Sheet>
         )}
 
-        <Sheet title={t.mock.transcriptTitle} id="rehearse-transcript" note={t.mock.transcriptReviewNote}>
+        <Sheet title={t.mock.transcriptTitle} id="rehearse-transcript" info={t.mock.transcriptReviewNote}>
           <div className="sheet-body stack" style={{ gap: 12 }}>
             <label className="visually-hidden" htmlFor="rehearse-transcript-input">
               {t.mock.transcriptLabel}
@@ -408,7 +408,7 @@ function RehearseReview({ setup, spoken, onAgain }: { setup: Setup; spoken: Spok
           </div>
         </Sheet>
 
-        <Sheet title={r.checkTitle} id="rehearse-check" note={r.checkNote}>
+        <Sheet title={r.checkTitle} id="rehearse-check" info={r.checkNote}>
           <div className="sheet-body stack" style={{ gap: 10 }}>
             {BEHAVIORAL_POINTS.map((point) => (
               <label key={point} className="check">

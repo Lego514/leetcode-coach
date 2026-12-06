@@ -125,6 +125,7 @@ const zhTW = {
 
   legend: {
     label: '方格說明',
+    toggle: '圖例',
     notStarted: '還沒做',
     mastered: '已熟練（也講得清楚）',
     hint: '學習中不到 7 天，複習中 7–29 天，記得住 30 天以上；最近一次講解講得清楚才是已熟練。很久沒碰的題目右上角有橘點，方格的顏色不會掉。',
@@ -534,14 +535,16 @@ const zhTW = {
     masterExplain: '講一次',
     masterExplainLabel: (title: string) => `講一次 ${title}`,
     cardsTitle: '微複習',
-    cardsLede: '5 張小卡片，大約 1 分鐘。健身組間、排隊的時候都能做，也算進連續天數。',
+    cardsLede: '5 張小卡片，大約 1 分鐘。',
+    cardsInfo: '健身組間、排隊的時候都能做，也算進連續天數。',
     cardsDone: (n: number) => `今天已複習 ${n} 張`,
   },
 
   problems: {
     title: '題庫',
     lede: (list: string, total: number, started: number) =>
-      `${list} 共 ${total} 題，做過 ${started} 題。按「計時做」會計時並提供提示，題目本身在 LeetCode 作答。`,
+      `${list} 共 ${total} 題，做過 ${started} 題`,
+    info: '按「計時做」會計時並提供提示，題目本身在 LeetCode 作答。',
     list: '清單',
     pattern: '題型',
     allPatterns: '全部題型',
@@ -647,7 +650,8 @@ const zhTW = {
 
   review: {
     title: '複習',
-    lede: '先不看筆記，自己回想解法並用英文講一遍，再打開筆記對答案。能重寫一次最好。',
+    lede: '先不看筆記，用英文講一遍，再對答案。',
+    info: '自己回想解法並講出來，再打開筆記對答案。能重寫一次最好。',
     doneTitle: (n: number) => `今天複習了 ${n} 題`,
     emptyTitle: '目前沒有要複習的題目',
     emptyFirstRun: '先去做幾題新題並記錄結果，到期的題目就會出現在這裡。',
@@ -721,7 +725,8 @@ const zhTW = {
 
   mock: {
     title: '模擬面試・講解',
-    lede: '照美國面試的流程計時練習，邊做邊把想法講出來。講解是你最需要練的部分，建議開著錄音，結束後聽一次。',
+    lede: '計時練習，邊做邊把想法講出來。',
+    info: '照美國面試的流程走。講解是最需要練的部分，建議開著錄音，結束後聽一次。',
     kinds: { full: '完整模擬', explain: '講解練習' },
     again: { full: '再模擬一次', explain: '再講一次' },
     onBoard: '白板',
@@ -1089,7 +1094,8 @@ const zhTW = {
     saveCopyConfirm: '要用這張共用白板取代你自己的這張白板嗎？你原本的會被蓋掉。',
     savedCopy: '已存到你的白板',
     listTitle: '我的白板',
-    listLede: '每一題有自己的白板，另外有一張自由白板可以隨手畫。在題目頁或練習頁按「白板」，就會打開那一題的白板。',
+    listLede: '每一題有自己的白板，另外有一張自由白板。',
+    listInfo: '在題目頁或練習頁按「白板」，就會打開那一題的白板。',
     storageLocal: '白板存在這台裝置的瀏覽器裡，跟練習紀錄放在一起。登入後會自動同步到雲端，換電腦或手機也看得到。',
     storageSynced: '白板存在這台裝置，也同步到你的帳號了；換電腦或手機登入同一個帳號就看得到。',
     openBoard: '打開',
@@ -1136,7 +1142,8 @@ const zhTW = {
 
   patterns: {
     title: '題型',
-    lede: (list: string) => `每種題型的辨識訊號、常見錯誤和 Python 模板。方格是 ${list} 裡這個題型的題目。`,
+    lede: '每種題型的辨識訊號、常見錯誤和 Python 模板。',
+    cellsNote: (list: string) => `方格是 ${list} 裡這個題型的題目。`,
     listLabel: '題型',
     doneCount: (started: number, total: number) => ` 做過 ${started} / ${total} 題。`,
     back: '回到題型',
@@ -1155,7 +1162,8 @@ const zhTW = {
 
   phrases: {
     title: '英文句型',
-    lede: '依面試流程整理的常用句子。自我測驗模式會先藏住英文，看著中文試著說出口，再點一下對答案。',
+    lede: '依面試流程整理的常用句子。',
+    info: '自我測驗模式會先藏住英文，看著中文試著說出口，再點一下對答案。',
     startQuiz: '開始自我測驗',
     endQuiz: '結束自我測驗',
     scaffoldTitle: '講解一題的架構',
@@ -1174,7 +1182,6 @@ const zhTW = {
 
   progress: {
     title: '進度',
-    lede: '從你的練習紀錄算出來：準備到哪了、講得清不清楚、每個題型做到哪。',
     /** 標題下的跳轉小籤 */
     jumpLabel: '跳到',
     jumps: { tree: '樹', explain: '講解', readiness: '準備度', stuck: '卡在哪', patterns: '題型', weekly: '每週' },
@@ -1408,7 +1415,8 @@ const zhTW = {
 
   sprint: {
     title: '面試衝刺',
-    lede: '輸入面試日期和每天能花的時間，排好到面試前每天的新題和複習，最後幾天只複習。計畫每天依你的進度重新計算，哪天沒做到，剩下的天數會自動分攤。',
+    lede: '排好到面試前每天的新題和複習。',
+    info: '輸入面試日期和每天能花的時間。最後幾天只複習。計畫每天依你的進度重新計算，哪天沒做到，剩下的天數會自動分攤。',
     setupTitle: '開始衝刺',
     editTitle: '修改衝刺',
     dateLabel: '面試日期',
@@ -1486,7 +1494,8 @@ const zhTW = {
 
   stories: {
     title: '行為面試',
-    lede: '用 STAR（情境、任務、行動、結果）寫幾個真實的故事，標上每個故事能回答哪些題目，看看常見題目裡還有哪些沒有故事可以講。一個好故事可以回答好幾題。',
+    lede: '寫幾個真實的故事，一個好故事可以回答好幾題。',
+    info: '用 STAR（情境、任務、行動、結果）寫，標上每個故事能回答哪些題目，看看常見題目裡還有哪些沒有故事可以講。',
     coverageTitle: '覆蓋率',
     coverageNote: (covered: number, total: number) => `${total} 個主題裡有 ${covered} 個有故事。點一個主題看它的題目。`,
     storyCount: (n: number) => `${n} 個故事`,
@@ -1648,7 +1657,8 @@ const zhTW = {
     practiceButton: '練習一題',
     historyLine: (day: string, duration: string, story: string) => `${day} · ${duration} · ${story}`,
     title: '練習一題行為面試',
-    lede: '當作面試官剛問完，用英文講出來。抓 1.5 到 2.5 分鐘，大部分時間講你做了什麼。',
+    lede: '用英文講出來，抓 1.5 到 2.5 分鐘。',
+    info: '當作面試官剛問完。大部分時間講你做了什麼。',
     questionTitle: '題目',
     themeLabel: '主題',
     anyTheme: '不限主題',

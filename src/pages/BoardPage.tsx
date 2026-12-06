@@ -82,7 +82,7 @@ export function BoardListPage() {
 
   return (
     <div className="page">
-      <PageHead title={t.board.listTitle} lede={t.board.listLede}>
+      <PageHead title={t.board.listTitle} lede={t.board.listLede} info={t.board.listInfo}>
         <p className="board-storage-note">{signedIn ? t.board.storageSynced : t.board.storageLocal}</p>
       </PageHead>
 

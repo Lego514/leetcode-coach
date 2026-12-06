@@ -107,7 +107,7 @@ export function HintPanel({
   const context = stuck ? STEP_CONTEXT[stuck].filter((key) => note?.steps?.[key]?.trim()) : [];
 
   return (
-    <Sheet title={t.hints.title} id="hints" note={used === 0 ? t.hints.closedNote : t.hints.openedNote(used, HINT_LEVELS)}>
+    <Sheet title={t.hints.title} id="hints" note={used > 0 ? t.hints.openedNote(used, HINT_LEVELS) : undefined} info={t.hints.closedNote}>
       <div className="sheet-body stack" style={{ gap: 14 }}>
         {/* 先選卡在哪一步，看這一步可以怎麼想；這部分不算用了提示 */}
         <div className="stuck">
