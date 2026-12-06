@@ -3965,12 +3965,44 @@ audio {
   border-top: 0;
 }
 
+/* display: flex 會拿掉預設的三角形，改用跟其他收合一樣的箭頭 */
 .question-group > summary {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   padding: 10px 0;
   cursor: pointer;
+  list-style: none;
+}
+
+.question-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.question-group > summary .chevron {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform 0.15s ease;
+}
+
+.question-group[open] > summary .chevron {
+  transform: rotate(180deg);
+}
+
+.question-group > summary:hover .chevron {
+  color: var(--pen);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question-group > summary .chevron {
+    transition: none;
+  }
+}
+
+.page-head-actions {
+  margin-top: 12px;
 }
 
 .question-group-name {
@@ -6613,7 +6645,11 @@ button.head-item-slot:hover {
   border-bottom: 0;
 }
 
-/* 說明先放第一句，其他的收進 ⓘ（components/Hint.tsx） */
+/* 說明先放第一句，其他的收進 ⓘ（components/Hint.tsx）；選項卡片裡的說明在標題下一行 */
+.hint-block {
+  display: block;
+}
+
 .hint-more {
   display: inline-flex;
   align-items: center;

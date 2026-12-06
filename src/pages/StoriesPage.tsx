@@ -4,7 +4,7 @@ import { SaveStatus, useAutosave } from '../components/autosave';
 import { SpotArt } from '../components/SpotArt';
 import { ChatReply } from '../components/ChatPromptPanel';
 import { useToast } from '../components/toast';
-import { Dialog, MicIcon, PageHead, Sheet } from '../components/ui';
+import { ChevronDownIcon, Dialog, MicIcon, PageHead, Sheet } from '../components/ui';
 import {
   BEHAVIORAL_QUESTIONS,
   BEHAVIORAL_THEMES,
@@ -154,6 +154,7 @@ export function StoriesPage() {
                 <summary>
                   <span className="question-group-name">{s.themes[group.theme].name}</span>
                   <span className="question-group-count">{s.questionCount(group.questions.length)}</span>
+                  <ChevronDownIcon />
                 </summary>
                 <ul className="question-list">
                   {group.questions.map((q) => (
@@ -279,7 +280,7 @@ function StoryEditor({ story }: { story: StoryRecord }) {
       </p>
       <PageHead title={draft.title || s.untitled}>
         {/* 寫好了直接用這個故事練：帶這個故事的第一個主題，抽一題那個主題的題目 */}
-        <div className="btn-row">
+        <div className="btn-row page-head-actions">
           <Link className="btn btn-small" to={practiceWithStory(story.id, draft.themes[0])}>
             <MicIcon />
             {s.practiceStory}

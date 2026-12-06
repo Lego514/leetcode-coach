@@ -46,7 +46,7 @@ export function PlanSettings({ settings, today }: { settings: SettingsRecord; to
                 />
                 <span>
                   <span className="rating-label">{t.lists.withCount(list.name, list.problemIds.length)}</span>
-                  <Hint className="rating-detail" text={t.lists.descriptions[list.id]} />
+                  <Hint className="rating-detail hint-block" text={t.lists.descriptions[list.id]} />
                 </span>
               </label>
             ))}
@@ -145,7 +145,7 @@ function AdvancedSettings({ settings }: { settings: SettingsRecord }) {
               />
               <span>
                 <span className="rating-label">{s.newOrders[order].label}</span>
-                <Hint className="rating-detail" text={s.newOrders[order].detail} />
+                <Hint className="rating-detail hint-block" text={s.newOrders[order].detail} />
               </span>
             </label>
           ))}
@@ -171,7 +171,7 @@ function AdvancedSettings({ settings }: { settings: SettingsRecord }) {
               />
               <span>
                 <span className="rating-label">{s.newModes[mode].label}</span>
-                <Hint className="rating-detail" text={s.newModes[mode].detail} />
+                <Hint className="rating-detail hint-block" text={s.newModes[mode].detail} />
               </span>
             </label>
           ))}
