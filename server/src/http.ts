@@ -1,7 +1,9 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { z } from 'zod';
+import { EDGE_CLIENT_IP_HEADER, EDGE_SECRET_HEADER } from '../../shared/edge';
 import type { ApiErrorBody, ApiErrorCode, PublicUser } from '../../shared/protocol';
 import type { Database } from './db/client';
 import { findSession } from './auth/sessions';
@@ -11,6 +13,8 @@ export interface AppDeps {
   allowedOrigins: string[];
   secureCookies: boolean;
   trustProxy: boolean;
+  /** Cloudflare Worker 轉送時帶的密碼（EDGE_PROXY_SECRET）；有設定時才分得出哪些請求是 Worker 轉的 */
+  edgeSecret?: string;
   now: () => Date;
   log?: (message: string, error?: unknown) => void;
 }
@@ -122,11 +126,47 @@ export function requireUser(deps: AppDeps): MiddlewareHandler<AppEnv> {
   };
 }
 
-export function clientIp(c: Context, trustProxy: boolean): string {
-  if (trustProxy) {
-    const forwarded = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
+type ClientIpDeps = Pick<AppDeps, 'trustProxy' | 'edgeSecret' | 'log'>;
+
+/** 用雜湊比對，比較時間跟長度、內容都無關 */
+function sameSecret(given: string, expected: string): boolean {
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(given), digest(expected));
+}
+
+/** 每個 app 只提醒一次密碼不對，不會洗版 */
+const warnedWrongSecret = new WeakSet<object>();
+
+/**
+ * 限流用的使用者 IP。
+ * - 沒設定 EDGE_PROXY_SECRET：照舊用 X-Forwarded-For 的第一個（Worker 放的是 Cloudflare 看到的 IP）
+ * - 有設定、密碼對：Worker 轉的，用它放在 x-edge-client-ip 的 IP
+ * - 有設定、密碼不對或沒帶：直接連到 Render 的請求，第一個可能是用戶端自己填的，
+ *   改用最後一個（Render 的代理加上的、它看到的 IP），換假 IP 就繞不過限流
+ */
+export function clientIp(c: Context, deps: ClientIpDeps): string {
+  if (deps.trustProxy) {
+    const forwarded = forwardedIp(c, deps);
     if (forwarded) return forwarded;
   }
   const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming;
   return incoming?.socket?.remoteAddress ?? 'unknown';
+}
+
+function forwardedIp(c: Context, deps: ClientIpDeps): string | undefined {
+  const chain = (c.req.header('x-forwarded-for') ?? '')
+    .split(',')
+    .map((ip) => ip.trim())
+    .filter(Boolean);
+  if (!deps.edgeSecret) return chain[0];
+
+  const given = c.req.header(EDGE_SECRET_HEADER);
+  if (given !== undefined && sameSecret(given, deps.edgeSecret)) {
+    return c.req.header(EDGE_CLIENT_IP_HEADER)?.trim() || chain.at(-1);
+  }
+  if (given !== undefined && !warnedWrongSecret.has(deps)) {
+    warnedWrongSecret.add(deps);
+    deps.log?.('A request carried the wrong x-edge-secret; check that EDGE_PROXY_SECRET is the same on the server and the Cloudflare Worker');
+  }
+  return chain.at(-1);
 }

@@ -113,7 +113,7 @@ export function githubRoutes(deps: AppDeps, options: GithubOptions) {
 
   return new Hono<AppEnv>()
     .get('/start', (c) => {
-      const limit = startLimiter.hit(clientIp(c, deps.trustProxy));
+      const limit = startLimiter.hit(clientIp(c, deps));
       if (!limit.allowed) throw new HttpError(429, 'rate_limited', 'Too many attempts, try again later');
       const intent: Intent = c.req.query('intent') === 'link' ? 'link' : 'signin';
       const state = random();

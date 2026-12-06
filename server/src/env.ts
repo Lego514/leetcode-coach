@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { EDGE_SECRET_MIN_LENGTH } from '../../shared/edge';
 
 export interface Env {
   port: number;
@@ -10,6 +11,11 @@ export interface Env {
   production: boolean;
   /** 在反向代理後面時，從 X-Forwarded-For 取得使用者 IP */
   trustProxy: boolean;
+  /**
+   * Cloudflare Worker 和伺服器共用的密碼：Worker 轉的請求帶著它，伺服器才相信 Worker 給的使用者 IP；
+   * 直接連到 Render 的請求改用 Render 的代理看到的 IP。沒設定時照舊用 X-Forwarded-For 的第一個。
+   */
+  edgeProxySecret?: string;
   /** 前端建置結果的資料夾；有設定時由這個服務一起提供網頁 */
   staticDir?: string;
   /** 沒有設定就停用 AI 回饋 */
@@ -75,6 +81,11 @@ export function loadEnv(source: NodeJS.ProcessEnv, serverRoot: string): Env {
     throw new EnvError(`AI_DAILY_LIMIT is invalid: ${source.AI_DAILY_LIMIT}`);
   }
 
+  const edgeProxySecret = source.EDGE_PROXY_SECRET?.trim() || undefined;
+  if (edgeProxySecret && edgeProxySecret.length < EDGE_SECRET_MIN_LENGTH) {
+    throw new EnvError(`EDGE_PROXY_SECRET must be at least ${EDGE_SECRET_MIN_LENGTH} characters`);
+  }
+
   const adminEmails = parseAllowedEmails(source.ADMIN_EMAILS);
   if (adminEmails === '*') throw new EnvError('ADMIN_EMAILS must list email addresses, not *');
 
@@ -84,6 +95,7 @@ export function loadEnv(source: NodeJS.ProcessEnv, serverRoot: string): Env {
     allowedOrigins,
     production,
     trustProxy: source.TRUST_PROXY ? source.TRUST_PROXY === '1' : production,
+    edgeProxySecret,
     staticDir,
     anthropicApiKey: source.ANTHROPIC_API_KEY?.trim() || undefined,
     brevoApiKey: source.BREVO_API_KEY?.trim() || undefined,
