@@ -3934,8 +3934,56 @@ audio {
 }
 
 .question-stories {
-  margin-top: 6px !important;
   font-size: 14px;
+}
+
+/* 練這題和這個主題的故事放同一行，窄的畫面換行 */
+.question-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 8px;
+}
+
+.question-actions .btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 常見題目照主題收起來，一個主題一列 */
+.question-groups {
+  display: flex;
+  flex-direction: column;
+}
+
+.question-group {
+  border-top: 1px solid var(--rule);
+}
+
+.question-group:first-child {
+  border-top: 0;
+}
+
+.question-group > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.question-group-name {
+  font-weight: 600;
+}
+
+.question-group-count {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.question-group > .question-list {
+  padding: 0 0 6px 18px;
 }
 
 .back-link {
@@ -6517,21 +6565,130 @@ button.head-item-slot:hover {
   flex: none;
 }
 
-/* .stack 是 flex，蓋過了 hidden 屬性 */
-.mock-adjust[hidden] {
+/* 收起來的內容（「調整」「進階」、收起來的卡片）：.stack 是 flex，會蓋過 hidden 屬性 */
+.fold-body[hidden] {
   display: none;
 }
 
-.mock-adjust-toggle .chevron {
+.fold-toggle .chevron {
   transition: transform 0.15s ease;
 }
 
-.mock-adjust-toggle[aria-expanded='true'] .chevron {
+.fold-toggle[aria-expanded='true'] .chevron {
   transform: rotate(180deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mock-adjust-toggle .chevron {
+  .fold-toggle .chevron {
     transition: none;
   }
+}
+
+/* 可以收起來的卡片：整個標題是開關 */
+.sheet-fold-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet-fold-toggle .chevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink-3);
+}
+
+.sheet-fold-toggle:hover .chevron {
+  color: var(--pen);
+}
+
+.sheet[data-folded] .sheet-head {
+  border-bottom: 0;
+}
+
+/* 說明先放第一句，其他的收進 ⓘ（components/Hint.tsx） */
+.hint-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: -3px 0 -3px 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-3);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.hint-more svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hint-more:hover,
+.hint-more[aria-expanded='true'] {
+  color: var(--pen);
+}
+
+/* 一排「目前的設定」：設定頁的進階、模擬面試的摘要 */
+.summary-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* 設定頁的「進階」：開關和目前設定的摘要在同一行 */
+.settings-advanced {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+/* 進度頁標題下的跳轉小籤 */
+.jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jump-links a {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--sheet);
+  color: var(--ink-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.jump-links a:hover {
+  border-color: var(--pen);
+  color: var(--pen);
+}
+
+/* 跳到卡片時，標題上面留一點空 */
+.sheet-title {
+  scroll-margin-top: 16px;
 }

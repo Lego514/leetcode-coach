@@ -34,7 +34,7 @@ export function WelcomeCard({ listName, dailyNew, first, canTryDemo, onTryDemo }
       <ol className="welcome-steps" aria-label={w.welcomeSteps}>
         <li>
           <p>{rich(w.welcomePlan(listName, dailyNew), { b: bold })}</p>
-          <Link className="btn btn-small" to="/settings" aria-label={w.welcomeChangeLabel}>
+          <Link className="btn btn-small" to="/settings#plan" aria-label={w.welcomeChangeLabel}>
             {w.welcomeChange}
           </Link>
         </li>

@@ -22,6 +22,8 @@ const zhTW = {
     back: '返回',
     delete: '刪除',
     clear: '清除',
+    /** 說明收在 ⓘ 裡（components/Hint.tsx） */
+    moreInfo: '更多說明',
     close: '關閉',
     start: '開始',
     record: '記錄',
@@ -1172,14 +1174,18 @@ const zhTW = {
 
   progress: {
     title: '進度',
-    lede: '每個方格是一題，藍色越飽滿代表複習間隔越長、記得越牢。',
+    lede: '從你的練習紀錄算出來：準備到哪了、講得清不清楚、每個題型做到哪。',
+    /** 標題下的跳轉小籤 */
+    jumpLabel: '跳到',
+    jumps: { tree: '樹', explain: '講解', readiness: '準備度', stuck: '卡在哪', patterns: '題型', weekly: '每週' },
     list: '清單',
     overview: '總覽',
     streak: '連續練習',
     unitProblems: '題',
     unitDays: '天',
     masteryTitle: '各題型熟練度',
-    weakest: (pattern: string) => `目前最弱：<link>${pattern}</link>`,
+    masteryNote: '每個方格是一題，藍色越飽滿代表複習間隔越長、記得越牢。',
+    weakest: (pattern: string) => `目前最弱：<link>${pattern}</link>。`,
     emptyList: '這份清單沒有題目。',
     cellLabel: (title: string, stage: string) => `${title}，${stage}`,
     masteryCount: (started: number, total: number) => `${total} 題裡做過 ${started} 題`,
@@ -1367,6 +1373,20 @@ const zhTW = {
     targetDate: '目標日期',
     targetHint: (day: string) => `今天頁會計算到 ${day} 前每天要做幾題。`,
     targetEmptyHint: '還沒有面試日期也沒關係，可以設一個想刷完第一輪的日子。',
+    /** 不常改的收在「進階」裡，旁邊一行寫目前的設定（components/PlanSettings.tsx） */
+    advanced: '進階',
+    summary: {
+      label: '目前的進階設定',
+      modes: { mixed: '穿插', roadmap: '照順序' },
+      focus: (pattern: string) => `專練${pattern}`,
+      reviews: (n: number | undefined) => (n === undefined ? '複習不限' : `每天最多複習 ${n} 題`),
+      medium: (n: number) => (n === 0 ? '不排 Medium' : `Medium 最多 ${n} 題`),
+      hard: (n: number) => (n === 0 ? '不排 Hard' : `Hard 最多 ${n} 題`),
+      retention: (pct: number) => `記憶率 ${pct}%`,
+      patternsShown: '顯示題型',
+      premiumSkipped: '跳過 Premium',
+      adaptiveOff: '不自動調整難度',
+    },
     exported: '已匯出備份檔。',
     imported: '已匯入備份。',
     cleared: '已清除所有資料。',
@@ -1482,6 +1502,10 @@ const zhTW = {
     lookingFor: (focus: string) => `面試官想看：${focus}`,
     yourStories: '你的故事：',
     writeOne: '為這題寫一個故事',
+    /** 從題目、故事直接開始練（/stories/practice?question=…、?story=…） */
+    practiceThis: '練這題',
+    practiceStory: '用這個故事練',
+    questionCount: (n: number) => `${n} 題`,
     themes: {
       conflict: { name: '衝突', hint: '意見不合、很難合作的人' },
       failure: { name: '失敗', hint: '犯錯，以及學到什麼' },

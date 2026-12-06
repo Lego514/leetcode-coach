@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAdvancedSettings } from './settings';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -86,7 +87,7 @@ test('skips LeetCode Premium problems everywhere once turned on', async ({ page 
   await expect(page.getByText(/^NeetCode 150: 143 problems/)).toBeVisible();
 
   // 設定頁是同一個設定
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   const setting = page.getByLabel('Skip LeetCode Premium problems');
   await expect(setting).toBeChecked();
   await expect(page.getByText(/problems in your list need LeetCode Premium/)).toBeVisible();

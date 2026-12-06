@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { AlgorithmTree } from '../components/AlgorithmTree';
 import { CompanionSheet } from '../components/Companion';
 import { ExplainProgressSheet } from '../components/ExplainProgress';
 import { ActivityHeatmap, WeeklyChart } from '../components/charts';
 import { PatternMap, ReadinessSheet, useRecapNumbers, WeeklyRecap } from '../components/Motivation';
 import { StuckSummary } from '../components/StuckSummary';
-import { MasteryCell, MasteryLegend, PageHead, Sheet, stageLabel } from '../components/ui';
+import { MasteryCell, MasteryLegend, PageHead, Sheet, stageLabel, type SheetFold } from '../components/ui';
 import { getPattern } from '../data/patterns';
 import { useI18n } from '../i18n';
 import { rich } from '../i18n/rich';
@@ -34,6 +34,22 @@ const NO_MOCKS: never[] = [];
 /** 熱度圖顯示一整年（含本週共 53 週） */
 const HEATMAP_WEEKS = 53;
 
+/** 每週回顧、每週次數、熱度圖預設收起來：最在意的指標（樹、講解、準備度）在第一、二屏 */
+const FOLDED = ['weekly-recap', 'weekly', 'heatmap'] as const;
+type FoldedId = (typeof FOLDED)[number];
+
+/** 標題下的跳轉小籤：卡片的 id（Sheet 的標題）和小籤上的字 */
+const JUMPS = [
+  { id: 'algorithm-tree', key: 'tree' },
+  { id: 'explain-progress', key: 'explain' },
+  { id: 'readiness', key: 'readiness' },
+  { id: 'stuck', key: 'stuck' },
+  { id: 'pattern-map', key: 'patterns' },
+  { id: 'weekly-recap', key: 'weekly' },
+] as const;
+
+const isFolded = (id: string): id is FoldedId => (FOLDED as readonly string[]).includes(id);
+
 export function ProgressPage() {
   const { t, locale } = useI18n();
   const day = useToday();
@@ -47,6 +63,19 @@ export function ProgressPage() {
   const meta = useMetaMap();
   const [listChoice, setListChoice] = useState<ListFilter | null>(null);
   const list = listChoice ?? settings.activeList;
+  // 連結直接指到收起來的卡片（#/progress#heatmap）時，一打開就展開那張
+  const { hash } = useLocation();
+  const [opened, setOpened] = useState<ReadonlySet<FoldedId>>(() => {
+    const id = decodeURIComponent(hash.slice(1));
+    return new Set(isFolded(id) ? [id] : []);
+  });
+  const fold = (id: FoldedId): SheetFold => ({
+    open: opened.has(id),
+    onToggle: () => setOpened((prev) => new Set(prev.has(id) ? [...prev].filter((x) => x !== id) : [...prev, id])),
+  });
+  const openFold = (id: string) => {
+    if (isFolded(id)) setOpened((prev) => new Set([...prev, id]));
+  };
 
   const problems = useMemo(() => problemsInList(catalog, list), [catalog, list]);
   const patterns = useMemo(() => summarizePatterns(problems, progress), [problems, progress]);
@@ -90,10 +119,24 @@ export function ProgressPage() {
     [attempts, catalog, day],
   );
 
+  const showTree = attempts !== undefined && problems.length > 0;
+  const jumps = JUMPS.filter((j) => showTree || j.id !== 'algorithm-tree');
 
   return (
     <div className="page">
-      <PageHead title={t.progress.title} lede={t.progress.lede} />
+      <PageHead title={t.progress.title} lede={t.progress.lede}>
+        <nav aria-label={t.progress.jumpLabel}>
+          <ul className="jump-links">
+            {jumps.map((j) => (
+              <li key={j.id}>
+                <Link to={{ hash: `#${j.id}` }} replace onClick={() => openFold(j.id)}>
+                  {t.progress.jumps[j.key]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </PageHead>
 
       <div className="filters">
         <label className="field" style={{ flex: '0 1 220px' }}>
@@ -143,30 +186,18 @@ export function ProgressPage() {
           <p className="stat-defs">{rich(t.words.defs, { b: (text) => <b>{text}</b> })}</p>
         </section>
 
-        {attempts && problems.length > 0 && (
+        {showTree && (
           <AlgorithmTree problems={problems} progress={progress} attempts={attempts} today={day} share={{ streak, recap }} />
         )}
-        <CompanionSheet />
+        <ExplainProgressSheet mocks={mocks ?? NO_MOCKS} />
         <ReadinessSheet problems={problems} all={catalog.problems} progress={progress} meta={meta} today={day} />
+        <StuckSummary attempts={stuck.attempts} reasons={stuck.reasons} days={STUCK_WINDOW_DAYS} />
         <PatternMap problems={problems} progress={progress} today={day} />
-        <WeeklyRecap recap={recap} />
-
-        <Sheet title={t.progress.heatmapTitle(yearSessions)} id="heatmap" note={t.progress.heatmapNote(yearDays.length, yearLongest)}>
-          <div className="sheet-body">
-            <ActivityHeatmap counts={byDay} cardDays={cardDays} today={day} weeks={HEATMAP_WEEKS} />
-          </div>
-        </Sheet>
 
         <Sheet
           title={t.progress.masteryTitle}
           id="mastery"
-          note={
-            weakest
-              ? rich(t.progress.weakest(getPattern(weakest.pattern, locale).name), {
-                  link: (text) => <Link to={`/patterns/${weakest.pattern}`}>{text}</Link>,
-                })
-              : undefined
-          }
+          note={t.progress.masteryNote}
         >
           <div className="sheet-body">
             {problems.length === 0 ? (
@@ -219,6 +250,9 @@ export function ProgressPage() {
                 )}
                 {weakest && (
                   <p className="sheet-note" style={{ marginTop: 10 }}>
+                    {rich(t.progress.weakest(getPattern(weakest.pattern, locale).name), {
+                      link: (text) => <Link to={`/patterns/${weakest.pattern}`}>{text}</Link>,
+                    })}{' '}
                     {t.progress.weakestTip(getPattern(weakest.pattern, locale).name)}
                   </p>
                 )}
@@ -227,15 +261,21 @@ export function ProgressPage() {
           </div>
         </Sheet>
 
-        <StuckSummary attempts={stuck.attempts} reasons={stuck.reasons} days={STUCK_WINDOW_DAYS} />
+        <WeeklyRecap recap={recap} fold={fold('weekly-recap')} />
 
-        <Sheet title={t.progress.weeklyTitle} id="weekly" note={t.progress.weeklyNote}>
+        <Sheet title={t.progress.weeklyTitle} id="weekly" fold={fold('weekly')} note={t.progress.weeklyNote}>
           <div className="sheet-body">
             <WeeklyChart weeks={weeks} />
           </div>
         </Sheet>
 
-        <ExplainProgressSheet mocks={mocks ?? NO_MOCKS} />
+        <Sheet title={t.progress.heatmapTitle(yearSessions)} id="heatmap" fold={fold('heatmap')} note={t.progress.heatmapNote(yearDays.length, yearLongest)}>
+          <div className="sheet-body">
+            <ActivityHeatmap counts={byDay} cardDays={cardDays} today={day} weeks={HEATMAP_WEEKS} />
+          </div>
+        </Sheet>
+
+        <CompanionSheet />
       </div>
     </div>
   );

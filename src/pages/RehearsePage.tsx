@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { BEHAVIORAL_POINTS, type BehavioralPoint } from '../../shared/constants';
 import type { BehavioralFeedback } from '../../shared/protocol';
 import { BehavioralFeedbackPanel } from '../components/BehavioralFeedback';
@@ -54,27 +54,43 @@ export function RehearsePage() {
   );
 }
 
+/** 這個主題的題目；'all' 是全部 */
+const questionsOf = (theme: BehavioralTheme | 'all') => BEHAVIORAL_QUESTIONS.filter((q) => theme === 'all' || q.theme === theme);
+
+/**
+ * 從別的地方直接開始練（/stories/practice?question=…、?story=…&theme=…）：
+ * 常見題目的「練這題」帶題目，故事頁的「用這個故事練」帶故事和它的主題。認不得的參數就當沒帶
+ */
+function linkedPractice(params: URLSearchParams): { question?: BehavioralQuestion; theme: BehavioralTheme | 'all'; storyId: string | null } {
+  const question = BEHAVIORAL_QUESTIONS.find((q) => q.id === params.get('question'));
+  const theme = question?.theme ?? BEHAVIORAL_THEMES.find((th) => th === params.get('theme')) ?? 'all';
+  return { question, theme, storyId: params.get('story') || null };
+}
+
 function RehearseSetup({ onStart }: { onStart: (setup: Setup) => void }) {
   const { t, locale } = useI18n();
   const r = t.rehearse;
   const stories = useStories();
-  const [theme, setTheme] = useState<BehavioralTheme | 'all'>('all');
-  const [question, setQuestion] = useState<BehavioralQuestion | undefined>(() => drawQuestion(BEHAVIORAL_QUESTIONS));
-  const [storyId, setStoryId] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const [linked] = useState(() => linkedPractice(params));
+  const [theme, setTheme] = useState<BehavioralTheme | 'all'>(linked.theme);
+  const [question, setQuestion] = useState<BehavioralQuestion | undefined>(() => linked.question ?? drawQuestion(questionsOf(linked.theme)));
+  const [storyId, setStoryId] = useState<string | null>(linked.storyId);
   const [withAudio, setWithAudio] = useState(true);
   // 跟模擬面試一樣預設不開：Chrome 會把聲音送到 Google 轉文字，要自己決定
   const [withTranscript, setWithTranscript] = useState(false);
 
+  // 換一題時故事回到預設（這一題主題的第一個）；從故事頁來的，留著那個故事
   const draw = (next: BehavioralTheme | 'all', previous?: string) => {
-    const pool = BEHAVIORAL_QUESTIONS.filter((q) => next === 'all' || q.theme === next);
-    setQuestion(drawQuestion(pool, previous));
-    setStoryId(null);
+    setQuestion(drawQuestion(questionsOf(next), previous));
+    setStoryId(linked.storyId);
   };
 
-  // 這一題主題的故事排前面；預設選第一個
+  // 這一題主題的故事排前面；預設選第一個。選了「不用故事」是空字串
   const matching = (stories ?? []).filter((s) => question && s.themes.includes(question.theme));
   const others = (stories ?? []).filter((s) => !matching.includes(s));
-  const chosenId = storyId ?? matching[0]?.id ?? '';
+  const picked = storyId === '' || stories?.some((s) => s.id === storyId);
+  const chosenId = picked && storyId !== null ? storyId : (matching[0]?.id ?? '');
   const story = stories?.find((s) => s.id === chosenId) ?? null;
 
   return (

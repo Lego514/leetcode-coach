@@ -30,7 +30,7 @@ import { TreeSvg, useTree, type TreeProps } from './AlgorithmTree';
 import { CompanionPet, useCompanion } from './Companion';
 import { ArtIcon, LEVEL_ART } from './TreeArt';
 import { useToast } from './toast';
-import { PlayPauseIcon, Sheet } from './ui';
+import { PlayPauseIcon, Sheet, type SheetFold } from './ui';
 
 // 讓人想繼續刷的畫面：今天的目標和連續天數保護、做完一題的慶祝、準備度、題型地圖、每週回顧
 
@@ -578,13 +578,13 @@ export function useRecapNumbers({ progress, ...input }: RecapInput & { progress:
 }
 
 /** 每週回顧：本週（到今天）和上週並排，加上準備度從上週一到現在的變化 */
-export function WeeklyRecap({ recap }: { recap: RecapNumbers }) {
+export function WeeklyRecap({ recap, fold }: { recap: RecapNumbers; fold?: SheetFold }) {
   const { t } = useI18n();
   const m = t.motivation;
   const { current, previous, from, now } = recap;
 
   return (
-    <Sheet title={m.recapTitle} id="weekly-recap" note={m.readinessChange(from, now)}>
+    <Sheet title={m.recapTitle} id="weekly-recap" note={m.readinessChange(from, now)} fold={fold}>
       <div className="sheet-body">
         <table className="data-table recap-table">
           <thead>

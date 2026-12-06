@@ -48,3 +48,35 @@ test('drops a new story you left without writing anything', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Behavioral interviews' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Untitled story' })).toHaveCount(0);
 });
+
+// 在哪裡想到要練就在哪裡開始：常見題目的「練這題」、故事頁的「用這個故事練」
+test('starts practicing from a question or from a story', async ({ page }) => {
+  await page.goto('/#/stories');
+  await page.getByRole('button', { name: 'New story' }).click();
+  await page.getByLabel('Title').fill('Pipeline fix');
+  await page.getByRole('button', { name: 'Failure', exact: true }).click();
+  await expect(page.getByText(/Saved at/)).toBeVisible();
+
+  // 故事頁：抽這個故事主題的題目，用這個故事回答；換一題也還是這個故事
+  await page.getByRole('link', { name: 'Practice with this story' }).click();
+  await expect(page).toHaveURL(/#\/stories\/practice\?story=[^&]+&theme=failure$/);
+  await expect(page.getByLabel('Theme')).toHaveValue('failure');
+  const answerWith = page.getByLabel('Answer with').locator('option:checked');
+  await expect(answerWith).toHaveText('Pipeline fix');
+  await page.getByRole('button', { name: 'Draw another' }).click();
+  await expect(answerWith).toHaveText('Pipeline fix');
+
+  // 常見題目照主題收起來；打開一個主題，按其中一題的「練這題」
+  await page.goto('/#/stories');
+  const questions = page.getByRole('region', { name: 'Common questions' });
+  await expect(questions.getByRole('link', { name: 'Practice this' })).toHaveCount(0);
+  await questions.locator('summary', { hasText: 'Conflict' }).click();
+  const first = questions.getByRole('listitem').first();
+  const question = (await first.locator('.question-en').textContent())!;
+  await first.getByRole('link', { name: 'Practice this' }).click();
+  await expect(page).toHaveURL(/#\/stories\/practice\?question=/);
+  await expect(page.locator('.rehearse-question .question-en')).toHaveText(question);
+  await expect(page.getByLabel('Theme')).toHaveValue('conflict');
+  // 這個主題還沒有故事，預設不用故事（其他主題的故事還是選得到）
+  await expect(page.getByLabel('Answer with')).toHaveValue('');
+});

@@ -8,7 +8,10 @@ test('shows a year of practice as a heatmap', async ({ page, isMobile }) => {
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 
   await page.goto('/#/progress');
+  // 熱度圖預設收起來，收起來時看得到標題和一行摘要
   const heatmap = page.getByRole('region', { name: '1 practice session in the past year' });
+  await expect(heatmap).toContainText('Active 1 day · Longest streak 1 day');
+  await heatmap.getByRole('button', { name: '1 practice session in the past year' }).click();
   await expect(heatmap).toContainText('Active 1 day · Longest streak 1 day');
   // 今天那格亮起來，其他格是空的
   await expect(heatmap.locator('.heatmap-grid .cell[data-level="1"]')).toHaveCount(1);
@@ -52,4 +55,41 @@ test('records where I got stuck and shows what I get stuck on most', async ({ pa
   await expect(rows.nth(1)).toContainText('Logic / edge cases');
   await rows.nth(0).getByRole('link', { name: 'Open Patterns' }).click();
   await expect(page).toHaveURL(/#\/patterns$/);
+});
+
+// 進度頁：最在意的在前面（樹、講解、準備度），標題下的小籤直接跳過去；每週的三張預設收起來
+test('puts the main measures first, with jump links and the weekly cards folded', async ({ page }) => {
+  await page.goto('/#/progress');
+  const titles = page.locator('.page > .stack > section h2.sheet-title');
+  await expect(titles).toHaveText([
+    'Algorithm tree',
+    'Explaining',
+    'Interview readiness',
+    'Where you get stuck',
+    'Pattern map',
+    'Mastery by pattern',
+    'Weekly recap',
+    'Sessions per week',
+    '0 practice sessions in the past year',
+    'Capybara',
+  ]);
+  const jumps = page.getByRole('navigation', { name: 'Jump to' }).getByRole('link');
+  await expect(jumps).toHaveText(['Tree', 'Explaining', 'Readiness', 'Stuck', 'Patterns', 'Weekly']);
+
+  // 方格的說明寫在方格那張卡上
+  await expect(page.getByRole('region', { name: 'Mastery by pattern' })).toContainText('Each square is a problem.');
+
+  // 跳到收起來的每週回顧：網址記下來，那張自己打開
+  const recap = page.getByRole('region', { name: 'Weekly recap' });
+  await expect(recap.getByRole('table')).toHaveCount(0);
+  await jumps.filter({ hasText: 'Weekly' }).click();
+  await expect(page).toHaveURL(/#\/progress#weekly-recap$/);
+  await expect(recap.getByRole('button', { name: 'Weekly recap' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(recap.getByRole('table')).toBeVisible();
+  await expect(recap.getByRole('heading', { name: 'Weekly recap' })).toBeInViewport();
+
+  // 從別頁打開指到收起來那張的網址，也是打開的
+  await page.goto('/#/');
+  await page.goto('/#/progress#weekly');
+  await expect(page.getByRole('region', { name: 'Sessions per week' }).getByRole('button', { name: 'Sessions per week' })).toHaveAttribute('aria-expanded', 'true');
 });

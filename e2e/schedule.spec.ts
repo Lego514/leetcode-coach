@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAdvancedSettings } from './settings';
 
 test('schedules reviews with FSRS and reschedules them when the target retention changes', async ({ page }) => {
   // 先標記一題「記得很清楚」：第一次自己解出，FSRS 排在 2 天後
@@ -26,7 +27,7 @@ test('schedules reviews with FSRS and reschedules them when the target retention
   await expect(why).toContainText('Recall drops to 90% in 2 days.');
 
   // 目標記憶率調低：比較晚才需要複習，每一題都重新排程
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   await page.getByLabel('Target retention').selectOption('0.8');
   await page.goto('/#/problems/1');
   await expect(schedule).toContainText('in 8 days');

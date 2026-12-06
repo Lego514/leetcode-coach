@@ -10,7 +10,7 @@ import { strengthNow } from '../lib/srs';
 import { lastMockKind, lastTranscriptChoice, rememberMockKind, rememberTranscriptChoice } from '../store/mockPrefs';
 import type { MockKind } from '../store/db';
 import { useCatalog, useProgressMap, useSettings, useToday } from '../store/queries';
-import { MicIcon, PlayPauseIcon, Sheet } from './ui';
+import { ChevronDownIcon, MicIcon, PlayPauseIcon, Sheet } from './ui';
 
 /** 按下開始時決定好的這一次練習 */
 export interface Session {
@@ -64,14 +64,6 @@ function TranscriptIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
       <path d="M3 4h10M3 7h10M3 10h6M11 12.5l1.5-1.5L10 8.5" />
-    </svg>
-  );
-}
-
-function ChevronDownIcon() {
-  return (
-    <svg className="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="m4 6 4 4 4-4" />
     </svg>
   );
 }
@@ -233,7 +225,7 @@ export function MockSetup({ onStart }: { onStart: (session: Session) => void }) 
           </div>
           <button
             type="button"
-            className="btn btn-small btn-quiet mock-adjust-toggle"
+            className="btn btn-small btn-quiet mock-adjust-toggle fold-toggle"
             aria-expanded={adjusting}
             aria-controls="mock-adjust"
             onClick={() => setAdjusting((open) => !open)}
@@ -243,7 +235,7 @@ export function MockSetup({ onStart }: { onStart: (session: Session) => void }) 
           </button>
         </div>
 
-        <div id="mock-adjust" className="stack mock-adjust" style={{ gap: 20 }} hidden={!adjusting}>
+        <div id="mock-adjust" className="stack mock-adjust fold-body" style={{ gap: 20 }} hidden={!adjusting}>
           {kind === 'explain' && (
             <div className="field">
               <span className="field-label" id="how-label">
