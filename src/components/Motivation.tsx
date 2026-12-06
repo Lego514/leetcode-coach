@@ -216,9 +216,12 @@ export function TodayCard({
         <h2 className="sheet-title" id="streak-title">
           {m.goalTitle}
         </h2>
-        <p className="sheet-note" data-done={status === 'allDone' || undefined}>
-          {status === 'allDone' ? m.goalDone : status === 'checkedIn' ? m.goalCheckedIn : state.streak > 0 ? m.goalTodo : m.goalStart}
-        </p>
+        {/* 打卡了、還沒做完時不寫：上面的「今日已打卡」和新題、複習的進度已經說了 */}
+        {status !== 'checkedIn' && (
+          <p className="sheet-note" data-done={status === 'allDone' || undefined}>
+            {status === 'allDone' ? m.goalDone : state.streak > 0 ? m.goalTodo : m.goalStart}
+          </p>
+        )}
       </div>
       <div className="sheet-body today-card" data-rules={rulesOpen || undefined}>
         {/* 第一屏就要看得到「現在做什麼」：進度旁邊是下一步的按鈕 */}
@@ -308,9 +311,10 @@ export function TodayCard({
           })}
         </ol>
         {milestone && (
-          <p className="today-milestone">
+          // 小芽重寫出來也算：寫在滑鼠移上去的說明裡，畫面上只留一句
+          <p className="today-milestone" title={milestone.kind === 'pattern' && milestone.sprouts > 0 ? m.milestoneSprouts(milestone.sprouts) : undefined}>
             {milestone.kind === 'pattern'
-              ? `${m.milestonePattern(milestone.needed, getPattern(milestone.pattern, locale).name, m.levels[milestone.level])}${milestone.sprouts > 0 ? m.milestoneSprouts(milestone.sprouts) : ''}`
+              ? m.milestonePattern(milestone.needed, getPattern(milestone.pattern, locale).name, m.levels[milestone.level])
               : m.milestoneReadiness(milestone.needed, milestone.percent)}
           </p>
         )}

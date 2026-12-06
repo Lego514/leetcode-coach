@@ -198,7 +198,8 @@ test('edits or deletes a record from today', async ({ page }) => {
   await record.getByRole('button', { name: /Solved alone/ }).click();
   await record.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(record).toBeHidden();
-  await expect(doneList(page)).toContainText('Last time: Solved alone');
+  // 上次的結果寫在方格的說明裡
+  await expect(doneList(page).getByRole('img', { name: /Last time: Solved alone$/ })).toBeVisible();
 
   // 選錯了：改成看了解答，複習排程跟著重算
   await doneList(page).getByRole('button', { name: 'Edit today’s record for Two Sum' }).click();
@@ -209,7 +210,7 @@ test('edits or deletes a record from today', async ({ page }) => {
   await edit.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(edit).toBeHidden();
   await expect(page.getByText(/^Updated\. Next review/)).toBeVisible();
-  await expect(doneList(page)).toContainText('Last time: Read the solution');
+  await expect(doneList(page).getByRole('img', { name: /Last time: Read the solution$/ })).toBeVisible();
 
   // 記錯題目：刪掉，這題回到還沒做過
   await doneList(page).getByRole('button', { name: 'Edit today’s record for Two Sum' }).click();

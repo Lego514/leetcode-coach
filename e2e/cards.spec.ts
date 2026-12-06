@@ -35,7 +35,8 @@ test('does a round, retries the missed card, and counts it toward the streak', a
   // 只做了卡片：打卡了，但新題還沒做，不能說今天都完成了
   const tasks = goal.getByRole('list', { name: 'Today’s progress' });
   await expect(tasks.getByRole('listitem')).toHaveText(['Checked in today', 'New 0/3']);
-  await expect(goal).toContainText('Checked in, so your streak continues. New problems and reviews are still left.');
+  // 打卡了、還沒做完：上面的進度已經說了，標題旁不再多寫一句
+  await expect(goal.locator('.sheet-note')).toHaveCount(0);
   await expect(goal).not.toContainText('all done');
 });
 

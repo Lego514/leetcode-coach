@@ -14,6 +14,7 @@ import { NavIcon } from './NavIcon';
 import { CompanionWatcher } from './Companion';
 import { WinWatcher } from './Motivation';
 import { ThemeToggle } from './ThemeToggle';
+import { useInfoToggle } from './ui';
 
 type NavKey = keyof Pick<
   Messages['nav'],
@@ -66,19 +67,24 @@ function useDueCount(): number {
 }
 
 /** 練習或模擬面試進行中時，讓使用者自己決定何時更新 */
-/** 看示範資料時，每一頁上面都提醒一下，可以一鍵清掉 */
+/** 看示範資料時，每一頁上面都提醒一下，可以一鍵清掉；一行就好，示範資料是什麼、清掉什麼收在 ⓘ */
 function DemoBanner() {
   const { t } = useI18n();
   const demo = useDemo();
+  const more = useInfoToggle(t.demo.bannerDetail);
   if (!demo) return null;
   return (
     <div className="demo-banner" role="status">
-      <span>
-        {t.demo.banner} <span className="demo-banner-detail">{t.demo.bannerDetail}</span>
-      </span>
-      <button type="button" className="btn btn-small" onClick={() => void clearDemoData()}>
-        {t.demo.clear}
-      </button>
+      <div className="demo-banner-row">
+        <span className="demo-banner-text">
+          {t.demo.banner}
+          {more.button}
+        </span>
+        <button type="button" className="btn btn-small" onClick={() => void clearDemoData()}>
+          {t.demo.clear}
+        </button>
+      </div>
+      {more.panel}
     </div>
   );
 }

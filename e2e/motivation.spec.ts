@@ -25,7 +25,7 @@ test('shows today’s goal, the streak with shields, and last week’s recap', a
 
   // 示範資料今天已經複習了一題：打卡了，但新題和其他複習還沒做；最近一週每天都有練
   const goal = page.getByRole('region', { name: 'Today’s goal' });
-  await expect(goal).toContainText('Checked in, so your streak continues.');
+  await expect(goal.locator('.sheet-note')).toHaveCount(0);
   await expect(goal.getByRole('list', { name: 'Today’s progress' }).getByRole('listitem')).toHaveText([
     'Checked in today',
     'New 0/3',
