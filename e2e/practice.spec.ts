@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-test('practice a new problem with hints, then review it once it is due', async ({ page }) => {
+test('practice a new problem with hints, then review it once it is due', async ({ page, isMobile }) => {
   await page.goto('/#/practice/1');
   await expect(page.getByRole('heading', { level: 1, name: '1. Two Sum' })).toBeVisible();
   // 在 LeetCode 分頁也看得到計時
@@ -13,8 +13,9 @@ test('practice a new problem with hints, then review it once it is due', async (
   await page.getByRole('button', { name: /Another hint/ }).click();
   await expect(page.getByText('Hint 2: Key insight')).toBeVisible();
 
-  // 離開前會先確認
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Problems' }).click();
+  // 離開前會先確認（手機上做題時收起分頁列，用計時器旁邊的「離開」）
+  if (isMobile) await page.getByRole('button', { name: 'Leave', exact: true }).click();
+  else await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Problems' }).click();
   const leave = page.getByRole('dialog', { name: 'Leave this practice session?' });
   await expect(leave).toBeVisible();
   await leave.getByRole('button', { name: 'Stay' }).click();
