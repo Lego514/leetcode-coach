@@ -4,7 +4,7 @@ import type { Problem } from '../data/problems';
 import { addDays, type Day } from './dates';
 
 // 微複習：健身組間、通勤這種零碎時間用的小卡片。
-// 卡片由現有資料產生（做過的題目、參考講法、模板卡的線索、Python 小知識），
+// 卡片由現有資料產生（做過的題目、參考講法、題型頁的線索、Python 小知識），
 // 排程用簡單的 Leitner 盒子，和題目本身的複習排程分開。
 
 export type { CardResult };

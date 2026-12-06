@@ -96,6 +96,9 @@ test('points the hints at the step you are stuck on', async ({ page }) => {
 
   const hints = page.getByRole('region', { name: 'Hints' });
   const stuck = hints.getByRole('group', { name: 'Where are you stuck?' });
+  // 跟上面的步驟條同一組短名稱（報讀軟體念完整的名字）
+  await expect(stuck.locator('button > span[aria-hidden]')).toHaveText(['Clarify', 'Examples', 'Brute', 'Optimize', 'Code', 'Test', 'Big-O']);
+  await expect(stuck.getByRole('button', { name: 'Complexity' })).toBeVisible();
   await stuck.getByRole('button', { name: 'Optimize' }).click();
   // 先看自己寫的暴力解，加上這一步怎麼想；還不算用了提示
   await expect(hints).toContainText('Your “Brute force”: Try every pair, O(n²)');

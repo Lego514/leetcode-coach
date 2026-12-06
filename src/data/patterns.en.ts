@@ -1,7 +1,7 @@
 import type { PatternContent } from './patterns';
 import type { PatternId } from '../../shared/constants';
 
-// 模板卡的英文版：程式碼和中文版完全相同，只有說明與註解是英文。
+// 題型頁的英文版：程式碼和中文版完全相同，只有說明與註解是英文。
 
 export const PATTERN_CONTENT_EN: Record<PatternId, PatternContent> = {
   arrays: {

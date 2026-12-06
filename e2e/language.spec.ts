@@ -22,7 +22,7 @@ test('switches language and remembers the choice', { tag: '@desktop' }, async ({
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: '今天' })).toBeVisible();
 
-  // 模板卡與提示內容也跟著切換
+  // 題型頁與提示內容也跟著切換
   await page.goto('/#/patterns/two-pointers');
   await expect(page.getByRole('heading', { level: 1, name: /雙指標/ })).toBeVisible();
   await page.goto('/#/settings');

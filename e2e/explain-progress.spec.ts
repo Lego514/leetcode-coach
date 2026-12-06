@@ -29,6 +29,15 @@ test('starts empty, then charts an explanation drill from the points I ticked', 
   await expect(sheet.getByRole('meter', { name: 'Edge cases coverage' })).toHaveAttribute('aria-valuenow', '0');
   await expect(sheet).toContainText('Lately you skip “Walkthrough” the most.');
   await expect(sheet).toContainText('Felt smooth: 1 of the last 1.');
+
+  // 過去的講解可以直接再講一次：同一頁的設定換成這一題、講解練習
+  await page.goto('/#/mock?problem=15&kind=full');
+  const kind = page.getByRole('group', { name: 'Session type' });
+  await expect(kind.getByRole('button', { name: 'Full mock' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('region', { name: /Past sessions/ }).getByRole('link', { name: 'Explain it again' }).click();
+  await expect(page).toHaveURL(/#\/mock\?problem=1&kind=explain$/);
+  await expect(kind.getByRole('button', { name: 'Explanation drill' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Problem number')).toHaveValue('1');
 });
 
 test('shows the demo explanations getting better, with edge cases missed the most', async ({ page }) => {

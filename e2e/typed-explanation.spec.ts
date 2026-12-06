@@ -108,7 +108,9 @@ test('explains a problem from the review page, then comes back to rate it', asyn
   await page.goto('/#/review');
   await page.reload();
   await expect(page.getByRole('heading', { level: 2, name: '1. Two Sum' })).toBeVisible();
-  await page.getByRole('link', { name: 'Explain it now' }).click();
+  // 「現在講一次」就在「用英文說出思路」那一行後面
+  const sayIt = page.getByRole('listitem').filter({ hasText: 'Say the key idea in English' });
+  await sayIt.getByRole('link', { name: 'Explain it now' }).click();
   await expect(page).toHaveURL(/#\/mock\?problem=1&kind=explain&from=review$/);
   await expect(page.getByRole('group', { name: 'Session type' }).getByRole('button', { name: 'Explanation drill' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Record my explanation').uncheck();

@@ -50,6 +50,6 @@ test('records where I got stuck and shows what I get stuck on most', async ({ pa
   await expect(rows.nth(0)).toContainText('2 times');
   await expect(rows.nth(0)).toContainText('Most often in: 1-D Dynamic Programming');
   await expect(rows.nth(1)).toContainText('Logic / edge cases');
-  await rows.nth(0).getByRole('link', { name: 'Open pattern cards' }).click();
+  await rows.nth(0).getByRole('link', { name: 'Open Patterns' }).click();
   await expect(page).toHaveURL(/#\/patterns$/);
 });

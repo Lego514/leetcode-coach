@@ -5,7 +5,7 @@ import { ReviewForecast } from '../components/ReviewForecast';
 import { SpotArt } from '../components/SpotArt';
 import { ReferenceExplanation } from '../components/ReferenceExplanation';
 import { StuckNotes } from '../components/StuckNotes';
-import { DifficultyTag, PageHead, Sheet } from '../components/ui';
+import { DifficultyTag, MicIcon, PageHead, Sheet } from '../components/ui';
 import { getPattern } from '../data/patterns';
 import type { Problem } from '../data/problems';
 import { useI18n } from '../i18n';
@@ -261,9 +261,21 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
         <div className="review-step">
           <h3>{t.review.recallTitle}</h3>
           <ul className="bullets">
-            {t.review.recall.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
+            <li>{t.review.recall.pattern}</li>
+            <li>
+              {t.review.recall.explain}
+              {/* 「用英文說出來」旁邊就能開口講：計時、可以請 AI 回饋，存好就回到這裡看筆記、評分 */}
+              {!revealed && (
+                <>
+                  {' '}
+                  <Link className="btn btn-small recall-explain" to={`/mock?problem=${problem.id}&kind=explain&from=review`}>
+                    <MicIcon />
+                    {t.review.explainNow}
+                  </Link>
+                </>
+              )}
+            </li>
+            <li>{t.review.recall.edges}</li>
           </ul>
           {!revealed && (
             <div className="btn-row" style={{ marginTop: 16 }}>
@@ -272,10 +284,6 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
               </button>
               <Link className="btn" to={`/practice/${problem.id}`}>
                 {t.review.redo}
-              </Link>
-              {/* 回想完先講一次：計時、可以請 AI 回饋，存好就回到這裡看筆記、評分 */}
-              <Link className="btn" to={`/mock?problem=${problem.id}&kind=explain&from=review`}>
-                {t.review.explainNow}
               </Link>
               <button className="btn btn-quiet" onClick={onSkip}>
                 {t.review.skip}

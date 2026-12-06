@@ -117,7 +117,9 @@ export function HintPanel({
           <div className="pill-group" role="group" aria-labelledby="stuck-label">
             {INTERVIEW_STEPS.map((step) => (
               <button key={step.id} type="button" aria-pressed={stuck === step.id} onClick={() => setStuck(stuck === step.id ? null : step.id)}>
-                {t.interview.steps[step.id].name}
+                {/* 跟上面步驟條同一組短名稱；報讀軟體念完整的步驟名 */}
+                <span aria-hidden>{t.solving.stepShort[step.id]}</span>
+                <span className="visually-hidden">{t.interview.steps[step.id].name}</span>
               </button>
             ))}
           </div>
