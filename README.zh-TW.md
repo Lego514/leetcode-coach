@@ -4,7 +4,7 @@
 
 準備程式面試的刷題教練。題目還是在 LeetCode 上寫，這個 App 決定每天練什麼、在你快忘記之前排好複習，並讓你練習用英文把解法講出來，拿 AI 的回饋。
 
-一個人做的專案，正式上線在 [coach.legoli.dev](https://coach.legoli.dev)，有 440 多個單元和 API 測試、130 多個端對端測試。
+一個人做的專案，正式上線在 [coach.legoli.dev](https://coach.legoli.dev)，有 480 多個單元和 API 測試、150 多個端對端測試。
 
 **[用示範資料試用](https://coach.legoli.dev/?demo)**（六週編出來的練習紀錄，不用註冊）· **[白板範例](https://dsaboard.legoli.dev/#example=206)**
 

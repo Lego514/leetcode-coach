@@ -4,7 +4,7 @@
 
 A study coach for coding interviews. You solve problems on LeetCode; it plans what to practice each day, schedules each review for just before you'd forget, and trains you to explain solutions out loud in English, with AI feedback.
 
-Solo project, live at [coach.legoli.dev](https://coach.legoli.dev), with 440+ unit and API tests and 130+ end-to-end tests.
+Solo project, live at [coach.legoli.dev](https://coach.legoli.dev), with 480+ unit and API tests and 150+ end-to-end tests.
 
 **[Try it with demo data](https://coach.legoli.dev/?demo)** (six weeks of made-up practice, no sign-up) · **[Whiteboard example](https://dsaboard.legoli.dev/#example=206)**
 
