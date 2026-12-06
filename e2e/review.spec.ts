@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAdvancedSettings } from './settings';
 
 // 複習：每天最多複習幾題，和複習頁的「接下來的題目」清單。用示範資料（有好幾題到期）
 test('caps reviews per day, lists what is next, and lets me pick one or do more', async ({ page }) => {
@@ -10,7 +11,7 @@ test('caps reviews per day, lists what is next, and lets me pick one or do more'
   await expect.poll(() => dueList.getByRole('listitem').count()).toBeGreaterThan(5);
 
   // 上限 5 題：今天頁只列 5 題，其他的留到之後
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   await page.getByLabel('Most reviews per day').selectOption('5');
   await expect(page.getByLabel('Most reviews per day')).toHaveValue('5');
   await page.goto('/');

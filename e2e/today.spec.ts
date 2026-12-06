@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { logFirstNewProblem } from './record';
+import { openAdvancedSettings } from './settings';
 
 const newList = (page: Page) => page.getByRole('region', { name: /^New problems for today/ });
 const doneList = (page: Page) => page.getByRole('region', { name: /^Done today/ });
@@ -227,7 +228,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   await expect(items.nth(2)).toContainText('Mixed in from another pattern');
   await expect(newList(page)).not.toContainText('Arrays & Hashing');
 
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   // 設定存好之後勾選才會變，所以點一下再等它變
   const show = page.getByLabel('Show the pattern on new problems');
   await show.click();
@@ -243,7 +244,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   await expect(items).toHaveCount(3);
   for (let i = 0; i < 3; i += 1) await expect(items.nth(i)).toContainText('Graphs');
 
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   const roadmap = page.getByRole('radio', { name: /^In order/ });
   await roadmap.click();
   await expect(roadmap).toBeChecked();
@@ -252,7 +253,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   for (let i = 0; i < 3; i += 1) await expect(items.nth(i)).toContainText('Arrays & Hashing');
 
   // Grind 建議的順序：簡單、基礎的在前，模式輪著出
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   const grindOrder = page.getByRole('radio', { name: /^Grind’s suggested order/ });
   await grindOrder.click();
   await expect(grindOrder).toBeChecked();
@@ -263,7 +264,7 @@ test('mixes another pattern into new problems, hides the pattern, and lets me ch
   await expect(items.nth(2)).toContainText('Merge Two Sorted Lists');
 
   // 換回照模式
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   const byPattern = page.getByRole('radio', { name: /^By pattern/ });
   await byPattern.click();
   await expect(byPattern).toBeChecked();
@@ -341,7 +342,7 @@ test('never carries demo data into an account', { tag: '@desktop' }, async ({ pa
 });
 
 test('caps how many Medium and Hard problems come each day', async ({ page }) => {
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   // 專練圖：前幾題都是 Medium
   const focus = page.getByRole('radio', { name: /^Focus on one pattern/ });
   await focus.click();
@@ -361,7 +362,7 @@ test('caps how many Medium and Hard problems come each day', async ({ page }) =>
   await expect(items.filter({ hasText: 'Easy' })).toHaveCount(2);
 
   // 改回不限：三題都是圖的 Medium
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   await page.getByLabel('Most Medium problems per day').selectOption({ label: 'No limit' });
   await expect(page.getByLabel('Most Medium problems per day')).toHaveValue('');
   await page.goto('/');
@@ -394,7 +395,7 @@ test('opens with three welcome steps and the new problems right under them', asy
   const steps = welcome.getByRole('list', { name: 'Three steps' }).getByRole('listitem');
   await expect(steps).toHaveCount(3);
   await expect(steps.nth(0)).toContainText('NeetCode 150, 3 new problems a day');
-  await expect(steps.nth(0).getByRole('link', { name: 'Change list and daily goal' })).toHaveAttribute('href', '#/settings');
+  await expect(steps.nth(0).getByRole('link', { name: 'Change list and daily goal' })).toHaveAttribute('href', '#/settings#plan');
   const first = newList(page).getByRole('listitem').first();
   const title = (await first.locator('.problem-title a').textContent())!.trim();
   const id = (await first.locator('.problem-num').textContent())!.trim();

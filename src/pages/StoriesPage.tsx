@@ -4,8 +4,16 @@ import { SaveStatus, useAutosave } from '../components/autosave';
 import { SpotArt } from '../components/SpotArt';
 import { ChatReply } from '../components/ChatPromptPanel';
 import { useToast } from '../components/toast';
-import { Dialog, PageHead, Sheet } from '../components/ui';
-import { BEHAVIORAL_QUESTIONS, BEHAVIORAL_THEMES, STAR_PARTS, STAR_PHRASES, type BehavioralTheme, type StarPart } from '../data/behavioral';
+import { ChevronDownIcon, Dialog, MicIcon, PageHead, Sheet } from '../components/ui';
+import {
+  BEHAVIORAL_QUESTIONS,
+  BEHAVIORAL_THEMES,
+  STAR_PARTS,
+  STAR_PHRASES,
+  type BehavioralQuestion,
+  type BehavioralTheme,
+  type StarPart,
+} from '../data/behavioral';
 import { useI18n } from '../i18n';
 import { needsMoreAction, storiesByTheme, storyLength } from '../lib/stories';
 import { createStory, deleteStory, discardEmptyStories, saveStory } from '../store/actions';
@@ -15,7 +23,7 @@ import { useRehearsals, useStories, useStory } from '../store/queries';
 
 /** 行為面試：每個主題有沒有故事、我的故事、常見題目 */
 export function StoriesPage() {
-  const { t, locale, fmt } = useI18n();
+  const { t, fmt } = useI18n();
   const stories = useStories();
   const rehearsals = useRehearsals();
   const navigate = useNavigate();
@@ -30,7 +38,8 @@ export function StoriesPage() {
 
   /** 新增一個故事（可以先標好主題），直接打開來寫 */
   const start = async (themes: BehavioralTheme[] = []) => navigate(`/stories/${await createStory(themes)}`);
-  const questions = BEHAVIORAL_QUESTIONS.filter((q) => !theme || q.theme === theme);
+  // 常見題目照主題收起來；上面的主題格子選了一個主題，就只放那一組、打開
+  const groups = (theme ? [theme] : BEHAVIORAL_THEMES).map((th) => ({ theme: th, questions: BEHAVIORAL_QUESTIONS.filter((q) => q.theme === th) }));
 
   return (
     <div className="page">
@@ -139,42 +148,64 @@ export function StoriesPage() {
             )
           }
         >
-          <ul className="sheet-body question-list">
-            {questions.map((q) => {
-              const mine = byTheme.get(q.theme)!;
-              return (
-                <li key={q.id} className="question-item">
-                  <p className="question-en" lang="en">
-                    {q.en}
-                  </p>
-                  {locale === 'zh-TW' && <p className="question-zh">{q.zh}</p>}
-                  <p className="question-focus">
-                    <span className="chip">{s.themes[q.theme].name}</span> {s.lookingFor(locale === 'zh-TW' ? q.focus.zh : q.focus.en)}
-                  </p>
-                  <p className="question-stories">
-                    {mine.length > 0 ? (
-                      <>
-                        {s.yourStories}{' '}
-                        {mine.map((story, i) => (
-                          <Fragment key={story.id}>
-                            {i > 0 && ', '}
-                            <Link to={`/stories/${story.id}`}>{story.title || s.untitled}</Link>
-                          </Fragment>
-                        ))}
-                      </>
-                    ) : (
-                      <button type="button" className="btn btn-quiet btn-small" onClick={() => void start([q.theme])}>
-                        {s.writeOne}
-                      </button>
-                    )}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="sheet-body question-groups">
+            {groups.map((group) => (
+              <details key={group.theme} className="question-group" open={theme === group.theme}>
+                <summary>
+                  <span className="question-group-name">{s.themes[group.theme].name}</span>
+                  <span className="question-group-count">{s.questionCount(group.questions.length)}</span>
+                  <ChevronDownIcon />
+                </summary>
+                <ul className="question-list">
+                  {group.questions.map((q) => (
+                    <QuestionItem key={q.id} question={q} mine={byTheme.get(q.theme)!} onWrite={() => void start([q.theme])} />
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
         </Sheet>
       </div>
     </div>
+  );
+}
+
+/** 一題常見題目：英文題目、面試官想看什麼、直接練這題，和這個主題的故事 */
+function QuestionItem({ question: q, mine, onWrite }: { question: BehavioralQuestion; mine: readonly StoryRecord[]; onWrite: () => void }) {
+  const { t, locale } = useI18n();
+  const s = t.stories;
+  return (
+    <li className="question-item">
+      <p className="question-en" id={`question-${q.id}`} lang="en">
+        {q.en}
+      </p>
+      {locale === 'zh-TW' && <p className="question-zh">{q.zh}</p>}
+      {/* 已經在主題的分組裡，不再標主題 */}
+      <p className="question-focus">{s.lookingFor(locale === 'zh-TW' ? q.focus.zh : q.focus.en)}</p>
+      <div className="question-actions">
+        <Link className="btn btn-small" to={`/stories/practice?question=${q.id}`} aria-describedby={`question-${q.id}`}>
+          <MicIcon />
+          {s.practiceThis}
+        </Link>
+        <p className="question-stories">
+          {mine.length > 0 ? (
+            <>
+              {s.yourStories}{' '}
+              {mine.map((story, i) => (
+                <Fragment key={story.id}>
+                  {i > 0 && ', '}
+                  <Link to={`/stories/${story.id}`}>{story.title || s.untitled}</Link>
+                </Fragment>
+              ))}
+            </>
+          ) : (
+            <button type="button" className="btn btn-quiet btn-small" onClick={onWrite}>
+              {s.writeOne}
+            </button>
+          )}
+        </p>
+      </div>
+    </li>
   );
 }
 
@@ -198,6 +229,12 @@ export function StoryPage() {
 }
 
 type StoryDraft = Omit<StoryRecord, 'id' | 'updatedAt'>;
+
+/** 練習頁的連結（RehearsePage 讀這些參數） */
+function practiceWithStory(storyId: string, theme: BehavioralTheme | undefined): string {
+  const params = new URLSearchParams({ story: storyId, ...(theme ? { theme } : {}) });
+  return `/stories/practice?${params}`;
+}
 
 function StoryEditor({ story }: { story: StoryRecord }) {
   const { t, locale } = useI18n();
@@ -241,7 +278,15 @@ function StoryEditor({ story }: { story: StoryRecord }) {
       <p className="back-link">
         <Link to="/stories">← {s.back}</Link>
       </p>
-      <PageHead title={draft.title || s.untitled} />
+      <PageHead title={draft.title || s.untitled}>
+        {/* 寫好了直接用這個故事練：帶這個故事的第一個主題，抽一題那個主題的題目 */}
+        <div className="btn-row page-head-actions">
+          <Link className="btn btn-small" to={practiceWithStory(story.id, draft.themes[0])}>
+            <MicIcon />
+            {s.practiceStory}
+          </Link>
+        </div>
+      </PageHead>
       <div className="stack">
         <Sheet title={s.editorTitle} id="story" actions={<SaveStatus status={status} />}>
           <div className="sheet-body story-form">

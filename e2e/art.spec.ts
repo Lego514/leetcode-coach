@@ -33,6 +33,7 @@ test('draws problems not started yet as a dashed blueprint, not a checkbox', asy
   await expect(page.getByLabel('Legend').locator('.cell[data-level="0"]')).toHaveCSS('border-top-style', 'dashed');
   // 熱度圖的空格是沒練習的日子，不是藍圖
   await page.goto('/#/progress');
+  await page.getByRole('button', { name: /in the past year$/ }).click();
   await expect(page.locator('.heatmap .cell[data-level="0"]').first()).toHaveCSS('border-top-style', 'none');
 });
 

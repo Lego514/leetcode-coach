@@ -39,6 +39,9 @@ import type { AttemptMode, AttemptRecord } from '../store/db';
 import { useAttempts, useCardReviews, useCatalog, useMocks, useProgressMap, useRehearsals, useSettings, useToday } from '../store/queries';
 
 const BANNER_KEY = 'coach:signin-banner-dismissed';
+/** 設定頁的欄位：連過去會捲到那裡、游標放在欄位上（SettingsPage 的 useFocusFromLink） */
+const TARGET_SETTING = '/settings#target-date';
+const DAILY_NEW_SETTING = '/settings#daily-new';
 
 function bannerDismissed(): boolean {
   try {
@@ -547,21 +550,21 @@ function PlanSummary({ day, listName, total, untouched, dailyNew, targetDate }: 
       { label: p.needed, value: String(plan.perDay), unit: problems(plan.perDay), warn: behind },
     ];
     note = behind ? p.behind(dailyNew) : undefined;
-    action = behind ? { to: '/settings', label: p.raise, primary: true } : { to: '/settings', label: p.changeTarget, calendar: true };
+    action = behind ? { to: DAILY_NEW_SETTING, label: p.raise, primary: true } : { to: TARGET_SETTING, label: p.changeTarget, calendar: true };
   } else if (targetDate) {
     // 目標日已經到了
     return (
       <>
         {progress}
         <p className="today-plan">{t.today.planTargetPassed(fmt.day(targetDate))}</p>
-        <PlanAction to="/settings" label={p.newTarget} calendar />
+        <PlanAction to={TARGET_SETTING} label={p.newTarget} calendar />
       </>
     );
   } else {
     const finish = finishDay(untouched, dailyNew, day);
     stats = [left, { label: p.perDay, value: String(dailyNew), unit: problems(dailyNew) }];
     if (finish) stats.push({ label: p.finish, value: fmt.day(finish) });
-    action = { to: '/settings', label: p.setTarget, calendar: true };
+    action = { to: TARGET_SETTING, label: p.setTarget, calendar: true };
   }
 
   return (

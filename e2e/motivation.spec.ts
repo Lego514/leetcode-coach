@@ -124,7 +124,9 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
 
   await page.goto('/#/progress');
   const recap = page.getByRole('region', { name: 'Weekly recap' });
+  // 收起來時還看得到準備度的變化，打開才看得到表格
   await expect(recap).toContainText(/Readiness: \d+% last Monday → \d+% now/);
+  await recap.getByRole('button', { name: 'Weekly recap' }).click();
   // 本週（星期一）：示範資料的一次複習加上剛剛征服的一題
   await expect(recap.getByRole('row', { name: /^Conquered/ })).toContainText('1');
   await expect(recap.getByRole('row', { name: /^Problems practiced/ })).toContainText('2');

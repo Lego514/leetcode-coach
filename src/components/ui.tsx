@@ -125,6 +125,26 @@ export function MicIcon() {
   );
 }
 
+/** 往下的箭頭：可以展開的東西（「調整」「進階」、收起來的卡片），展開時用 CSS 轉成往上 */
+export function ChevronDownIcon() {
+  return (
+    <svg className="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m4 6 4 4 4-4" />
+    </svg>
+  );
+}
+
+/** 圓圈裡的 i：說明的第二句以後收在這裡 */
+export function InfoIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden>
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 7.25v4" />
+      <circle cx="8" cy="4.9" r="0.4" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** 再一次：繞一圈的箭頭（講解紀錄的「再講一次」） */
 export function AgainIcon() {
   return (
@@ -200,6 +220,12 @@ export function Dialog({ open, onClose, title, subtitle, children, footer }: Dia
   );
 }
 
+/** 可以收起來的卡片：標題就是開關（WAI-ARIA 的 accordion），收起來時還看得到標題和說明 */
+export interface SheetFold {
+  open: boolean;
+  onToggle: () => void;
+}
+
 export function Sheet({
   title,
   count,
@@ -207,6 +233,7 @@ export function Sheet({
   actions,
   children,
   id,
+  fold,
 }: {
   title: ReactNode;
   count?: number;
@@ -214,18 +241,39 @@ export function Sheet({
   actions?: ReactNode;
   children: ReactNode;
   id?: string;
+  fold?: SheetFold;
 }) {
+  const heading = (
+    <>
+      {title}
+      {count !== undefined && <span className="count">{count}</span>}
+    </>
+  );
+  const bodyId = id && `${id}-body`;
   return (
-    <section className="sheet" aria-labelledby={id}>
+    <section className="sheet" aria-labelledby={id} data-folded={fold && !fold.open ? '' : undefined}>
       <div className="sheet-head">
         <h2 className="sheet-title" id={id}>
-          {title}
-          {count !== undefined && <span className="count">{count}</span>}
+          {fold ? (
+            <button type="button" className="sheet-fold-toggle fold-toggle" aria-expanded={fold.open} aria-controls={bodyId} onClick={fold.onToggle}>
+              {heading}
+              <ChevronDownIcon />
+            </button>
+          ) : (
+            heading
+          )}
         </h2>
         {note && <p className="sheet-note">{note}</p>}
         {actions}
       </div>
-      {children}
+      {/* 收起來時不畫內容：打開才掛上去，裡面要量大小的東西（熱度圖捲到最近幾週）才量得到 */}
+      {fold ? (
+        <div id={bodyId} className="fold-body" hidden={!fold.open}>
+          {fold.open && children}
+        </div>
+      ) : (
+        children
+      )}
     </section>
   );
 }

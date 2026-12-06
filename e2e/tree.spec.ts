@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAdvancedSettings } from './settings';
 
 // 演算法樹：今天的目標卡裡的小樹和下一個目標，進度頁的完整樹（點葉子看是哪一題、分享成圖片）
 test('grows the algorithm tree from practice, small on Today and in full on Progress', async ({ page }) => {
@@ -110,7 +111,7 @@ test('schedules fewer Mediums after recent Mediums needed help, unless turned of
   await expect(fresh.locator('.difficulty[data-level="Hard"]')).toHaveCount(0);
   await expect(fresh).toContainText('No Easy left, so a Medium fills in');
 
-  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
   const adaptive = page.getByLabel('Adjust difficulty automatically');
   await expect(adaptive).toBeChecked();
   await adaptive.click();
