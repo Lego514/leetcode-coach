@@ -277,6 +277,7 @@ const zhTW = {
       forbidden: '這個帳號沒有權限。',
       rate_limited: '嘗試太多次了，請過幾分鐘再試。',
       payload_too_large: '資料太大，無法上傳。',
+      storage_full: '這個帳號的雲端空間滿了，新的修改只存在這台裝置。刪掉不需要的白板或筆記後再同步。',
       not_found: '找不到同步伺服器。',
       server_error: '伺服器發生錯誤，請稍後再試。',
       network_error: '連不到伺服器，請確認網路連線。',

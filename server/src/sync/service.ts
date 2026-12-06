@@ -3,6 +3,8 @@ import { SYNC_BATCH_SIZE } from '../../../shared/constants';
 import type { SyncChange, SyncResponse } from '../../../shared/protocol';
 import type { Database, Executor } from '../db/client';
 import { records } from '../db/schema';
+import { HttpError } from '../http';
+import { overLimit, type SyncLimits, type Usage } from './limits';
 
 type RecordRow = typeof records.$inferSelect;
 
@@ -90,14 +92,31 @@ async function changesSince(tx: Executor, userId: string, cursor: number): Promi
   };
 }
 
+/** 這個帳號現在存了幾筆、佔多少位元組 */
+async function usageOf(tx: Executor, userId: string): Promise<Usage> {
+  const [row] = await tx
+    .select({
+      records: sql<number>`count(*)::int`,
+      bytes: sql<number>`coalesce(sum(pg_column_size(${records.data})), 0)::float8`,
+    })
+    .from(records)
+    .where(eq(records.userId, userId));
+  return { records: Number(row.records), bytes: Number(row.bytes) };
+}
+
 /**
  * 一次同步：先套用上傳，再回傳游標之後的變更。
  * 同一個使用者的同步用 advisory lock 排隊，版本號才會照提交順序遞增，不會漏掉資料。
+ * 上傳讓帳號超過上限時整批不存（交易回滾）、回 413：用戶端的待上傳清單還在，不會以為已經上傳了。
  */
-export async function sync(db: Database, userId: string, cursor: number, changes: SyncChange[]): Promise<SyncResponse> {
+export async function sync(db: Database, userId: string, cursor: number, changes: SyncChange[], limits: SyncLimits): Promise<SyncResponse> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
+    const before = changes.length > 0 ? await usageOf(tx, userId) : null;
     const rejected = await applyChanges(tx, userId, latestPerRecord(changes));
+    if (before && overLimit(before, await usageOf(tx, userId), limits)) {
+      throw new HttpError(413, 'storage_full', 'This account has reached its sync storage limit');
+    }
     const page = await changesSince(tx, userId, cursor);
     return { ...page, rejected };
   });
