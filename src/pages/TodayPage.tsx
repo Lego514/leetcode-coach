@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { EditAttemptDialog } from '../components/EditAttemptDialog';
 import { LastWeekCard, TodayCard } from '../components/Motivation';
-import { ProblemRow } from '../components/ProblemRow';
+import { ProblemRow, RowActions } from '../components/ProblemRow';
 import { QuickRecordDialog } from '../components/QuickRecordDialog';
 import { ReminderBanner, useReminderSetup } from '../components/ReminderBanner';
 import { RecordDialog } from '../components/RecordDialog';
 import { SprintSummary } from '../components/SprintSummary';
 import { useToast } from '../components/toast';
-import { PageHead, Sheet } from '../components/ui';
+import { WelcomeCard } from '../components/WelcomeCard';
+import { MicIcon, PageHead, Sheet } from '../components/ui';
 import type { Problem } from '../data/problems';
 import { useI18n } from '../i18n';
 import { bold, rich } from '../i18n/rich';
@@ -16,7 +17,8 @@ import { getPattern, type PatternId } from '../data/patterns';
 import { inNewOrder, newOrderOf, problemsInList, skipPremium } from '../lib/catalog';
 import { adaptDifficulty, pickNewProblems, STRUGGLE_DAYS, stricterCap, strugglingPatterns, type NewPick } from '../lib/daily';
 import { addDays, startOfWeek, type Day } from '../lib/dates';
-import { nextStep } from '../lib/motivation';
+import { explanationMark } from '../lib/explainProgress';
+import { nextStep, oneExplanationAway } from '../lib/motivation';
 import {
   capDue,
   dueProblems,
@@ -34,7 +36,7 @@ import { retentionOf } from '../store/progress';
 import { loadDemoData, useCanTryDemo } from '../store/demo';
 import { useSprint } from '../store/sprint';
 import type { AttemptMode, AttemptRecord } from '../store/db';
-import { useAttempts, useCardReviews, useCatalog, useProgressMap, useRehearsals, useSettings, useToday } from '../store/queries';
+import { useAttempts, useCardReviews, useCatalog, useMocks, useProgressMap, useRehearsals, useSettings, useToday } from '../store/queries';
 
 const BANNER_KEY = 'coach:signin-banner-dismissed';
 
@@ -98,6 +100,7 @@ export function TodayPage() {
   const attempts = useAttempts();
   const cardReviews = useCardReviews();
   const rehearsals = useRehearsals();
+  const mocks = useMocks();
   const sprint = useSprint();
   /** 衝刺中今天的計畫；面試當天和之後沒有 */
   const sprintDay = sprint && sprint.daysLeft > 0 ? sprint.plan.days[0] : null;
@@ -121,6 +124,7 @@ export function TodayPage() {
   // 每天最多複習幾題：最可能忘的先做，其他的留到之後（衝刺提前排的不受影響）
   const capped = capDue(dueNow, settings.maxReviews, reviewsDoneOn(attempts ?? [], day));
   const due = pulled.length > 0 ? [...capped.shown, ...pulled] : capped.shown;
+  const pulledIds = new Set(pulled.map((p) => p.id));
   const rewrites = due.filter((p) => needsRewrite(progress.get(p.id))).length;
 
   // 不管是從今天頁、題庫還是「記錄其他題目」開始的新題，都算進每天的目標
@@ -229,24 +233,91 @@ export function TodayPage() {
     return problem ? [{ problem, attempt }] : [];
   });
   const cardsToday = (cardReviews ?? []).filter((r) => r.day === day).length;
+  // 記得住、講清楚一次就「已熟練」的題；不算進今天的目標（選做的）
+  const almostMastered = useMemo(() => {
+    const explainedToday = new Set((mocks ?? []).filter((m) => m.day === day && explanationMark(m) !== null).map((m) => m.problemId));
+    return oneExplanationAway(catalog.problems, progress, day, explainedToday);
+  }, [mocks, catalog, progress, day]);
   const next = nextStep({ due: due.length, newProblems, cardsToday });
   const weekStart = startOfWeek(day);
   const thisWeek = practiced.filter((a) => a.day >= weekStart).length;
 
   const oneMore = () => setExtra({ day, count: extraToday + 1 });
   const firstRun = loaded && progress.size === 0;
+  const returning = loaded && progress.size > 0;
   // 只寫過筆記、故事或白板的人不能載入示範資料：清除時會連自己的東西一起清掉
   const canTryDemo = useCanTryDemo() === true;
 
-  const rowActions = (p: Problem, mode: AttemptMode) => (
-    <>
-      <Link className="btn btn-small btn-primary" to={`/practice/${p.id}`}>
-        {t.common.start}
-      </Link>
-      <button className="btn btn-small btn-quiet" onClick={() => setRecording({ problem: p, mode })}>
-        {t.common.record}
-      </button>
-    </>
+  // 到期的題目先到複習頁（先回想、再決定要不要重寫）；衝刺提前排的還沒到期，複習頁裡沒有，照樣計時做
+  const rowActions = (p: Problem, mode: AttemptMode, review = false) => (
+    <RowActions problem={p} review={review} onLog={() => setRecording({ problem: p, mode })} />
+  );
+
+  // 今天的新題：第一次打開時放在歡迎卡下面，之後放在複習下面
+  const newSheet = (
+    <Sheet
+      title={t.today.newTitle}
+      count={newProblems.length}
+      id="new"
+      note={
+        newNotes.length > 0
+          ? // 一句一行：前一句沒有句號，接在一起會黏成一句
+            newNotes.map((line) => (
+              <span key={line} style={{ display: 'block' }}>
+                {line}
+              </span>
+            ))
+          : undefined
+      }
+      actions={
+        newProblems.length > 0 && moreAvailable ? (
+          <button className="btn btn-small btn-quiet" onClick={oneMore}>
+            {t.today.oneMore}
+          </button>
+        ) : undefined
+      }
+    >
+      {newProblems.length > 0 ? (
+        <ul className="rows">
+          {newPicks.map((pick) => (
+            <li key={pick.problem.id}>
+              <ProblemRow
+                problem={pick.problem}
+                progress={undefined}
+                today={day}
+                marked
+                // 預設不顯示模式：面試時沒人會告訴你是哪個模式，自己看出來也是練習
+                showPattern={showPatterns}
+                note={pickNote(pick)}
+                actions={rowActions(pick.problem, 'practice')}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="sheet-empty">
+          <p>
+            {sprintDay?.phase === 'review'
+              ? t.today.sprint.reviewOnly
+              : sprintDay && sprintDay.newProblems.length === 0 && startedToday === 0
+                ? t.today.sprint.noTime
+                : untouched === 0 && !moreAvailable
+                  ? t.today.listFinished(listName)
+                  : t.today.newDone}
+          </p>
+          <div className="btn-row" style={{ marginTop: 12 }}>
+            {moreAvailable && (
+              <button className="btn btn-primary" onClick={oneMore}>
+                {t.today.oneMore}
+              </button>
+            )}
+            <Link className="btn" to="/problems">
+              {t.today.openProblems}
+            </Link>
+          </div>
+        </div>
+      )}
+    </Sheet>
   );
 
   return (
@@ -266,25 +337,17 @@ export function TodayPage() {
       </PageHead>
 
       <div className="stack">
+        {/* 第一次打開：歡迎卡的三個步驟，新題緊接在下面；複習、登入和提醒的提示等有了第一筆紀錄再出現 */}
         {firstRun && (
-          <Sheet title={t.today.welcomeTitle} id="welcome">
-            <div className="sheet-empty">
-              <p>{rich(t.today.welcome(listName, settings.dailyNew), { b: bold })}</p>
-              <div className="btn-row" style={{ marginTop: 12 }}>
-                <Link className="btn" to="/settings">
-                  {t.today.adjustPlan}
-                </Link>
-                {/* 還沒登入時可以先看示範資料（例如看履歷的面試官，不用自己刷題就看得到所有功能） */}
-                {account.kind !== 'signed-in' && canTryDemo && (
-                  <button className="btn btn-primary" onClick={() => void tryDemo()}>
-                    {t.demo.load}
-                  </button>
-                )}
-              </div>
-              {account.kind !== 'signed-in' && canTryDemo && <p className="field-hint" style={{ marginTop: 8 }}>{t.demo.loadHint}</p>}
-            </div>
-          </Sheet>
+          <WelcomeCard
+            listName={listName}
+            dailyNew={settings.dailyNew}
+            first={newProblems[0]}
+            canTryDemo={account.kind !== 'signed-in' && canTryDemo}
+            onTryDemo={() => void tryDemo()}
+          />
         )}
+        {firstRun && newSheet}
 
         {loaded && attempts && (
           <TodayCard
@@ -305,104 +368,71 @@ export function TodayPage() {
 
         {/* 一次只放一張提示：每日提醒的下一步（加入主畫面、登入、打開）優先，沒有的話才是登入提示。
             放在今天的目標下面：手機上第一屏要先看得到「下一步」 */}
-        {reminderSetup.step !== 'none' ? <ReminderBanner setup={reminderSetup} /> : <SignInBanner />}
+        {returning && (reminderSetup.step !== 'none' ? <ReminderBanner setup={reminderSetup} /> : <SignInBanner />)}
 
-        <Sheet
-          title={t.today.dueTitle}
-          count={due.length}
-          id="due"
-          note={
-            [
-              pulled.length > 0 ? t.today.sprint.pulledNote(pulled.length) : capped.later > 0 ? t.today.dueLater(capped.later) : '',
-              rewrites > 0 ? t.today.dueRewrite(rewrites) : '',
-            ]
-              .filter(Boolean)
-              .join(' ') || undefined
-          }
-          actions={
-            due.length > 0 ? (
-              <Link className="btn btn-primary btn-small" to="/review">
-                {t.today.reviewAll}
-              </Link>
-            ) : undefined
-          }
-        >
-          {due.length === 0 ? (
-            <p className="sheet-empty">{firstRun ? t.today.dueEmptyFirstRun : t.today.dueEmpty}</p>
-          ) : (
+        {returning && (
+          <Sheet
+            title={t.today.dueTitle}
+            count={due.length}
+            id="due"
+            note={
+              [
+                pulled.length > 0 ? t.today.sprint.pulledNote(pulled.length) : capped.later > 0 ? t.today.dueLater(capped.later) : '',
+                rewrites > 0 ? t.today.dueRewrite(rewrites) : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
+            actions={
+              due.length > 0 ? (
+                <Link className="btn btn-primary btn-small" to="/review">
+                  {t.today.reviewAll}
+                </Link>
+              ) : undefined
+            }
+          >
+            {due.length === 0 ? (
+              <p className="sheet-empty">{t.today.dueEmpty}</p>
+            ) : (
+              <ul className="rows">
+                {due.map((p) => (
+                  <li key={p.id}>
+                    <ProblemRow problem={p} progress={progress.get(p.id)} today={day} marked showPattern actions={rowActions(p, 'review', !pulledIds.has(p.id))} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Sheet>
+        )}
+
+        {returning && newSheet}
+
+        {almostMastered.length > 0 && (
+          <Sheet title={t.today.masterTitle} id="almost-mastered" note={t.today.masterNote}>
             <ul className="rows">
-              {due.map((p) => (
+              {almostMastered.map((p) => (
                 <li key={p.id}>
-                  <ProblemRow problem={p} progress={progress.get(p.id)} today={day} marked showPattern actions={rowActions(p, 'review')} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Sheet>
-
-        <Sheet
-          title={t.today.newTitle}
-          count={newProblems.length}
-          id="new"
-          note={
-            newNotes.length > 0
-              ? // 一句一行：前一句沒有句號，接在一起會黏成一句
-                newNotes.map((line) => (
-                  <span key={line} style={{ display: 'block' }}>
-                    {line}
-                  </span>
-                ))
-              : undefined
-          }
-          actions={
-            newProblems.length > 0 && moreAvailable ? (
-              <button className="btn btn-small btn-quiet" onClick={oneMore}>
-                {t.today.oneMore}
-              </button>
-            ) : undefined
-          }
-        >
-          {newProblems.length > 0 ? (
-            <ul className="rows">
-              {newPicks.map((pick) => (
-                <li key={pick.problem.id}>
                   <ProblemRow
-                    problem={pick.problem}
-                    progress={undefined}
+                    problem={p}
+                    progress={progress.get(p.id)}
                     today={day}
-                    marked
-                    // 預設不顯示模式：面試時沒人會告訴你是哪個模式，自己看出來也是練習
-                    showPattern={showPatterns}
-                    note={pickNote(pick)}
-                    actions={rowActions(pick.problem, 'practice')}
+                    showPattern
+                    actions={
+                      <Link
+                        className="btn btn-small"
+                        to={`/mock?problem=${p.id}&kind=explain&from=today`}
+                        aria-label={t.today.masterExplainLabel(p.title)}
+                      >
+                        <MicIcon />
+                        {t.today.masterExplain}
+                      </Link>
+                    }
                   />
                 </li>
               ))}
             </ul>
-          ) : (
-            <div className="sheet-empty">
-              <p>
-                {sprintDay?.phase === 'review'
-                  ? t.today.sprint.reviewOnly
-                  : sprintDay && sprintDay.newProblems.length === 0 && startedToday === 0
-                    ? t.today.sprint.noTime
-                    : untouched === 0 && !moreAvailable
-                      ? t.today.listFinished(listName)
-                      : t.today.newDone}
-              </p>
-              <div className="btn-row" style={{ marginTop: 12 }}>
-                {moreAvailable && (
-                  <button className="btn btn-primary" onClick={oneMore}>
-                    {t.today.oneMore}
-                  </button>
-                )}
-                <Link className="btn" to="/problems">
-                  {t.today.openProblems}
-                </Link>
-              </div>
-            </div>
-          )}
-        </Sheet>
+          </Sheet>
+        )}
 
         <Sheet
           title={t.today.cardsTitle}

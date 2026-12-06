@@ -33,6 +33,8 @@ async function speak(page: Page, text: string) {
 /** 講解練習講一段，停在檢討頁 */
 async function explainDrill(page: Page) {
   await page.goto('/#/mock?problem=1&kind=explain');
+  // 錄音、逐字稿收在「調整」裡
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record my explanation').uncheck();
   await page.getByLabel('Transcribe what I say').check();
   await page.getByRole('button', { name: 'Start timer' }).click();

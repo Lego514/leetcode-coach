@@ -82,3 +82,16 @@ test('asks me to rewrite problems I needed help with last time', async ({ page }
   await page.getByRole('button', { name: 'Show my notes' }).click();
   await expect(page.getByRole('heading', { name: 'How well did you recall it?' })).toBeVisible();
 });
+
+// 今天頁到期題目的「複習」：打開複習頁，先做這一題
+test('opens the review page on the due problem picked on Today', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try it with demo data' }).click();
+  const row = page.getByRole('region', { name: /^Due for review/ }).getByRole('listitem').nth(2);
+  await expect(row).toBeVisible();
+  const id = (await row.locator('.problem-num').textContent())!.trim();
+  const title = (await row.locator('.problem-title a').textContent())!.trim();
+  await row.getByRole('link', { name: 'Review', exact: true }).click();
+  await expect(page.locator('#review-title')).toHaveText(`${id}. ${title}`);
+  expect(new URL(page.url()).hash).toBe(`#/review?problem=${id}`);
+});

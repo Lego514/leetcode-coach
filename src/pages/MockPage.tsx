@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { StoredStuckReason } from '../../shared/constants';
@@ -11,46 +11,26 @@ import { BlobAudio } from '../components/BlobAudio';
 import { ReferenceExplanation, useHasExplanation } from '../components/ReferenceExplanation';
 import { TranscriptReview } from '../components/TranscriptReview';
 import { HintPanel } from '../components/HintPanel';
+import { MockSetup, type Session } from '../components/MockSetup';
 import { LeaveGuard } from '../components/LeaveGuard';
 import { StepFields, useStepNotes } from '../components/SolvingSteps';
 import { SaveStatus } from '../components/autosave';
 import { useToast } from '../components/toast';
 import { AgainIcon, DifficultyTag, Dialog, LeetCodeLink, PageHead, PlayPauseIcon, Sheet } from '../components/ui';
-import {
-  CLARITY_OPTIONS,
-  EXPLAIN_CHECKS,
-  EXPLAIN_SECONDS,
-  EXPLANATION_SCAFFOLD,
-  INTERVIEW_STEPS,
-  MOCK_MINUTES,
-  TYPED_EXPLAIN_SECONDS,
-} from '../data/interview';
-import { getPattern, getPatterns, type PatternId } from '../data/patterns';
-import type { Difficulty, Problem } from '../data/problems';
+import { CLARITY_OPTIONS, EXPLAIN_CHECKS, EXPLANATION_SCAFFOLD, INTERVIEW_STEPS } from '../data/interview';
+import { getPattern } from '../data/patterns';
+import type { Problem } from '../data/problems';
 import { useI18n } from '../i18n';
 import { rich } from '../i18n/rich';
-import { problemsInList, skipPremium } from '../lib/catalog';
 import { formatDuration, today } from '../lib/dates';
 import { transcriptStats } from '../lib/transcript';
 import { HINT_LEVELS, suggestRating } from '../lib/practice';
 import { useRecorder, useStopwatch } from '../lib/session';
 import { speechSupported, useSpeechTranscript } from '../lib/speech';
-import { RATINGS, strengthNow, type Rating } from '../lib/srs';
+import { RATINGS, type Rating } from '../lib/srs';
 import { deleteMock, recordAttempt, saveMock } from '../store/actions';
-import { lastMockKind, lastTranscriptChoice, rememberMockKind, rememberTranscriptChoice } from '../store/mockPrefs';
-import type { Clarity, MockKind, MockRecord } from '../store/db';
-import { useCatalog, useMocks, useNote, useProgressMap, useSettings, useToday } from '../store/queries';
-
-interface Session {
-  problem: Problem;
-  kind: MockKind;
-  limitSec: number;
-  withAudio: boolean;
-  withTranscript: boolean;
-  /** 講解練習用打字代替講出來（不方便出聲的時候） */
-  typed: boolean;
-  startedAt: string;
-}
+import type { Clarity, MockRecord } from '../store/db';
+import { useCatalog, useMocks, useNote } from '../store/queries';
 
 interface SessionResult {
   usedSec: number;
@@ -67,26 +47,30 @@ type Phase =
   | { name: 'running'; session: Session }
   | { name: 'review'; session: Session; result: SessionResult };
 
+/** 連結的 from=…：做完回到哪一頁 */
+const RETURN_PAGES: Partial<Record<string, string>> = { review: '/review', today: '/' };
+
 export function MockPage() {
   const { t } = useI18n();
   const [phase, setPhase] = useState<Phase>({ name: 'setup' });
   const navigate = useNavigate();
-  // 從複習頁按「現在講一次」來的：存好（或放棄）之後回複習頁，繼續看筆記、評分
+  // 從複習頁按「現在講一次」來的：存好（或放棄）之後回複習頁，繼續看筆記、評分；
+  // 從今天頁「講一次就已熟練」來的回今天頁
   const [params] = useSearchParams();
-  const fromReview = params.get('from') === 'review';
+  const returnTo = RETURN_PAGES[params.get('from') ?? ''];
   const [finished, setFinished] = useState(false);
 
   // 等離開保護卸載之後再回上一頁
   useEffect(() => {
-    if (!finished) return;
+    if (!finished || !returnTo) return;
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
-    else navigate('/review', { replace: true });
-  }, [finished, navigate]);
+    else navigate(returnTo, { replace: true });
+  }, [finished, returnTo, navigate]);
 
   function done() {
     setPhase({ name: 'setup' });
-    if (fromReview) setFinished(true);
+    if (returnTo) setFinished(true);
   }
 
   return (
@@ -119,276 +103,6 @@ export function MockPage() {
         />
       )}
     </div>
-  );
-}
-
-/* ---------- 設定 ---------- */
-
-type Source = 'unseen' | 'seen' | 'weak' | 'any';
-
-const SOURCES: Source[] = ['unseen', 'seen', 'weak', 'any'];
-
-function pickRandom<T>(items: T[]): T {
-  return items[Math.floor(Math.random() * items.length)];
-}
-
-function MockSetup({ onStart }: { onStart: (session: Session) => void }) {
-  const { t, locale } = useI18n();
-  const settings = useSettings();
-  const catalog = useCatalog();
-  const { progress } = useProgressMap();
-  const day = useToday();
-  const [params] = useSearchParams();
-  const presetId = params.get('problem') ?? '';
-  // 連結指定了就照連結（題目頁的「模擬面試這題」沒寫 kind，是完整模擬）；直接打開時用上次選的
-  const presetKind: MockKind =
-    params.get('kind') === 'explain' ? 'explain' : params.get('kind') === 'full' || presetId ? 'full' : (lastMockKind() ?? 'full');
-
-  const [kind, setKind] = useState<MockKind>(presetKind);
-  const [pick, setPick] = useState<'random' | 'specific'>(presetId ? 'specific' : 'random');
-  const [specific, setSpecific] = useState(presetId);
-  const [source, setSource] = useState<Source>(presetKind === 'explain' ? 'seen' : 'unseen');
-  const [difficulty, setDifficulty] = useState<'any' | Difficulty>('any');
-  const [patternId, setPatternId] = useState<'any' | PatternId>('any');
-  const [minutes, setMinutes] = useState('');
-  const [withAudio, setWithAudio] = useState(true);
-  const [canTranscribe] = useState(speechSupported);
-  // AI 回饋和追問要有逐字稿；預設不勾（聲音會送到語音辨識服務），勾過就記住
-  const [withTranscript, setWithTranscript] = useState(lastTranscriptChoice);
-  // 講解練習：用說的，或在不方便出聲的地方用打字
-  const [how, setHow] = useState<'speak' | 'type'>('speak');
-  const typed = kind === 'explain' && how === 'type';
-  const [error, setError] = useState<'notFound' | 'noMatch' | null>(null);
-
-  const listProblems = useMemo(
-    () => skipPremium(problemsInList(catalog, settings.activeList), settings.skipPremium, (id) => progress.has(id)),
-    [catalog, settings.activeList, settings.skipPremium, progress],
-  );
-
-  const pool = useMemo(() => {
-    let result = listProblems.filter(
-      (p) => (difficulty === 'any' || p.difficulty === difficulty) && (patternId === 'any' || p.pattern === patternId),
-    );
-    if (source === 'unseen') result = result.filter((p) => !progress.has(p.id));
-    if (source === 'seen' || source === 'weak') result = result.filter((p) => progress.has(p.id));
-    if (source === 'weak') {
-      result = result
-        .slice()
-        .sort((a, b) => strengthNow(progress.get(a.id), day) - strengthNow(progress.get(b.id), day))
-        .slice(0, 10);
-    }
-    return result;
-  }, [listProblems, difficulty, patternId, source, progress, day]);
-
-  const specificProblem = catalog.byId.get(Number.parseInt(specific, 10));
-
-  function chooseKind(next: MockKind) {
-    setKind(next);
-    rememberMockKind(next);
-    setSource(next === 'explain' ? 'seen' : 'unseen');
-  }
-
-  function start(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    let problem: Problem | undefined;
-    if (pick === 'specific') {
-      problem = specificProblem;
-      if (!problem) {
-        setError('notFound');
-        return;
-      }
-    } else {
-      if (pool.length === 0) {
-        setError('noMatch');
-        return;
-      }
-      problem = pickRandom(pool);
-    }
-    const auto = kind === 'explain' ? (typed ? TYPED_EXPLAIN_SECONDS : EXPLAIN_SECONDS) : MOCK_MINUTES[problem.difficulty] * 60;
-    const custom = Number(minutes);
-    onStart({
-      problem,
-      kind,
-      limitSec: custom > 0 ? Math.round(custom * 60) : auto,
-      withAudio: !typed && withAudio,
-      withTranscript: !typed && canTranscribe && withTranscript,
-      typed,
-      startedAt: new Date().toISOString(),
-    });
-  }
-
-  return (
-    <Sheet title={t.mock.setupTitle} id="mock-setup">
-      <form className="sheet-body stack" style={{ gap: 20 }} onSubmit={start}>
-        {error && (
-          <p className="form-error" role="alert">
-            {t.mock[error]}
-          </p>
-        )}
-
-        <div className="field">
-          <span className="field-label" id="kind-label">
-            {t.mock.kind}
-          </span>
-          <div className="segmented" role="group" aria-labelledby="kind-label">
-            {/* 講解練習放前面：兩分鐘就能練，是最常用的 */}
-            {(['explain', 'full'] as const).map((k) => (
-              <button key={k} type="button" aria-pressed={kind === k} onClick={() => chooseKind(k)}>
-                {t.mock.kinds[k]}
-              </button>
-            ))}
-          </div>
-          <span className="field-hint">
-            {kind === 'full' ? t.mock.fullHint(MOCK_MINUTES.Easy, MOCK_MINUTES.Medium, MOCK_MINUTES.Hard) : t.mock.explainHint}
-          </span>
-        </div>
-
-        {kind === 'explain' && (
-          <div className="field">
-            <span className="field-label" id="how-label">
-              {t.mock.how}
-            </span>
-            <div className="segmented" role="group" aria-labelledby="how-label">
-              {(['speak', 'type'] as const).map((h) => (
-                <button key={h} type="button" aria-pressed={how === h} onClick={() => setHow(h)}>
-                  {t.mock.hows[h]}
-                </button>
-              ))}
-            </div>
-            {typed && <span className="field-hint">{t.mock.typedHint(TYPED_EXPLAIN_SECONDS / 60)}</span>}
-          </div>
-        )}
-
-        <div className="field">
-          <span className="field-label" id="pick-label">
-            {t.mock.pick}
-          </span>
-          <div className="segmented" role="group" aria-labelledby="pick-label">
-            <button type="button" aria-pressed={pick === 'random'} onClick={() => setPick('random')}>
-              {t.mock.random}
-            </button>
-            <button type="button" aria-pressed={pick === 'specific'} onClick={() => setPick('specific')}>
-              {t.mock.specific}
-            </button>
-          </div>
-        </div>
-
-        {pick === 'random' ? (
-          <div className="form-grid">
-            <label className="field span-2">
-              <span className="field-label">{t.mock.source}</span>
-              <select className="select" value={source} onChange={(e) => setSource(e.target.value as Source)}>
-                {SOURCES.map((s) => (
-                  <option key={s} value={s}>
-                    {t.mock.sources[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span className="field-label">{t.problems.difficulty}</span>
-              <select className="select" value={difficulty} onChange={(e) => setDifficulty(e.target.value as 'any' | Difficulty)}>
-                <option value="any">{t.common.anyOption}</option>
-                <option>Easy</option>
-                <option>Medium</option>
-                <option>Hard</option>
-              </select>
-            </label>
-            <label className="field">
-              <span className="field-label">{t.problems.pattern}</span>
-              <select className="select" value={patternId} onChange={(e) => setPatternId(e.target.value as 'any' | PatternId)}>
-                <option value="any">{t.common.anyOption}</option>
-                {getPatterns(locale).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="field-hint span-2">
-              {t.mock.poolInfo(t.lists.labels[settings.activeList], pool.length)}
-            </p>
-          </div>
-        ) : (
-          <label className="field">
-            <span className="field-label">{t.mock.number}</span>
-            <input
-              className="input"
-              list="mock-problem-options"
-              inputMode="numeric"
-              placeholder={t.mock.numberPlaceholder}
-              value={specific}
-              onChange={(e) => setSpecific(e.target.value)}
-            />
-            <datalist id="mock-problem-options">
-              {catalog.problems.map((p) => (
-                <option key={p.id} value={String(p.id)}>
-                  {p.title}
-                </option>
-              ))}
-            </datalist>
-            <span className="field-hint">
-              {specificProblem ? t.mock.selected(specificProblem.title, specificProblem.difficulty) : t.mock.numberHint}
-            </span>
-          </label>
-        )}
-
-        <div className="form-grid">
-          <label className="field">
-            <span className="field-label">{t.mock.minutes}</span>
-            <input
-              className="input"
-              type="number"
-              inputMode="decimal"
-              min={1}
-              max={120}
-              step="any"
-              placeholder={kind === 'explain' ? String((typed ? TYPED_EXPLAIN_SECONDS : EXPLAIN_SECONDS) / 60) : t.mock.autoMinutes}
-              value={minutes}
-              onChange={(e) => setMinutes(e.target.value)}
-            />
-          </label>
-          {/* 用打字的講解不錄音、不開語音辨識 */}
-          {!typed && (
-            <>
-              <label className="field" style={{ justifyContent: 'flex-end' }}>
-                <span style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 38 }}>
-                  <input type="checkbox" checked={withAudio} onChange={(e) => setWithAudio(e.target.checked)} />
-                  {t.mock.recordAudio}
-                </span>
-              </label>
-              <p className="field-hint span-2">{t.mock.audioPrivacy}</p>
-              <div className="field span-2">
-                <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <input
-                    type="checkbox"
-                    checked={canTranscribe && withTranscript}
-                    disabled={!canTranscribe}
-                    aria-describedby="transcript-hint"
-                    onChange={(e) => {
-                      setWithTranscript(e.target.checked);
-                      rememberTranscriptChoice(e.target.checked);
-                    }}
-                  />
-                  {t.mock.transcriptOption}
-                  {canTranscribe && <span className="chip chip-ai">{t.mock.transcriptForAi}</span>}
-                </label>
-                <span className="field-hint" id="transcript-hint">
-                  {canTranscribe ? t.mock.transcriptHint : t.mock.transcriptUnsupported}
-                </span>
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="btn-row">
-          <button type="submit" className="btn btn-primary">
-            {t.mock.startTimer}
-          </button>
-        </div>
-      </form>
-    </Sheet>
   );
 }
 

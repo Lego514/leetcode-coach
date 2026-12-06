@@ -47,6 +47,7 @@ test('types an explanation where talking isn’t possible, and gets AI feedback 
   });
 
   await page.goto('/#/mock?problem=1&kind=explain');
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   const how = page.getByRole('group', { name: 'How' });
   await expect(how.getByRole('button', { name: 'Out loud' })).toHaveAttribute('aria-pressed', 'true');
   await how.getByRole('button', { name: 'Typed' }).click();
@@ -113,6 +114,8 @@ test('explains a problem from the review page, then comes back to rate it', asyn
   await sayIt.getByRole('link', { name: 'Explain it now' }).click();
   await expect(page).toHaveURL(/#\/mock\?problem=1&kind=explain&from=review$/);
   await expect(page.getByRole('group', { name: 'Session type' }).getByRole('button', { name: 'Explanation drill' })).toHaveAttribute('aria-pressed', 'true');
+  // 錄音、逐字稿收在「調整」裡
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record my explanation').uncheck();
   await page.getByRole('button', { name: 'Start timer' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '1. Two Sum' })).toBeVisible();

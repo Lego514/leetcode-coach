@@ -50,6 +50,8 @@ test('counts a fast solve as Easy once it is explained clearly', async ({ page }
 
   // 用英文講一次：五個重點都講到、講得很順
   await page.goto('/#/mock?problem=1&kind=explain');
+  // 錄音、逐字稿收在「調整」裡
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record my explanation').uncheck();
   await page.getByRole('button', { name: 'Start timer' }).click();
   for (const label of [

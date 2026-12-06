@@ -10,6 +10,8 @@ test('starts empty, then charts an explanation drill from the points I ticked', 
 
   // 講一題，勾了兩個重點
   await page.goto('/#/mock?problem=1&kind=explain');
+  // 錄音、逐字稿收在「調整」裡
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record my explanation').uncheck();
   await page.getByRole('button', { name: 'Start timer' }).click();
   await page.getByLabel('The key insight, i.e. why the approach works').check();
@@ -37,7 +39,7 @@ test('starts empty, then charts an explanation drill from the points I ticked', 
   await page.getByRole('region', { name: /Past sessions/ }).getByRole('link', { name: 'Explain it again' }).click();
   await expect(page).toHaveURL(/#\/mock\?problem=1&kind=explain$/);
   await expect(kind.getByRole('button', { name: 'Explanation drill' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByLabel('Problem number')).toHaveValue('1');
+  await expect(page.locator('.mock-summary-problem')).toHaveText('1. Two Sum');
 });
 
 test('shows the demo explanations getting better, with edge cases missed the most', async ({ page }) => {

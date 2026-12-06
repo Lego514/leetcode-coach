@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { logFirstNewProblem } from './record';
 
 const newList = (page: Page) => page.getByRole('region', { name: /^New problems for today/ });
 const doneList = (page: Page) => page.getByRole('region', { name: /^Done today/ });
@@ -366,7 +367,7 @@ test('turns into the next day at midnight with the app left open', async ({ page
   await page.clock.install({ time: new Date('2026-11-05T23:59:20-08:00') });
   await page.goto('/');
   await expect(page.locator('.page-head')).toContainText('Thursday, November 5, 2026');
-  await newList(page).getByRole('listitem').first().getByRole('button', { name: 'Record' }).click();
+  await newList(page).getByRole('listitem').first().getByRole('button', { name: 'Log it' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
@@ -378,4 +379,68 @@ test('turns into the next day at midnight with the app left open', async ({ page
   await expect(page.locator('.page-head')).toContainText('Friday, November 6, 2026', { timeout: 3000 });
   await expect(doneList(page).getByRole('listitem')).toHaveCount(0);
   await expect(newList(page).getByRole('listitem')).toHaveCount(3);
+});
+
+// 第一次打開：歡迎卡的三個步驟在最上面，新題緊接在下面；還沒有紀錄時不放「該複習的題目」，記了第一題才出現
+test('opens with three welcome steps and the new problems right under them', async ({ page }) => {
+  await page.goto('/');
+  const welcome = page.getByRole('region', { name: 'Before you start' });
+  const steps = welcome.getByRole('list', { name: 'Three steps' }).getByRole('listitem');
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).toContainText('NeetCode 150, 3 new problems a day');
+  await expect(steps.nth(0).getByRole('link', { name: 'Change list and daily goal' })).toHaveAttribute('href', '#/settings');
+  const first = newList(page).getByRole('listitem').first();
+  const title = (await first.locator('.problem-title a').textContent())!.trim();
+  const id = (await first.locator('.problem-num').textContent())!.trim();
+  await expect(steps.nth(2)).toContainText(`First problem: ${id}. ${title}`);
+  await expect(steps.nth(2).getByRole('link', { name: 'Start timer' })).toHaveAttribute('href', `#/practice/${id}`);
+  const titles = await page.locator('.page .sheet-title').allTextContents();
+  expect(titles.slice(0, 3).map((t) => t.replace(/\d+$/, ''))).toEqual(['Before you start', 'New problems for today', 'Today’s goal']);
+  await expect(page.getByRole('region', { name: /^Due for review/ })).toHaveCount(0);
+
+  // 「標記」直接打開題庫的勾選模式
+  await steps.nth(1).getByRole('link', { name: 'Mark them' }).click();
+  await expect(page).toHaveURL(/#\/problems\?mark=1$/);
+  await expect(page.getByRole('region', { name: 'Mark problems you solved before' }).first()).toBeVisible();
+  await expect(page.getByRole('checkbox').first()).toBeVisible();
+
+  await logFirstNewProblem(page);
+  await expect(welcome).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /^Due for review/ })).toBeVisible();
+});
+
+// 記得住、還差講清楚一次的題：從今天頁講一次，講清楚就升到「已熟練」，回到今天頁就不再列
+test('lists remembered problems one clear explanation from Mastered, and drops one once explained', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try it with demo data' }).click();
+  await expect(page.getByText('You’re looking at demo data')).toBeVisible();
+  const almost = page.getByRole('region', { name: 'One explanation from Mastered' });
+  const rows = almost.getByRole('listitem');
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.count()).toBeLessThanOrEqual(3);
+  const title = (await rows.first().locator('.problem-title a').textContent())!.trim();
+  await rows.first().getByRole('link', { name: `Explain ${title}` }).click();
+  await expect(page).toHaveURL(/#\/mock\?problem=\d+&kind=explain&from=today$/);
+  await expect(page.locator('.mock-summary-problem')).toContainText(title);
+
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
+  await page.getByLabel('Record my explanation').uncheck();
+  await page.getByRole('button', { name: 'Start timer' }).click();
+  for (const label of [
+    'The key insight, i.e. why the approach works',
+    'Which data structure you used, and why',
+    'A walk through a small example',
+    'Time and space complexity',
+    'At least one edge case',
+  ]) {
+    await page.getByLabel(label).check();
+  }
+  await page.getByRole('button', { name: 'Finish and review' }).click();
+  await page.getByRole('button', { name: /^Smooth/ }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  // 存好回到今天頁：這題已熟練，不再列
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(almost).toBeVisible();
+  await expect(almost).not.toContainText(title);
 });

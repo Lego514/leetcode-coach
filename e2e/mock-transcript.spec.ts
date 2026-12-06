@@ -52,6 +52,8 @@ test.describe('explanation drill with a transcript', () => {
 
     await page.goto('/#/mock?problem=1&kind=explain');
     await expect(page.getByRole('button', { name: 'Explanation drill' })).toHaveAttribute('aria-pressed', 'true');
+    // 錄音、逐字稿收在「調整」裡
+    await page.getByRole('button', { name: 'Adjust', exact: true }).click();
     await page.getByLabel('Record my explanation').uncheck();
     await page.getByLabel('Transcribe what I say').check();
     await page.getByRole('button', { name: 'Start timer' }).click();
@@ -118,6 +120,8 @@ test.describe('explanation drill with a transcript', () => {
 
   test('explains why the transcript stopped', async ({ page }) => {
     await page.goto('/#/mock?problem=1&kind=explain');
+    // 錄音、逐字稿收在「調整」裡
+    await page.getByRole('button', { name: 'Adjust', exact: true }).click();
     await page.getByLabel('Record my explanation').uncheck();
     await page.getByLabel('Transcribe what I say').check();
     await page.getByRole('button', { name: 'Start timer' }).click();
@@ -137,6 +141,8 @@ test('lists the explanation drill first, remembers choices, and says why there�
   await expect(kinds).toHaveText(['Explanation drill', 'Full mock']);
   await expect(page.getByRole('button', { name: 'Full mock' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Explanation drill' }).click();
+  const adjust = page.getByRole('button', { name: 'Adjust', exact: true });
+  await adjust.click();
   const transcript = page.getByLabel('Transcribe what I say');
   await expect(transcript).not.toBeChecked();
   await expect(page.locator('label', { has: transcript })).toContainText('Needed for AI feedback');
@@ -144,6 +150,7 @@ test('lists the explanation drill first, remembers choices, and says why there�
   await page.reload();
   await expect(page.getByRole('button', { name: 'Explanation drill' })).toHaveAttribute('aria-pressed', 'true');
   await expect(transcript).toBeChecked();
+  await adjust.click();
   await transcript.uncheck();
 
   // 題目頁的「模擬面試這題」沒寫類型：照樣是完整模擬，不被上次的選擇蓋掉
@@ -155,11 +162,13 @@ test('lists the explanation drill first, remembers choices, and says why there�
   await page.goto('/#/problems/1');
   await page.goto('/#/mock?problem=1&kind=explain');
   await expect(transcript).not.toBeChecked();
+  // 錄音、逐字稿收在「調整」裡
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record my explanation').uncheck();
   await page.getByRole('button', { name: 'Start timer' }).click();
   await page.getByRole('button', { name: 'Finish and review' }).click();
   await expect(page.getByRole('note').filter({ hasText: 'No transcript this time' })).toHaveText(
-    'No transcript this time, so there’s no AI feedback or follow-up questions. Next time, check “Transcribe what I say” before you start, or choose Typed.',
+    'No transcript this time, so there’s no AI feedback or follow-up questions. Next time, open Adjust and check “Transcribe what I say” before you start, or choose Typed.',
   );
   await expect(page.getByRole('region', { name: 'Transcript' })).toHaveCount(0);
 });
@@ -171,6 +180,8 @@ test('disables the transcript option when the browser cannot recognize speech', 
     delete w.webkitSpeechRecognition;
   });
   await page.goto('/#/mock');
+  await expect(page.locator('.mock-summary')).toContainText('No transcript');
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await expect(page.getByLabel('Transcribe what I say')).toBeDisabled();
   await expect(page.getByText('This browser doesn’t support speech recognition')).toBeVisible();
 });
@@ -215,6 +226,8 @@ test('gets AI feedback for the transcript and saves the model answer', { tag: '@
   });
 
   await page.goto('/#/mock?problem=1&kind=explain');
+  // 錄音、逐字稿收在「調整」裡
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record my explanation').uncheck();
   await page.getByLabel('Transcribe what I say').check();
   await page.getByRole('button', { name: 'Start timer' }).click();

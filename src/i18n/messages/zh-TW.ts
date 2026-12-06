@@ -25,6 +25,10 @@ const zhTW = {
     close: '關閉',
     start: '開始',
     record: '記錄',
+    // 題目列的兩個按鈕：計時寫一次，或是已經在 LeetCode 寫完、直接記下來
+    startTimed: '計時做',
+    logIt: '已寫完',
+    reviewIt: '複習',
     saveRecord: '儲存紀錄',
     loading: '載入中…',
     opensInNewTab: '（在新分頁開啟）',
@@ -429,9 +433,14 @@ const zhTW = {
     signInBody: '健身時在手機上做的卡片、電腦上寫的筆記，登入後都會在一起。不登入也能照常使用。',
     signInLater: '之後再說',
     welcomeTitle: '開始之前',
-    welcome: (list: string, daily: number) =>
-      `目前的清單是 <b>${list}</b>，每天 ${daily} 題新題。以前做過但忘記的題目，就當成新題重做，照實評分，系統會幫你排好複習日。`,
-    adjustPlan: '調整清單和每日題數',
+    welcomeSteps: '三個步驟',
+    welcomePlan: (list: string, daily: number) => `清單 <b>${list}</b>，每天 ${daily} 題新題`,
+    welcomeChange: '改',
+    welcomeChangeLabel: '改清單和每日題數',
+    welcomeMark: '以前刷過、還記得的題？',
+    welcomeMarkHint: '忘了的就當新題重做，照實評分。',
+    welcomeMarkButton: '標記',
+    welcomeFirst: (id: number, title: string) => `第一題：${id}. ${title}`,
     dueTitle: '該複習的題目',
     dueLater: (n: number) => `已達每天的複習上限，另外 ${n} 題留到之後`,
     adaptEasier: (solo: number, total: number) =>
@@ -441,7 +450,6 @@ const zhTW = {
     adaptReady: (solo: number, total: number) => `最近 ${total} 次 Medium 有 ${solo} 次自己解出，可以到設定把 Medium 上限調高了。`,
     dueRewrite: (n: number) => `標「重寫」的 ${n} 題上次靠提示或解答，這次不看筆記從頭寫一次。`,
     reviewAll: '逐題複習',
-    dueEmptyFirstRun: '做完新題後，系統會依你的表現排好複習日，到期的題目會出現在這裡。',
     dueEmpty: '今天沒有到期的題目。',
     newTitle: '今天的新題',
     startedToday: (n: number) => `今天已開始 ${n} 題新題`,
@@ -472,7 +480,7 @@ const zhTW = {
     quickChange: '換一題',
     openProblems: '打開題庫',
     doneTitle: '今天做過的',
-    doneEmpty: '還沒有紀錄。按「開始」會計時並提供提示；已經在 LeetCode 寫完的話，直接按「記錄」。',
+    doneEmpty: '還沒有紀錄。按「計時做」會計時並提供提示；已經在 LeetCode 寫完的話，直接按「已寫完」。',
     streak: (n: number) => `連續練習 <b>${n}</b> 天`,
     thisWeek: (n: number) => `本週練習 <b>${n}</b> 次`,
     planAllDone: (list: string) => `${list} 的每一題都做過了，接下來以複習為主。`,
@@ -519,6 +527,10 @@ const zhTW = {
       stories: '故事筆記',
       phrases: '英文句型',
     },
+    masterTitle: '講一次就已熟練',
+    masterNote: '這幾題已經記得住，講清楚一次就升到「已熟練」。',
+    masterExplain: '講一次',
+    masterExplainLabel: (title: string) => `講一次 ${title}`,
     cardsTitle: '微複習',
     cardsLede: '5 張小卡片，大約 1 分鐘。健身組間、排隊的時候都能做，也算進連續天數。',
     cardsDone: (n: number) => `今天已複習 ${n} 張`,
@@ -527,7 +539,7 @@ const zhTW = {
   problems: {
     title: '題庫',
     lede: (list: string, total: number, started: number) =>
-      `${list} 共 ${total} 題，做過 ${started} 題。按「開始」會計時並提供提示，題目本身在 LeetCode 作答。`,
+      `${list} 共 ${total} 題，做過 ${started} 題。按「計時做」會計時並提供提示，題目本身在 LeetCode 作答。`,
     list: '清單',
     pattern: '題型',
     allPatterns: '全部題型',
@@ -719,6 +731,17 @@ const zhTW = {
     notFound: '找不到這個題號。輸入題號，或從建議清單選一題。',
     noMatch: '沒有符合條件的題目。放寬難度、題型或題目來源再試一次。',
     setupTitle: '開始一次練習',
+    // 設定上面的一行摘要：按「開始計時」就照這樣練，要改才打開「調整」
+    summary: {
+      label: '這次練習',
+      sources: { unseen: '隨機一題還沒做過的', seen: '隨機一題做過的', weak: '隨機一題做過但最不熟的', any: '隨機一題' },
+      noProblem: '還沒選題目',
+      minutes: (n: number) => `${n} 分鐘`,
+      autoTime: '時間依難度',
+      audio: { on: '錄音', off: '不錄音' },
+      transcript: { on: '逐字稿', off: '沒有逐字稿' },
+    },
+    adjust: '調整',
     kind: '練習類型',
     fullHint: (easy: number, medium: number, hard: number) =>
       `走完釐清題意到分析複雜度的七個步驟。時間依難度：Easy ${easy} 分鐘、Medium ${medium} 分鐘、Hard ${hard} 分鐘。`,
@@ -815,7 +838,7 @@ const zhTW = {
     transcriptUnsupported: '這個瀏覽器不支援語音辨識，想要逐字稿可以改用 Chrome 或 Edge。',
     transcriptForAi: 'AI 回饋要用',
     noTranscriptNote: (canType: boolean) =>
-      `這次沒有逐字稿，所以沒有 AI 回饋和追問。下次開始前勾「產生英文逐字稿」${canType ? '，或選「用打字」' : ''}。`,
+      `這次沒有逐字稿，所以沒有 AI 回饋和追問。下次開始前到「調整」勾「產生英文逐字稿」${canType ? '，或選「用打字」' : ''}。`,
     noTranscriptUnsupported: (canType: boolean) =>
       `這個瀏覽器不能產生逐字稿，所以沒有 AI 回饋和追問。${canType ? '下次可以選「用打字」，或' : '下次可以'}改用 Chrome 或 Edge。`,
     transcriptTitle: '逐字稿',

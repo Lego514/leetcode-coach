@@ -79,6 +79,8 @@ for (const scheme of ['light', 'dark'] as const) {
 
     // 4. 用英文講一次，AI 照五個重點回饋
     await page.goto('/#/mock?problem=15&kind=explain');
+    // 錄音、逐字稿收在「調整」裡
+    await page.getByRole('button', { name: 'Adjust', exact: true }).click();
     await page.getByLabel('Record my explanation').uncheck();
     await page.getByLabel('Transcribe what I say').check();
     await page.getByRole('button', { name: 'Start timer' }).click();

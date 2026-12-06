@@ -27,6 +27,8 @@ test('writes solving steps during practice and finds them in the mock interview 
 
   // 模擬面試同一題，每一步的欄位帶著剛才寫的內容
   await page.goto('/#/mock?problem=1');
+  // 錄音、逐字稿收在「調整」裡
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record my explanation').uncheck();
   await page.getByRole('button', { name: 'Start timer' }).click();
   const flow = page.getByRole('region', { name: 'Interview flow' });

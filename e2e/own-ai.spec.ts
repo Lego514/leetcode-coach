@@ -105,6 +105,8 @@ test('adds my own Anthropic key and gets explanation feedback without signing in
 
   // 講解練習：沒登入也能拿 AI 回饋，沒有每日上限
   await page.goto('/#/mock?problem=1&kind=explain');
+  // 錄音、逐字稿收在「調整」裡
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record my explanation').uncheck();
   await page.getByLabel('Transcribe what I say').check();
   await page.getByRole('button', { name: 'Start timer' }).click();
