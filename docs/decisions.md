@@ -50,7 +50,7 @@ The choices that shaped this app, and what each one gave up. Each entry has four
 ## 5. The site on Cloudflare, the API on Render
 
 - **Problem**: on Render's free plan the server sleeps after 15 minutes, so the first visit waited 20 to 60 seconds. That included the static page, even though a local-first app doesn't need the server to open.
-- **Choice**: a Cloudflare Worker serves the built files and forwards `/api/*` to Render, passing cookies and redirects through. The site and the API share one origin (coach.legoli.dev), so cookies stay first-party and there is no CORS. The user's IP goes to Render in `x-forwarded-for`, because rate limits need it.
+- **Choice**: a Cloudflare Worker serves the built files and forwards `/api/*` to Render, passing cookies and redirects through. The site and the API share one origin (coach.legoli.dev), so cookies stay first-party and there is no CORS. The user's IP goes to Render in `x-forwarded-for`, because rate limits need it. With `EDGE_PROXY_SECRET` set, the Worker also signs it with a secret it shares with the server, so a request sent straight to Render can't make one up.
 - **Not chosen**:
   - Moving the API to Workers too: the server uses Node libraries (the Postgres driver, scrypt, web-push) and is tested with Node, so this would be a rewrite.
   - A paid always-on Render plan: it fixes the wait, but costs money every month.

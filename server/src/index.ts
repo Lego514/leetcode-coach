@@ -28,6 +28,7 @@ const app = createApp({
   allowedOrigins: env.allowedOrigins,
   secureCookies: env.production,
   trustProxy: env.trustProxy,
+  edgeSecret: env.edgeProxySecret,
   staticDir: env.staticDir,
   adminEmails: env.adminEmails,
   log: logError,
@@ -71,6 +72,13 @@ const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
   const storage = database.kind === 'pglite' ? `PGlite（${env.databaseUrl.slice('pglite:'.length)}）` : 'PostgreSQL';
   console.log(`API listening on http://localhost:${info.port}，資料庫：${storage}`);
   if (env.staticDir) console.log(`Serving web app from ${env.staticDir}`);
+  if (env.trustProxy) {
+    console.log(
+      env.edgeProxySecret
+        ? 'Client IP: from the Cloudflare Worker when it signs the request (EDGE_PROXY_SECRET); otherwise the address Render’s proxy saw'
+        : 'Client IP: first X-Forwarded-For address (EDGE_PROXY_SECRET not set, so direct requests can pick their own)',
+    );
+  }
   console.log(reportError ? 'Error monitoring on (Sentry)' : 'Error monitoring off (SENTRY_DSN not set)');
   console.log(
     env.githubClientId && env.githubClientSecret

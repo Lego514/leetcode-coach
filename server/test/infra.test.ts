@@ -72,6 +72,13 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ PORT: 'abc' }, root)).toThrow(EnvError);
   });
 
+  it('reads the edge secret and refuses a short one', () => {
+    expect(loadEnv({}, root).edgeProxySecret).toBeUndefined();
+    const secret = 'x'.repeat(32);
+    expect(loadEnv({ EDGE_PROXY_SECRET: ` ${secret} ` }, root).edgeProxySecret).toBe(secret);
+    expect(() => loadEnv({ EDGE_PROXY_SECRET: 'short' }, root)).toThrow('EDGE_PROXY_SECRET');
+  });
+
   it('reads the report inbox admins and refuses a wildcard', () => {
     expect(loadEnv({}, root).adminEmails).toEqual([]);
     expect(loadEnv({ ADMIN_EMAILS: 'Me@Example.com' }, root).adminEmails).toEqual(['me@example.com']);

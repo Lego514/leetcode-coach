@@ -71,7 +71,7 @@
 - **選擇**：
   - Cloudflare Worker 送出建置好的檔案，`/api/*` 轉給 Render，cookie 和轉址照轉。
   - 網頁和 API 在同一個網域（coach.legoli.dev），所以 cookie 是自己網站的、也不用處理 CORS。
-  - 使用者的 IP 放在 `x-forwarded-for` 轉給 Render，因為次數限制要用。
+  - 使用者的 IP 放在 `x-forwarded-for` 轉給 Render，因為次數限制要用；設了 `EDGE_PROXY_SECRET` 時，Worker 還會帶上跟伺服器共用的密碼，直接連到 Render 的請求就假造不了 IP。
 - **沒選**：
   - API 也搬到 Workers：伺服器用了 Node 的套件（Postgres 的驅動、scrypt、web-push），也是用 Node 測試，搬過去等於重寫。
   - Render 付費、不會睡的方案：不用等了，但每個月都要付錢。

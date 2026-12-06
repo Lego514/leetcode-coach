@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { EDGE_CLIENT_IP_HEADER, EDGE_SECRET_HEADER } from '../shared/edge';
 import { proxyApi, toApiRequest } from './proxy';
 
 const API = 'https://api.example.onrender.com';
@@ -21,6 +22,24 @@ describe('edge proxy', () => {
     expect(out.headers.get('x-forwarded-host')).toBe('coach.example.dev');
     expect(out.redirect).toBe('manual');
     expect(await out.json()).toEqual({ a: 1 });
+  });
+
+  it('signs requests with the edge secret and puts the user’s IP in its own header', async () => {
+    const request = new Request('https://coach.example.dev/api/auth/login', {
+      headers: { [EDGE_SECRET_HEADER]: 'made up by the client', [EDGE_CLIENT_IP_HEADER]: '6.6.6.6' },
+    });
+    const out = toApiRequest(request, API, '203.0.113.7', 'the-real-secret');
+    expect(out.headers.get(EDGE_SECRET_HEADER)).toBe('the-real-secret');
+    expect(out.headers.get(EDGE_CLIENT_IP_HEADER)).toBe('203.0.113.7');
+  });
+
+  it('drops edge headers a client sent when the Worker has no secret', () => {
+    const request = new Request('https://coach.example.dev/api/auth/login', {
+      headers: { [EDGE_SECRET_HEADER]: 'made up by the client', [EDGE_CLIENT_IP_HEADER]: '6.6.6.6' },
+    });
+    const out = toApiRequest(request, API, '203.0.113.7');
+    expect(out.headers.get(EDGE_SECRET_HEADER)).toBeNull();
+    expect(out.headers.get(EDGE_CLIENT_IP_HEADER)).toBeNull();
   });
 
   it('passes responses through untouched, including cookies and redirects', async () => {

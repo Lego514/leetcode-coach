@@ -45,7 +45,7 @@ export function reportRoutes(deps: AppDeps, adminEmails: readonly string[]) {
 
   return new Hono<AppEnv>()
     .post('/', async (c) => {
-      const hit = sendLimiter.hit(clientIp(c, deps.trustProxy));
+      const hit = sendLimiter.hit(clientIp(c, deps));
       if (!hit.allowed) {
         throw new HttpError(429, 'rate_limited', 'Too many reports, try again later', { 'Retry-After': String(hit.retryAfterSec) });
       }

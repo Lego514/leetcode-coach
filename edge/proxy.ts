@@ -2,8 +2,13 @@
 // 伺服器睡著時網頁照樣秒開；只有登入、同步、AI 這些要連伺服器的才等它醒來（同步本來就會離線重試）。
 // 這個檔案只有轉送的邏輯，不碰 Cloudflare 的型別，單元測試直接跑。
 
-/** 轉給伺服器的請求：路徑和查詢參數照舊，換成伺服器的網址 */
-export function toApiRequest(request: Request, apiOrigin: string, clientIp: string | null): Request {
+import { EDGE_CLIENT_IP_HEADER, EDGE_SECRET_HEADER } from '../shared/edge';
+
+/**
+ * 轉給伺服器的請求：路徑和查詢參數照舊，換成伺服器的網址。
+ * 有 edgeSecret（Worker 的 secret EDGE_PROXY_SECRET）時帶上它和使用者 IP，伺服器才分得出是 Worker 轉的（shared/edge.ts）。
+ */
+export function toApiRequest(request: Request, apiOrigin: string, clientIp: string | null, edgeSecret?: string): Request {
   const url = new URL(request.url);
   const target = new URL(url.pathname + url.search, apiOrigin);
   const headers = new Headers(request.headers);
@@ -13,6 +18,13 @@ export function toApiRequest(request: Request, apiOrigin: string, clientIp: stri
   else headers.delete('x-forwarded-for');
   headers.set('x-forwarded-host', url.host);
   headers.set('x-forwarded-proto', url.protocol.replace(':', ''));
+  // 用戶端自己帶的一律拿掉，只有 Worker 能放
+  headers.delete(EDGE_SECRET_HEADER);
+  headers.delete(EDGE_CLIENT_IP_HEADER);
+  if (edgeSecret && clientIp) {
+    headers.set(EDGE_SECRET_HEADER, edgeSecret);
+    headers.set(EDGE_CLIENT_IP_HEADER, clientIp);
+  }
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
   return new Request(target, {
     method: request.method,
@@ -32,9 +44,15 @@ export function unavailable(): Response {
   });
 }
 
-export async function proxyApi(request: Request, apiOrigin: string, clientIp: string | null, fetcher: typeof fetch = fetch): Promise<Response> {
+export async function proxyApi(
+  request: Request,
+  apiOrigin: string,
+  clientIp: string | null,
+  fetcher: typeof fetch = fetch,
+  edgeSecret?: string,
+): Promise<Response> {
   try {
-    return await fetcher(toApiRequest(request, apiOrigin, clientIp));
+    return await fetcher(toApiRequest(request, apiOrigin, clientIp, edgeSecret));
   } catch {
     return unavailable();
   }

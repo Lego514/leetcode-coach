@@ -69,7 +69,7 @@ export function authRoutes(deps: AppDeps, mail?: MailOptions, providers: MeRespo
 
   return new Hono<AppEnv>()
     .post('/register', async (c) => {
-      limitOrThrow(registerLimiter, clientIp(c, deps.trustProxy));
+      limitOrThrow(registerLimiter, clientIp(c, deps));
       const { email, password } = await readJson(c, credentialsSchema);
       const passwordHash = await hashPassword(password);
 
@@ -86,7 +86,7 @@ export function authRoutes(deps: AppDeps, mail?: MailOptions, providers: MeRespo
     })
 
     .post('/login', async (c) => {
-      const ip = clientIp(c, deps.trustProxy);
+      const ip = clientIp(c, deps);
       limitOrThrow(loginIpLimiter, ip);
       const { email, password } = await readJson(c, credentialsSchema);
       const key = `${ip}|${email}`;
@@ -109,7 +109,7 @@ export function authRoutes(deps: AppDeps, mail?: MailOptions, providers: MeRespo
     // 不透露這個 email 有沒有註冊過，一律回 204
     .post('/forgot-password', async (c) => {
       if (!mail) throw new HttpError(503, 'mail_unavailable', 'Password reset email is not configured on this server');
-      limitOrThrow(resetIpLimiter, clientIp(c, deps.trustProxy));
+      limitOrThrow(resetIpLimiter, clientIp(c, deps));
       const { email } = await readJson(c, forgotPasswordSchema);
       limitOrThrow(resetEmailLimiter, email);
 
@@ -129,7 +129,7 @@ export function authRoutes(deps: AppDeps, mail?: MailOptions, providers: MeRespo
 
     // 重設成功後直接登入，並登出這個帳號在其他裝置上的登入
     .post('/reset-password', async (c) => {
-      limitOrThrow(loginIpLimiter, clientIp(c, deps.trustProxy));
+      limitOrThrow(loginIpLimiter, clientIp(c, deps));
       const { token, password } = await readJson(c, resetPasswordSchema);
       const userId = await consumeReset(db, token, password, deps.now());
       if (!userId) throw new HttpError(400, 'invalid_token', 'This reset link is no longer valid');
@@ -161,7 +161,7 @@ export function authRoutes(deps: AppDeps, mail?: MailOptions, providers: MeRespo
 
     .post('/delete-account', requireUser(deps), async (c) => {
       const user = c.get('user');
-      limitOrThrow(loginLimiter, `${clientIp(c, deps.trustProxy)}|${user.email}`);
+      limitOrThrow(loginLimiter, `${clientIp(c, deps)}|${user.email}`);
       const { password, confirmEmail } = await readJson(c, deleteAccountSchema);
       const [row] = await db.select().from(users).where(eq(users.id, user.id)).limit(1);
       // 有密碼就要密碼；只用 GitHub 登入的帳號要打一次自己的 email

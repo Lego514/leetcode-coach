@@ -18,6 +18,8 @@ export interface AppOptions {
   allowedOrigins: string[];
   secureCookies: boolean;
   trustProxy?: boolean;
+  /** Cloudflare Worker 轉送時帶的密碼（EDGE_PROXY_SECRET）；有設定時，直接連進來的請求改用 Render 的代理看到的 IP */
+  edgeSecret?: string;
   /** 前端建置結果；有設定時同一個服務也提供網頁 */
   staticDir?: string;
   /** 沒有設定時 AI 回饋停用 */
@@ -40,6 +42,7 @@ export function createApp(options: AppOptions) {
     allowedOrigins: options.allowedOrigins,
     secureCookies: options.secureCookies,
     trustProxy: options.trustProxy ?? false,
+    edgeSecret: options.edgeSecret,
     now: options.now ?? (() => new Date()),
     log: (message, error) => log(message, error),
   };

@@ -52,6 +52,9 @@ services:
       # GitHub Actions 每小時呼叫 /api/push/send-due 時帶的密碼，repo 的 Actions secret 也要設一樣的
       - key: CRON_SECRET
         sync: false
+      # Cloudflare Worker 轉送時帶的密碼（至少 32 個字），Worker 的 secret EDGE_PROXY_SECRET 要先設一樣的；留空就照舊相信 X-Forwarded-For 的第一個
+      - key: EDGE_PROXY_SECRET
+        sync: false
       # 錯誤追蹤（Sentry）；留空就停用。DSN 前後端共用
       - key: SENTRY_DSN
         sync: false
