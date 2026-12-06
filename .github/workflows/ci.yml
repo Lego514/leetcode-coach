@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# 只需要讀程式碼；PR 裡的程式拿到的 GITHUB_TOKEN 不能改 repo
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
