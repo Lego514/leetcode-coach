@@ -388,7 +388,7 @@ export function TodayPage() {
               <ul className="rows">
                 {due.map((p) => (
                   <li key={p.id}>
-                    <ProblemRow problem={p} progress={progress.get(p.id)} today={day} marked showPattern actions={rowActions(p, 'review', !pulledIds.has(p.id))} />
+                    <ProblemRow problem={p} progress={progress.get(p.id)} today={day} marked showPattern dueList actions={rowActions(p, 'review', !pulledIds.has(p.id))} />
                   </li>
                 ))}
               </ul>

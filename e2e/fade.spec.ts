@@ -20,9 +20,10 @@ test('marks long-untouched problems with a dot on the mastery cell, without drop
   await expect(cell).not.toHaveAttribute('data-fade', /./);
   await expect(cell).toHaveAccessibleName('Learning');
   await page.goto('/#/problems');
-  const freshChip = page.locator('.problem-row', { hasText: 'Two Sum' }).locator('.chip-recall');
-  await expect(freshChip).toHaveText('100% recall');
-  await expect(freshChip).not.toHaveAttribute('data-fade', /./);
+  // 還記得很清楚：不寫記得幾 %（快忘了才寫）
+  const twoSum = page.locator('.problem-row').filter({ has: page.getByRole('link', { name: 'Two Sum', exact: true }) });
+  await expect(twoSum).toBeVisible();
+  await expect(twoSum.locator('.chip-recall')).toHaveCount(0);
   await expect(page.locator('.problem-row', { hasText: 'Valid Anagram' }).locator('.chip-recall')).toHaveCount(0);
   await page.goto('/#/problems/1');
 

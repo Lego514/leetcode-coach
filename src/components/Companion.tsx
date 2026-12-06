@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { getPatterns } from '../data/patterns';
 import { PYTHON_TIPS } from '../data/tips';
@@ -20,7 +20,7 @@ import { readSeenItems, setWearing, useWearing, writeSeenItems } from '../store/
 import { useAttempts, useCardReviews, useCatalog, useMocks, useRehearsals, useToday } from '../store/queries';
 import { Capybara, HeadItemIcon } from './Capybara';
 import { useToast } from './toast';
-import { Sheet } from './ui';
+import { ChevronDownIcon, Sheet } from './ui';
 
 // 陪刷題的卡皮巴拉：今天卡的演算法樹下面有一隻（components/AlgorithmTree.tsx），
 // 進度頁有完整的樣子和頭上的收藏；收集到新道具時跳出慶祝訊息
@@ -105,21 +105,34 @@ export function CompanionPet({
   const tip = tips[dailyPick(today, tips.length, more)];
   const say = pose === 'laptop' ? m.say.laptop(left) : m.say[pose][dailyPick(today, m.say[pose].length)];
   const next = nextItem(companion.facts);
+  // 對話框先只說一句；小知識和下一個頭飾按「小知識」才打開
+  const [open, setOpen] = useState(false);
+  const moreId = useId();
 
   return (
     <div className="today-card-pet">
       <div className="pet-bubble">
         <p>{say}</p>
-        <p className="pet-tip">
-          <strong>{m.tipLabel(tip.topic)}</strong>
-          {tip.text}
-        </p>
-        <p className="pet-bubble-foot">
-          <button type="button" className="link-button" onClick={() => setMore((n) => n + 1)}>
-            {m.nextTip}
-          </button>
-          <span>{next ? m.nextItem(m.items[next.item], m.goals[next.item], next.have, next.goal) : m.allCollected}</span>
-        </p>
+        <button type="button" className="link-button fold-toggle pet-more" aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((v) => !v)}>
+          {m.moreToggle}
+          <ChevronDownIcon />
+        </button>
+        <div id={moreId} className="pet-more-body" hidden={!open}>
+          {open && (
+            <>
+              <p className="pet-tip">
+                <strong>{m.tipLabel(tip.topic)}</strong>
+                {tip.text}
+              </p>
+              <p className="pet-bubble-foot">
+                <button type="button" className="link-button" onClick={() => setMore((n) => n + 1)}>
+                  {m.nextTip}
+                </button>
+                <span>{next ? m.nextItem(m.items[next.item], m.goals[next.item], next.have, next.goal) : m.allCollected}</span>
+              </p>
+            </>
+          )}
+        </div>
       </div>
       <Link to="/progress#companion" aria-label={m.seeCollection}>
         <Capybara stage={companion.stage} mood={companion.mood} item={companion.item} pose={pose} className="capybara pet-capybara" />

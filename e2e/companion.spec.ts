@@ -74,6 +74,9 @@ test('says something encouraging and a tip next to the Today card on wide screen
   await expect(pet).toBeVisible();
   // 還沒練習時說的話（每天換一句）
   await expect(pet.locator('.pet-bubble p').first()).toHaveText(/napping|So cozy|I dreamed/);
+  // 小知識和下一個頭飾收在「Tip」裡
+  await expect(pet).not.toContainText('Next head item');
+  await pet.getByRole('button', { name: 'Tip', exact: true }).click();
   await expect(pet).toContainText('Next head item: Yuzu (Practice one day, 0 / 1)');
   const tip = pet.locator('.pet-tip');
   await expect(tip).toContainText(/^Tip \(.+\): /);

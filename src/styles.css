@@ -1824,14 +1824,11 @@ kbd,
 
 /* 看示範資料時每一頁上面的提醒 */
 .demo-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
+  display: grid;
+  gap: 4px;
   max-width: var(--content-width);
   margin: 0 0 20px;
-  padding: 10px 14px;
+  padding: 6px 6px 6px 12px;
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   background: var(--marker);
@@ -1839,20 +1836,36 @@ kbd,
   font-size: 14px;
 }
 
-/* 手機上只留一行：「現在看到的是示範資料」和清除鈕，說明只在寬的畫面顯示 */
+/* 一行就好：「現在看到的是示範資料」、ⓘ 和清除鈕；說明按 ⓘ 才在下面打開 */
+.demo-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.demo-banner .btn {
+  flex: none;
+}
+
+.demo-banner-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.demo-banner .hint-more,
+.demo-banner .info-text {
+  color: inherit;
+}
+
+.demo-banner .info-panel {
+  padding-bottom: 4px;
+}
+
 @media (max-width: 899px) {
   .demo-banner {
-    flex-wrap: nowrap;
     margin-bottom: 14px;
-    padding: 6px 6px 6px 12px;
-  }
-
-  .demo-banner .btn {
-    flex: none;
-  }
-
-  .demo-banner-detail {
-    display: none;
   }
 }
 
@@ -5962,6 +5975,30 @@ button.head-item-slot:hover {
 
 .pet-tip strong {
   color: var(--ink);
+}
+
+/* 「小知識」：打開才看得到小知識和下一個頭飾 */
+.pet-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  justify-self: start;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.pet-more .chevron {
+  width: 12px;
+  height: 12px;
+}
+
+.pet-more-body {
+  display: grid;
+  gap: 6px;
+}
+
+.pet-more-body[hidden] {
+  display: none;
 }
 
 /* 「再一則」和下一個頭飾 */

@@ -106,9 +106,10 @@ test('calls a shaky solve that came back early a check, not overdue, and compare
   await page.goto('/#/problems');
   await page.reload();
   const row = page.locator('.problem-row').filter({ has: page.getByRole('link', { name: 'Two Sum', exact: true }) });
-  await expect(row).toContainText('Time to check (last try wasn’t smooth)');
+  await expect(row.getByText('Time to check', { exact: true })).toHaveAttribute('title', 'Your last try wasn’t smooth, so it came back early');
   await expect(row.locator('.overdue')).toHaveCount(0);
-  await expect(row.locator('.chip-recall')).toHaveText(/^9\d% recall$/);
+  // 還記得九成以上：不寫記得幾 %
+  await expect(row.locator('.chip-recall')).toHaveCount(0);
   await page.goto('/#/problems/1');
   const schedule = page.getByRole('region', { name: 'Review schedule' });
   await expect(schedule).toContainText('came back early to check');
@@ -122,5 +123,5 @@ test('calls a shaky solve that came back early a check, not overdue, and compare
   await page.clock.setFixedTime(new Date(2027, 2, 1, 9, 0));
   await page.goto('/#/problems');
   await page.reload();
-  await expect(row.locator('.overdue')).toContainText('Due for review (');
+  await expect(row.locator('.overdue')).toHaveText(/^\d+ days overdue$/);
 });

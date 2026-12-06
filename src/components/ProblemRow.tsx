@@ -20,10 +20,16 @@ interface ProblemRowProps {
   companies?: string[];
   /** 這題為什麼出現，例如穿插或鞏固 */
   note?: string;
+  /** 放在「該複習的題目」裡：到期是理所當然，今天到期的不再寫「該複習了」 */
+  dueList?: boolean;
   actions?: ReactNode;
 }
 
-export function ProblemRow({ problem, progress, today, marked, showPattern, companies, note, actions }: ProblemRowProps) {
+/**
+ * 一列題目。字盡量少：到期只寫逾期幾天、記得幾 % 只在快忘了才出現；
+ * 上次的結果寫在方格和「重寫」的說明裡（方格的紅框是上次沒解出來，「重寫」是上次靠提示或解答）
+ */
+export function ProblemRow({ problem, progress, today, marked, showPattern, companies, note, dueList, actions }: ProblemRowProps) {
   const { t, fmt, locale } = useI18n();
   // 寫得不順被提早拉回來確認的題寫「該確認了」，不用紅字：照記憶曲線還記得很多
   const due = progress && dueState(progress, today);
@@ -32,10 +38,13 @@ export function ProblemRow({ problem, progress, today, marked, showPattern, comp
   // 今天還記得的機率（FSRS）；舊版沒有穩定度的紀錄算不出來就不顯示
   const recall = recallOn(progress, today);
   const recallPct = recall === undefined ? undefined : recallPercent(recall);
+  const fade = fadeOf(progress, today);
+  const lastResult = progress && t.common.lastResult(t.ratings[progress.lastRating].label);
+  const stage = stageLabel(t, progress, today);
 
   return (
     <div className="problem-row">
-      <MasteryCell progress={progress} label={stageLabel(t, progress, today)} today={today} />
+      <MasteryCell progress={progress} label={lastResult ? t.row.cellLabel(stage, lastResult) : stage} today={today} />
       <div className="problem-main">
         <div className="problem-title">
           <span className="problem-num">{problem.id}</span>
@@ -46,24 +55,27 @@ export function ProblemRow({ problem, progress, today, marked, showPattern, comp
         <div className="problem-meta">
           <DifficultyTag difficulty={problem.difficulty} />
           {showPattern && <span>{getPattern(problem.pattern, locale).name}</span>}
-          {progress ? (
-            <span className={due === 'overdue' ? 'overdue' : undefined}>
+          {progress && !(dueList && due === 'due') ? (
+            <span className={due === 'overdue' ? 'overdue' : undefined} title={due === 'confirm' ? t.row.dueConfirmWhy : undefined}>
               {due === 'later'
                 ? t.row.nextReview(fmt.day(progress.due, false))
                 : due === 'confirm'
                   ? t.row.dueConfirm
                   : due === 'overdue'
-                    ? t.row.dueOverdue(t.date.relative(diffDays(today, progress.due)))
+                    ? t.row.dueOverdue(diffDays(progress.due, today))
                     : t.row.dueNow}
             </span>
           ) : null}
-          {progress && <span>{t.common.lastResult(t.ratings[progress.lastRating].label)}</span>}
-          {recallPct !== undefined && (
-            <span className="chip chip-recall" data-fade={fadeOf(progress, today) || undefined} title={t.common.recallChance(recallPct)}>
+          {recallPct !== undefined && fade > 0 && (
+            <span className="chip chip-recall" data-fade={fade} title={t.common.recallChance(recallPct)}>
               {t.row.recallTag(recallPct)}
             </span>
           )}
-          {rewrite && <span className="chip chip-rewrite">{t.common.rewriteTag}</span>}
+          {rewrite && (
+            <span className="chip chip-rewrite" title={lastResult}>
+              {t.common.rewriteTag}
+            </span>
+          )}
           {note && <span className="problem-note">{note}</span>}
           {problem.premium && <span>{t.common.premium}</span>}
           {problem.custom && <span>{t.common.customTag}</span>}
