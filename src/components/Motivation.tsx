@@ -14,7 +14,6 @@ import {
   paceOf,
   todayStatus,
   type TodayTasks,
-  patternLevels,
   percent,
   progressBefore,
   readiness,
@@ -29,11 +28,11 @@ import { companionPose } from '../lib/companion';
 import { nextStage, TREE_STAGES, treeStage } from '../lib/tree';
 import { TreeSvg, useTree, type TreeProps } from './AlgorithmTree';
 import { CompanionPet, useCompanion } from './Companion';
-import { ArtIcon, LEVEL_ART } from './TreeArt';
+import { ArtIcon } from './TreeArt';
 import { useToast } from './toast';
 import { PlayPauseIcon, Sheet, type SheetFold } from './ui';
 
-// 讓人想繼續刷的畫面：今天的目標和連續天數保護、做完一題的慶祝、準備度、題型地圖、每週回顧
+// 讓人想繼續刷的畫面：今天的目標和連續天數保護、做完一題的慶祝、準備度、每週回顧
 
 type DayState = 'done' | 'frozen' | 'madeUp' | 'pending' | 'missed' | 'today' | 'later';
 
@@ -516,39 +515,6 @@ function Meter({ label, value, started, max, children }: { label: string; value:
         {value} / {max}
       </span>
     </div>
-  );
-}
-
-/** 題型地圖：照學習路線排，每個題型一格，等級越高顏色越深 */
-export function PatternMap({ problems, progress, today }: { problems: readonly Problem[]; progress: ReadonlyMap<number, ProgressRecord>; today: Day }) {
-  const { t, locale } = useI18n();
-  const m = t.motivation;
-  const levels = useMemo(() => patternLevels(problems, progress, today), [problems, progress, today]);
-  if (levels.length === 0) return null;
-  return (
-    <Sheet title={m.mapTitle} id="pattern-map" info={m.mapNote}>
-      <ol className="sheet-body pattern-map">
-        {levels.map((p) => {
-          const name = getPattern(p.pattern, locale).name;
-          return (
-            <li key={p.pattern}>
-              <Link
-                className="pattern-tile"
-                data-level={p.level}
-                to={`/patterns/${p.pattern}`}
-                aria-label={m.mapTile(name, m.levels[p.level], p.ready, p.total)}
-              >
-                <ArtIcon art={LEVEL_ART[p.level]} className="pattern-tile-art" />
-                <span className="pattern-tile-name">{name}</span>
-                <span className="pattern-tile-level">
-                  {m.levels[p.level]} · {m.mapCount(p.ready, p.total)}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
-    </Sheet>
   );
 }
 

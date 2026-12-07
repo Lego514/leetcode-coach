@@ -49,7 +49,7 @@ test('marks long-untouched problems with a dot on the mastery cell, without drop
   await expect(chip).toHaveText(`${recallNow} recall`);
   await expect(chip).toHaveAttribute('data-fade', '2');
   await page.goto('/#/progress');
-  const mastery = page.locator('.sheet:has(#mastery)');
+  const mastery = page.getByRole('region', { name: 'By pattern' });
   await expect(mastery.getByRole('link', { name: 'Two Sum, Learning, not touched in 150 days, probably forgotten some' })).toBeVisible();
   await openLegend(mastery);
   const legend = mastery.getByLabel('Legend');
@@ -57,7 +57,7 @@ test('marks long-untouched problems with a dot on the mastery cell, without drop
   await expect(legend).toContainText('Probably forgotten');
 
   // 進度頁寫有幾題很久沒碰，連到題目列表的「很久沒碰」篩選，只列出有橘點的題
-  await expect(mastery).toContainText('1 problem hasn’t been touched in a while (orange dot).');
+  await expect(mastery).toContainText('1 problem not touched in a while (orange dot).');
   await mastery.getByRole('link', { name: 'See which ones' }).click();
   await expect(page).toHaveURL(/#\/problems\?.*status=fading/);
   await expect(page.getByLabel('Status')).toHaveValue('fading');
@@ -73,5 +73,5 @@ test('shows no fading note on Progress when nothing has faded', async ({ page })
   await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
   await page.goto('/#/progress');
-  await expect(page.locator('.sheet:has(#mastery)')).not.toContainText('touched in a while');
+  await expect(page.getByRole('region', { name: 'By pattern' })).not.toContainText('touched in a while');
 });

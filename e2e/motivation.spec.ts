@@ -96,8 +96,8 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
 
   await page.goto('/#/progress');
   // 熟練度方格的圖例每一格寫名字（深色模式裡最熟的是最亮的，不能寫「越深越熟」）；最深一格要講得清楚
-  await openLegend(page.locator('.sheet:has(#mastery)'));
-  const legend = page.locator('.sheet:has(#mastery)').getByLabel('Legend');
+  await openLegend(page.locator('.sheet:has(#pattern-map)'));
+  const legend = page.locator('.sheet:has(#pattern-map)').getByLabel('Legend');
   await expect(legend).toContainText('Learning');
   await expect(legend).toContainText('Remembered');
   await expect(legend).toContainText('Mastered (explained clearly too)');
@@ -132,15 +132,25 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
   // 已經沒有另一張只算做過的「難度分布」
   await expect(page.locator('#difficulty')).toHaveCount(0);
 
-  const map = page.getByRole('region', { name: 'Pattern map' });
+  // 題型地圖和熟練度方格是同一張卡：每一列左邊是等級，右邊是每一題的方格
+  const map = page.getByRole('region', { name: 'By pattern' });
   await expect(map.getByRole('link', { name: /^Arrays & Hashing: / })).toBeVisible();
   await expect(map.getByRole('link', { name: /^Arrays & Hashing: / })).toContainText(/got \d+\/9/);
   await expect(map.getByRole('link', { name: /^Bit Manipulation: / })).toHaveAccessibleName('Bit Manipulation: Not started, got 0 of 7');
   // 每一格有等級的小圖：做過的題型至少是小芽，還沒開始的是藍圖的一個點
-  await expect(map.getByRole('link', { name: /^Arrays & Hashing: / }).locator('.pattern-tile-art')).toBeVisible();
-  await expect(map.getByRole('link', { name: /^Bit Manipulation: / }).locator('.pattern-tile-art .algo-bud')).toBeVisible();
+  await expect(map.getByRole('link', { name: /^Arrays & Hashing: / }).locator('.mastery-art')).toBeVisible();
+  await expect(map.getByRole('link', { name: /^Bit Manipulation: / }).locator('.mastery-art .algo-bud')).toBeVisible();
   await map.getByRole('link', { name: /^Binary Search: / }).click();
   await expect(page).toHaveURL(/#\/patterns\/binary-search/);
+
+  // 最弱的題型下面直接是按鈕：講解一題那個題型裡最不熟的，設定已經選好
+  await page.goto('/#/progress');
+  const explainWeakest = map.getByRole('link', { name: /^Explain your weakest / });
+  const weakestName = (await explainWeakest.textContent())!.replace('Explain your weakest ', '').replace(/ problem$/, '');
+  await explainWeakest.click();
+  await expect(page).toHaveURL(/#\/mock\?kind=explain&source=weak&pattern=[a-z-]+$/);
+  await expect(page.locator('.mock-summary-problem')).toHaveText('One of your weakest problems');
+  await expect(page.locator('.mock-summary').getByRole('listitem').filter({ hasText: weakestName })).toBeVisible();
 
   await page.goto('/#/progress');
   const recap = page.getByRole('region', { name: 'Weekly recap' });

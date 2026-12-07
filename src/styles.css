@@ -2178,29 +2178,57 @@ kbd,
 .mastery-rows {
   display: flex;
   flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .mastery-row {
   display: grid;
-  grid-template-columns: 136px minmax(0, 1fr) 64px;
+  grid-template-columns: 180px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  padding: 7px 0;
+  padding: 8px 0;
 }
 
 .mastery-row + .mastery-row {
   border-top: 1px solid var(--rule);
 }
 
+/* 題型名字：左邊是等級的小圖（components/TreeArt.tsx 的 ArtIcon），下面一行是等級和會了幾題 */
 .mastery-name {
-  font-size: 14px;
-  font-weight: 600;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 0 8px;
+  align-items: center;
   color: var(--ink);
   text-decoration: none;
 }
 
-.mastery-name:hover {
+.mastery-art {
+  grid-row: 1 / span 2;
+  width: 26px;
+  height: 26px;
+}
+
+.mastery-name-text {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mastery-name:hover .mastery-name-text {
   color: var(--pen);
+}
+
+.mastery-level {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* 開花的題型：等級那行用筆的顏色，一眼看得出來 */
+.mastery-name[data-level='3'] .mastery-level {
+  color: var(--pen);
+  font-weight: 600;
 }
 
 .mastery-cells {
@@ -2214,35 +2242,29 @@ kbd,
   border-radius: 2px;
 }
 
-.mastery-count {
-  text-align: right;
-  font-size: 13px;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-/* 數字欄的標題（做過），只有一行、不畫分隔線 */
-.mastery-head {
-  padding: 0 0 2px;
-}
-
-.mastery-head + .mastery-row {
-  border-top: 0;
-}
-
 @media (max-width: 599px) {
   .mastery-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
   }
+}
 
-  .mastery-head > :nth-child(2) {
-    display: none;
-  }
+/* 題型卡最下面的建議：一句話加一個按鈕，按了就去做 */
+.pattern-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
 
-  .mastery-cells {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
+.pattern-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0;
 }
 
 .stat-line {
@@ -5087,70 +5109,6 @@ a.more-account:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* ---------- 題型地圖 ---------- */
-.pattern-map {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 8px;
-  margin: 0;
-  list-style: none;
-}
-
-.pattern-tile {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 8px;
-  align-items: center;
-  height: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--level-0);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.pattern-tile:hover {
-  border-color: var(--pen);
-}
-
-.pattern-tile[data-level='1'] {
-  background: var(--level-1);
-}
-
-.pattern-tile[data-level='2'] {
-  background: var(--level-2);
-}
-
-.pattern-tile[data-level='3'] {
-  background: var(--level-4);
-  border-color: var(--level-4);
-  color: var(--on-pen);
-}
-
-.pattern-tile-name {
-  font-weight: 600;
-  font-size: 14px;
-}
-
-/* 每一格右邊的等級小圖（components/TreeArt.tsx 的 ArtIcon） */
-.pattern-tile-art {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  width: 26px;
-  height: 26px;
-}
-
-.pattern-tile-name,
-.pattern-tile-level {
-  grid-column: 1;
-}
-
-.pattern-tile-level {
-  font-size: 12px;
-  opacity: 0.85;
 }
 
 /* ---------- 講解能力（進度頁） ---------- */
