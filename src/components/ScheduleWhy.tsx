@@ -1,5 +1,13 @@
 import { useI18n } from '../i18n';
-import { CONFIRM_DAYS, EXPLAIN_WINDOW_DAYS, hintVsSolo, MAX_INTERVAL, type ScheduleExplanation, type WeightFactor } from '../lib/srs';
+import {
+  CONFIRM_DAYS,
+  EXPLAIN_WINDOW_DAYS,
+  hintVsSolo,
+  MAX_INTERVAL,
+  RELEARN_DAYS,
+  type ScheduleExplanation,
+  type WeightFactor,
+} from '../lib/srs';
 import { recallPercent } from '../lib/tree';
 
 /** 記憶度（穩定度）的天數：短的留一位小數，看得出 1.3 跟 2.3 的差別 */
@@ -45,6 +53,7 @@ export function ScheduleWhy({ explanation: e, target }: { explanation: ScheduleE
           {e.maxed && t.why.maxed(MAX_INTERVAL)}
         </li>
         {e.confirm && <li className="why-result">{t.why.confirm(CONFIRM_DAYS)}</li>}
+        {e.relearn && <li className="why-result">{t.why.relearn(RELEARN_DAYS)}</li>}
         {e.delayDays > 0 && <li>{t.why.delay(e.delayDays)}</li>}
         {e.fastNotExplained && <li className="why-result">{t.why.fastNotExplained(EXPLAIN_WINDOW_DAYS)}</li>}
       </ol>

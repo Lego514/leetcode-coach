@@ -326,6 +326,8 @@ export class CoachDB extends Dexie {
     this.version(10).stores({}).upgrade(rebuildInUpgrade);
     // 第 11 版：寫得不順被提早確認的題目記下 FSRS 本來會排的那天（畫面寫「該確認了」，不算逾期），重算一次
     this.version(11).stores({}).upgrade(rebuildInUpgrade);
+    // 第 12 版：同一天又做一次、看了解答或還不懂，隔天再看（以前照 FSRS 會比看了提示還晚回來），重算一次
+    this.version(12).stores({}).upgrade(rebuildInUpgrade);
   }
 
   /** 會同步的資料表，依集合名稱查 */

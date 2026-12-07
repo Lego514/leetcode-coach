@@ -187,6 +187,7 @@ const zhTW = {
     fsrs: (retention: number, days: number) => `記得的機率掉到 ${retention}% 要 ${days} 天。`,
     maxed: (max: number) => `（最長 ${max} 天）`,
     confirm: (days: number) => `這次寫得不順，改成 ${days} 天後先確認一次。`,
+    relearn: (days: number) => `同一天再做還是沒寫出來，改成 ${days} 天後再看一次。`,
     delay: (days: number) => `一起標記的題目分散到期，往後挪 ${days} 天。`,
   },
 

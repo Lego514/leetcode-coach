@@ -127,3 +127,44 @@ test('calls a shaky solve that came back early a check, not overdue, and compare
   await page.reload();
   await expect(row.locator('.overdue')).toHaveText(/^\d+ days overdue$/);
 });
+
+// 同一天又做一次、這次看了解答：明天再看一次，不會比看了提示還晚回來（FSRS 同一天只小小調整穩定度）
+test('brings a problem back tomorrow when a same-day redo needed the solution', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 2, 1, 9, 0));
+  await page.goto('/#/problems?list=neetcode150');
+  await page.getByRole('button', { name: 'Mark problems I solved before' }).click();
+  await page.getByRole('region', { name: /^Arrays & Hashing/ }).getByRole('checkbox', { name: 'Select Two Sum' }).check();
+  await page.getByRole('region', { name: 'Mark problems you solved before' }).last().getByRole('button', { name: 'Mark 1 problem' }).click();
+  await expect(page.getByRole('status')).toContainText('Scheduled 1 problem for review');
+
+  // 半年後自己寫出來：記憶度一口氣長很多，隔好幾週
+  await page.clock.setFixedTime(new Date(2026, 8, 16, 9, 0));
+  await page.goto('/#/practice/1');
+  await page.reload();
+  await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
+  const record = page.getByRole('region', { name: 'Record this attempt' });
+  await expect(record.getByRole('button', { name: /Solved alone/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(record.getByText(/^Why \d{2,} days\?$/)).toBeVisible();
+  await record.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Saved. Next review');
+
+  // 同一天下午再寫一次，看了解答：明天再看
+  await page.clock.setFixedTime(new Date(2026, 8, 16, 15, 0));
+  await page.goto('/#/practice/1');
+  await page.reload();
+  await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
+  await record.getByRole('button', { name: /Read the solution/ }).click();
+  await record.getByText('Why 1 day?').click();
+  const why = record.locator('.why-steps');
+  await expect(why).toContainText('Again on the same day: memory only changes a little.');
+  await expect(why).toContainText('Still not solved on the same day, so see it again in 1 day.');
+  // 看了提示也一樣是同一天，最多一週；看了解答不會排得比它晚
+  await record.getByRole('button', { name: /Needed a hint/ }).click();
+  await expect(record.getByText('Why 7 days?')).toBeVisible();
+  await record.getByRole('button', { name: /Read the solution/ }).click();
+  await record.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Saved. Next review');
+
+  await page.goto('/#/problems/1');
+  await expect(page.getByRole('region', { name: 'Review schedule' })).toContainText('Sep 17, tomorrow');
+});
