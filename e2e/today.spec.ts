@@ -412,11 +412,21 @@ test('opens with three welcome steps and the new problems right under them', asy
   expect(titles.slice(0, 3).map((t) => t.replace(/\d+$/, ''))).toEqual(['Before you start', 'New problems for today', 'Today’s goal']);
   await expect(page.getByRole('region', { name: /^Due for review/ })).toHaveCount(0);
 
-  // 「標記」直接打開題庫的勾選模式
+  // 「標記」直接打開題庫的勾選模式；標完按「回今天」
   await steps.nth(1).getByRole('link', { name: 'Mark them' }).click();
-  await expect(page).toHaveURL(/#\/problems\?mark=1$/);
+  await expect(page).toHaveURL(/#\/problems\?mark=1&from=today$/);
   await expect(page.getByRole('region', { name: 'Mark problems you solved before' }).first()).toBeVisible();
-  await expect(page.getByRole('checkbox').first()).toBeVisible();
+  await page.getByRole('region', { name: /^Arrays & Hashing/ }).getByRole('checkbox', { name: 'Select Two Sum' }).check();
+  await page.getByRole('region', { name: 'Mark problems you solved before' }).last().getByRole('button', { name: 'Mark 1 problem' }).click();
+  await expect(page.getByRole('status')).toContainText('Scheduled 1 problem for review');
+  await page.getByRole('button', { name: 'Back to Today' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+
+  // 只標記了以前刷過的題，還沒真的練過：歡迎卡和第一題還在，標記那一步打勾
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(1)).toContainText('Marked 1 problem you solved before');
+  await expect(steps.nth(1)).toHaveAttribute('data-done', 'true');
+  await expect(steps.nth(2)).toContainText('First problem:');
 
   await logFirstNewProblem(page);
   await expect(welcome).toHaveCount(0);

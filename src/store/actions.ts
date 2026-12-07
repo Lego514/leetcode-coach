@@ -36,6 +36,8 @@ export interface RecordAttemptOptions {
   stuck?: readonly StoredStuckReason[];
   /** 具體卡在哪的一句話 */
   stuckNote?: string;
+  /** 複習頁只回想、沒寫程式 */
+  recalled?: boolean;
   day?: Day;
   at?: Date;
 }
@@ -46,7 +48,7 @@ const scheduleTables = () => [db.progress, db.attempts, db.outbox, db.settings, 
 export async function recordAttempt(
   problemId: number,
   rating: Rating,
-  { mode = 'practice', minutes, hints, sawSolution, delayDays, stuck, stuckNote, day, at = new Date() }: RecordAttemptOptions = {},
+  { mode = 'practice', minutes, hints, sawSolution, delayDays, stuck, stuckNote, recalled, day, at = new Date() }: RecordAttemptOptions = {},
 ): Promise<ProgressRecord> {
   const attemptDay = day ?? toDay(at);
   return db.transaction('rw', scheduleTables(), async () => {
@@ -64,6 +66,7 @@ export async function recordAttempt(
       ...(delayDays && delayDays > 0 ? { delayDays } : {}),
       ...(stuck && stuck.length > 0 ? { stuck: [...stuck] } : {}),
       ...stuckNoteOf(stuckNote),
+      ...(recalled ? { recalled: true as const } : {}),
     });
     await track(db, 'attempts', uid);
     // 照這題全部的紀錄（和講解）重算，跟同步、修改紀錄之後用同一條路

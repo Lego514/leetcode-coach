@@ -44,7 +44,7 @@ test('caps reviews per day, lists what is next, and lets me pick one or do more'
     await expect(recallOnly.or(notes)).toBeVisible();
     if (await recallOnly.isVisible()) await recallOnly.click();
     await notes.click();
-    await page.getByRole('button', { name: /^Solved alone/ }).click();
+    await page.getByRole('button', { name: /^Remembered it/ }).click();
   }
   await expect(page.getByRole('heading', { name: 'Done with today’s 5 reviews' })).toBeVisible();
   // 做完今天的份：澆水壺在幫小芽澆水

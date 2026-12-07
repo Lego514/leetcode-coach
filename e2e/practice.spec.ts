@@ -46,7 +46,7 @@ test('practice a new problem with hints, then review it once it is due', async (
   await expect(reference).toBeHidden();
   await page.getByText('Show reference explanation').click();
   await expect(reference).toBeVisible();
-  await page.getByRole('button', { name: /Solved alone/ }).click();
+  await page.getByRole('button', { name: /^Remembered it/ }).click();
   await expect(page.getByRole('heading', { name: 'Reviewed 1 problem today' })).toBeVisible();
 });
 

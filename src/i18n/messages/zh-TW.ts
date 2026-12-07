@@ -448,6 +448,7 @@ const zhTW = {
     welcomeMark: '以前刷過、還記得的題？',
     welcomeMarkHint: '忘了的就當新題重做，照實評分。',
     welcomeMarkButton: '標記',
+    welcomeMarked: (n: number) => `已標記 ${n} 題以前刷過的`,
     welcomeFirst: (id: number, title: string) => `第一題：${id}. ${title}`,
     dueTitle: '該複習的題目',
     dueLater: (n: number) => `已達每天的複習上限，另外 ${n} 題留到之後`,
@@ -591,6 +592,7 @@ const zhTW = {
     batchDone: (n: number, from: string, to: string) =>
       from === to ? `已把 ${n} 題排進 ${from} 的複習。` : `已把 ${n} 題排進複習，分散在 ${from} 到 ${to}。`,
     batchExit: '完成',
+    batchBackToday: '回今天',
   },
 
   detail: {
@@ -640,6 +642,7 @@ const zhTW = {
     companyPlaceholder: '輸入公司後按 Enter',
     historyTitle: '練習紀錄',
     historyEmpty: '還沒有紀錄。',
+    recalledMode: '只回想',
     historyDetail: (mode: string, minutes?: number, hints?: number, sawSolution?: boolean) =>
       `（${[mode, minutes ? `${minutes} 分鐘` : '', hints ? `${hints} 層提示` : '', sawSolution ? '看過解答' : '']
         .filter(Boolean)
@@ -708,6 +711,13 @@ const zhTW = {
     pitfalls: (text: string) => `踩過的坑：${text}`,
     showCode: (language: string) => `顯示程式碼（${language}）`,
     rateTitle: '這次回想得怎麼樣？',
+    // 只回想、沒寫程式：不用「自己解出」這些寫題的說法。FSRS 的等級跟寫題一樣（想得起來＝記得）
+    recallRatings: {
+      solo: { label: '想得起來', detail: '沒看筆記就說得出思路和寫法' },
+      hint: { label: '想起一部分', detail: '看了題型或筆記才接上' },
+      solution: { label: '要看筆記', detail: '看了筆記才想起怎麼做' },
+      fail: { label: '還是不懂', detail: '看完筆記也想不通' },
+    },
   },
 
   practice: {
@@ -818,9 +828,7 @@ const zhTW = {
     coverageExplain: (done: number, total: number) => `講到 ${done} / ${total} 個重點。`,
     playbackTitle: '聽一次錄音',
     playbackHint: '注意有沒有長時間沉默、有沒有先講思路再動手，以及複雜度有沒有講出原因。',
-    noPlayback: '這次沒有錄音。下次開著錄音，檢討時會更清楚自己卡在哪裡。',
     compareTitle: '對照我的講解稿',
-    noScript: '這題還沒有講解稿。儲存後到題目詳情，把剛才講的內容整理成講解稿。',
     rateFull: '這題解得怎麼樣？',
     rateExplain: '講得怎麼樣？',
     suggestedHint: '已依提示的使用情況先幫你選好，評分會一起更新這題的複習排程。',
@@ -830,8 +838,7 @@ const zhTW = {
     pickRating: '先選一個自評結果',
     coverageFullTitle: '步驟完成情況',
     coverageExplainTitle: '講到的重點',
-    hit: '（有做到）',
-    missed: '（沒做到）',
+    coverageCount: (done: number, total: number) => `${done} / ${total}`,
     discardTitle: '不儲存這次練習？',
     discardBody: '錄音和自評都會捨棄。',
     historyTitle: '過去的練習',
@@ -882,6 +889,7 @@ const zhTW = {
     scriptSaved: '已存成講解稿。',
     showTranscript: '顯示逐字稿',
     aiTitle: 'AI 講解回饋',
+    aiGateTitle: 'AI 回饋和追問',
     aiIntro: '由 Claude 依五個重點替這份逐字稿評分，指出講不清楚的地方，並給一份參考講法。逐字稿會送到 Anthropic 處理。',
     aiIntroTyped: '由 Claude 依五個重點替你打的講解評分，指出講不清楚的地方，並給一份可以照著講的參考講法。你打的講解會送到 Anthropic 處理。',
     aiSignIn: '<link>登入</link>後就能使用 AI 回饋，或到設定填上自己的 AI 金鑰。',

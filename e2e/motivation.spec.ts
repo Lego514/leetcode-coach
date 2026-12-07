@@ -70,13 +70,25 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
   await page.getByRole('button', { name: 'Try it with demo data' }).click();
   await expect(page.getByText('You’re looking at demo data')).toBeVisible();
 
-  // 153 上次看了提示；這次自己解出就是征服
+  // 153 上次看了提示。在複習頁只回想、想得起來：沒寫程式，不算征服
   await page.goto('/#/review');
   await page.getByRole('region', { name: /^Up next/ }).getByRole('button', { name: /Find Minimum in Rotated Sorted Array/ }).click();
   await page.getByRole('button', { name: 'Just recall it' }).click();
   await page.getByRole('button', { name: 'Show my notes' }).click();
-  await page.getByRole('button', { name: /^Solved alone/ }).click();
-  await expect(page.locator('.toast-win')).toContainText('Conquered! Find Minimum in Rotated Sorted Array: last time “Needed a hint”');
+  await page.getByRole('button', { name: /^Remembered it/ }).click();
+  await expect(page.locator('.toast')).toContainText('Find Minimum in Rotated Sorted Array');
+  await expect(page.locator('.toast-win').filter({ hasText: 'Conquered' })).toHaveCount(0);
+  // 歷史紀錄寫「只回想」
+  await page.goto('/#/problems/153');
+  await expect(page.getByRole('region', { name: /^History/ }).getByRole('listitem').filter({ hasText: 'recall only' })).toContainText('Remembered it');
+
+  // 計時重寫、自己寫出來才是征服：跟第一次比花的時間
+  await page.goto('/#/practice/153');
+  await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('.toast-win')).toContainText(/^Conquered! Find Minimum in Rotated Sorted Array: \d+ min with help the first time, 1 min on your own now\./);
+  // 一起出來的「已儲存」在同一張裡
+  await expect(page.locator('.toast-win')).toContainText('Saved. Next review');
   // 征服的慶祝訊息旁邊是一顆果實，跟樹上的一樣
   await expect(page.locator('.toast-win .win-icon .algo-fruit')).toBeVisible();
 
@@ -105,7 +117,10 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
 
   // 整頁只用三個詞：做過、會了、已熟練。總覽的 ⓘ 寫出意思，準備度的長條同時有會了和做過，數字對得起來
   const overview = page.getByRole('region', { name: 'Overview' });
-  const got = Number((await overview.locator('.stat').filter({ hasText: 'Got it' }).locator('.stat-value').textContent())!.trim());
+  // 等紀錄讀進來再讀數字（剛打開時是 0）
+  const gotValue = overview.locator('.stat').filter({ hasText: 'Got it' }).locator('.stat-value');
+  await expect(gotValue).not.toHaveText('0');
+  const got = Number((await gotValue.textContent())!.trim());
   await openInfo(overview);
   await expect(overview).toContainText('Got it: solved alone last time, and you still remember it (70% or more).');
   await expect(readiness).toContainText(`${got} of 150 problems you can solve now`);
@@ -130,9 +145,9 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
   // 收起來時還看得到準備度的變化，打開才看得到表格
   await expect(recap).toContainText(/Readiness: \d+% last Monday → \d+% now/);
   await recap.getByRole('button', { name: 'Weekly recap' }).click();
-  // 本週（星期一）：示範資料的一次複習加上剛剛征服的一題
+  // 本週（星期一）：示範資料的一次複習，加上剛剛只回想的一次和征服的那一次
   await expect(recap.getByRole('row', { name: /^Conquered/ })).toContainText('1');
-  await expect(recap.getByRole('row', { name: /^Problems practiced/ })).toContainText('2');
+  await expect(recap.getByRole('row', { name: /^Problems practiced/ })).toContainText('3');
 });
 
 // 保護畫成盾牌：每練習一天存一個，最多兩個；漏掉一天用掉一個，那天在這週的圓點上是盾牌

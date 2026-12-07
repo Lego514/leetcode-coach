@@ -44,6 +44,8 @@ export const attemptDataSchema = z.object({
   stuck: z.array(z.enum(STORED_STUCK_REASONS)).max(STORED_STUCK_REASONS.length).optional(),
   /** 自己寫的一句話：具體卡在哪（例如「忘了陣列是空的」）；沒寫就沒有 */
   stuckNote: text(STUCK_NOTE_MAX).optional(),
+  /** 在複習頁只回想（看筆記、自評），沒有寫程式；這種紀錄不算征服 */
+  recalled: z.literal(true).optional(),
   /** 事後改過的時間（ISO）；同步時用來判斷哪一版比較新 */
   editedAt: timestamp.optional(),
 });

@@ -452,6 +452,7 @@ const en: Messages = {
     welcomeMark: 'Solved some before and still remember them?',
     welcomeMarkHint: 'Forgot one? Redo it as a new problem and rate yourself honestly.',
     welcomeMarkButton: 'Mark them',
+    welcomeMarked: (n) => `Marked ${count(n, 'problem')} you solved before`,
     welcomeFirst: (id, title) => `First problem: ${id}. ${title}`,
     dueTitle: 'Due for review',
     dueLater: (n) => `Daily review limit reached; ${count(n, 'more problem')} can wait`,
@@ -597,6 +598,7 @@ const en: Messages = {
         ? `Scheduled ${count(n, 'problem')} for review on ${from}.`
         : `Scheduled ${count(n, 'problem')} for review between ${from} and ${to}.`,
     batchExit: 'Done',
+    batchBackToday: 'Back to Today',
   },
 
   detail: {
@@ -645,6 +647,7 @@ const en: Messages = {
     companyPlaceholder: 'Type a company and press Enter',
     historyTitle: 'History',
     historyEmpty: 'Nothing recorded yet.',
+    recalledMode: 'recall only',
     historyDetail: (mode, minutes, hints, sawSolution) =>
       ` (${[mode, minutes ? `${minutes} min` : '', hints ? count(hints, 'hint') : '', sawSolution ? 'saw the solution' : '']
         .filter(Boolean)
@@ -712,6 +715,12 @@ const en: Messages = {
     pitfalls: (text) => `Pitfalls: ${text}`,
     showCode: (language) => `Show code (${language})`,
     rateTitle: 'How well did you recall it?',
+    recallRatings: {
+      solo: { label: 'Remembered it', detail: 'Could say the idea and how to code it without notes' },
+      hint: { label: 'Partly', detail: 'Got there after a look at the pattern or notes' },
+      solution: { label: 'Needed my notes', detail: 'Only remembered how after reading them' },
+      fail: { label: 'Still lost', detail: 'Still don’t get it after reading' },
+    },
   },
 
   practice: {
@@ -821,9 +830,7 @@ const en: Messages = {
     coverageExplain: (done, total) => `Covered ${done} of ${total} points.`,
     playbackTitle: 'Listen back',
     playbackHint: 'Listen for long silences, whether you explained the idea before coding, and whether you gave reasons for the complexity.',
-    noPlayback: 'This session wasn’t recorded. Record next time to see exactly where you got stuck.',
     compareTitle: 'Compare with my script',
-    noScript: 'No explanation script for this problem yet. After saving, turn what you just said into a script in problem details.',
     rateFull: 'How did the problem go?',
     rateExplain: 'How did the explanation go?',
     suggestedHint: 'Pre-selected from your hint usage. The rating also updates this problem’s review schedule.',
@@ -833,8 +840,7 @@ const en: Messages = {
     pickRating: 'Choose a rating first',
     coverageFullTitle: 'Steps completed',
     coverageExplainTitle: 'Points covered',
-    hit: ' (done)',
-    missed: ' (missed)',
+    coverageCount: (done, total) => `${done} of ${total}`,
     discardTitle: 'Discard this session?',
     discardBody: 'The recording and your ratings will be discarded.',
     historyTitle: 'Past sessions',
@@ -885,6 +891,7 @@ const en: Messages = {
     scriptSaved: 'Saved as your explanation script.',
     showTranscript: 'Show transcript',
     aiTitle: 'AI feedback',
+    aiGateTitle: 'AI feedback and follow-ups',
     aiIntro: 'Claude scores this transcript on the five points, points out what was unclear, and suggests a model answer. The transcript is sent to Anthropic for processing.',
     aiIntroTyped: 'Claude scores your typed explanation on the five points, points out what was unclear, and suggests a model answer to say out loud. What you typed is sent to Anthropic for processing.',
     aiSignIn: '<link>Sign in</link> to use AI feedback, or add your own AI key in Settings.',

@@ -8,6 +8,7 @@ import { bold, rich } from '../i18n/rich';
 import { problemsInList } from '../lib/catalog';
 import { addDays, startOfWeek, type Day } from '../lib/dates';
 import {
+  conqueredNow,
   nextMilestone,
   type NextStep,
   paceOf,
@@ -367,29 +368,29 @@ export function WinWatcher() {
     if (stageAfter !== stageBefore && TREE_STAGES.indexOf(stageAfter) > TREE_STAGES.indexOf(stageBefore)) {
       toast(t.tree.stageUp[stageAfter], 'win', <ArtIcon art={stageAfter} />);
     }
-    // 時間要看這題的所有紀錄：征服時比第一次，自己解出時比之前最快的一次
+    // 時間要看這題的所有紀錄：征服時比第一次，自己解出時比之前最快的一次。
+    // 征服也看紀錄：複習頁只回想、沒寫程式的不算
     void loadAttemptsFor(problem.id).then((attempts) => {
       const pace = paceOf(attempts);
-      const conquered = wins.some((w) => w.kind === 'conquered');
-      for (const win of wins) {
-        if (win.kind === 'conquered') {
-          toast(
-            pace.first && pace.now
-              ? t.motivation.conqueredTime(problem.title, pace.first, pace.now)
-              : t.motivation.conquered(problem.title, t.ratings[win.lastRating].label),
-            'win',
-            <ArtIcon art="fruit" />,
-          );
-        } else {
-          // 精通的題型開花，升到「會了」長出葉子
-          toast(
-            t.motivation.levelUp(getPattern(win.pattern, locale).name, t.motivation.levels[win.level]),
-            'win',
-            <ArtIcon art={win.level === 3 ? 'flower' : 'leaf'} />,
-          );
-        }
+      const conqueredFrom = conqueredNow(attempts);
+      if (conqueredFrom) {
+        toast(
+          pace.first && pace.now
+            ? t.motivation.conqueredTime(problem.title, pace.first, pace.now)
+            : t.motivation.conquered(problem.title, t.ratings[conqueredFrom].label),
+          'win',
+          <ArtIcon art="fruit" />,
+        );
       }
-      if (!conquered && record.lastRating === 'solo' && pace.now && pace.previousBest && pace.now < pace.previousBest) {
+      for (const win of wins) {
+        // 開花的題型長花，升到上手長出葉子
+        toast(
+          t.motivation.levelUp(getPattern(win.pattern, locale).name, t.motivation.levels[win.level]),
+          'win',
+          <ArtIcon art={win.level === 3 ? 'flower' : 'leaf'} />,
+        );
+      }
+      if (!conqueredFrom && record.lastRating === 'solo' && pace.now && pace.previousBest && pace.now < pace.previousBest) {
         toast(t.motivation.personalBest(problem.title, pace.now, pace.previousBest), 'win');
       }
     });

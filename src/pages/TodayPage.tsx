@@ -239,7 +239,9 @@ export function TodayPage() {
   const thisWeek = practiced.filter((a) => a.day >= weekStart).length;
 
   const oneMore = () => setExtra({ day, count: extraToday + 1 });
-  const firstRun = loaded && progress.size === 0;
+  // 還沒真的練過一題（只標記了以前刷過的也算還沒）：歡迎卡和第一題留著，新題放在歡迎卡下面
+  const firstRun = loaded && attempts !== undefined && practiced.length === 0;
+  // 有排程了（含標記的題）：該複習的題目、登入和提醒的提示
   const returning = loaded && progress.size > 0;
   // 只寫過筆記、故事或白板的人不能載入示範資料：清除時會連自己的東西一起清掉
   const canTryDemo = useCanTryDemo() === true;
@@ -340,6 +342,7 @@ export function TodayPage() {
             listName={listName}
             dailyNew={settings.dailyNew}
             first={newProblems[0]}
+            marked={progress.size}
             canTryDemo={account.kind !== 'signed-in' && canTryDemo}
             onTryDemo={() => void tryDemo()}
           />
@@ -396,7 +399,7 @@ export function TodayPage() {
           </Sheet>
         )}
 
-        {returning && newSheet}
+        {returning && !firstRun && newSheet}
 
         {almostMastered.length > 0 && (
           <Sheet title={t.today.masterTitle} id="almost-mastered" info={t.today.masterNote}>

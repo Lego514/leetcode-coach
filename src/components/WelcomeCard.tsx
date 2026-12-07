@@ -9,6 +9,8 @@ interface WelcomeCardProps {
   dailyNew: number;
   /** 今天的第一題新題；清單做完了就沒有 */
   first: Problem | undefined;
+  /** 已經標記了幾題以前刷過的（還沒真的練過） */
+  marked: number;
   /** 還沒登入、也沒有自己的紀錄時，可以先載入示範資料 */
   canTryDemo: boolean;
   onTryDemo: () => void;
@@ -26,7 +28,7 @@ function ChevronIcon() {
  * 第一次打開今天頁：三個步驟一眼看完，每一步旁邊就是要按的按鈕——
  * 確認清單和題數、標記以前刷過還記得的題、計時做第一題
  */
-export function WelcomeCard({ listName, dailyNew, first, canTryDemo, onTryDemo }: WelcomeCardProps) {
+export function WelcomeCard({ listName, dailyNew, first, marked, canTryDemo, onTryDemo }: WelcomeCardProps) {
   const { t } = useI18n();
   const w = t.today;
   return (
@@ -38,12 +40,17 @@ export function WelcomeCard({ listName, dailyNew, first, canTryDemo, onTryDemo }
             {w.welcomeChange}
           </Link>
         </li>
-        <li>
-          <div>
-            <p>{w.welcomeMark}</p>
-            <p className="field-hint">{w.welcomeMarkHint}</p>
-          </div>
-          <Link className="btn btn-small" to="/problems?mark=1">
+        <li data-done={marked > 0 || undefined}>
+          {/* 標記好了：寫幾題，還可以再標記；標完回到這裡做第一題 */}
+          {marked > 0 ? (
+            <p>{w.welcomeMarked(marked)}</p>
+          ) : (
+            <div>
+              <p>{w.welcomeMark}</p>
+              <p className="field-hint">{w.welcomeMarkHint}</p>
+            </div>
+          )}
+          <Link className="btn btn-small" to="/problems?mark=1&from=today">
             {w.welcomeMarkButton}
             <ChevronIcon />
           </Link>

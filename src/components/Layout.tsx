@@ -13,6 +13,7 @@ import { LanguageSwitch } from './LanguageSwitch';
 import { NavIcon } from './NavIcon';
 import { CompanionWatcher } from './Companion';
 import { WinWatcher } from './Motivation';
+import { useDismissStaleToast } from './toast';
 import { ThemeToggle } from './ThemeToggle';
 import { useInfoToggle } from './ui';
 
@@ -151,6 +152,9 @@ export function Layout() {
   const [logo] = useLogo();
   // 回報問題時附上是從哪個頁面來的
   useEffect(() => rememberPage(pathname), [pathname]);
+  // 換頁時收掉上一頁留下的提示，不跟到別的畫面、擋住按鈕
+  const dismissStaleToast = useDismissStaleToast();
+  useEffect(() => dismissStaleToast(), [pathname, dismissStaleToast]);
 
   // 有新版時自動重新載入；計時中的頁面等離開後再套用
   useEffect(() => {
