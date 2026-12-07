@@ -5993,6 +5993,13 @@ button.head-item-slot:hover {
   }
 }
 
+/* 第一次打開：只有小框、樹和卡皮巴拉（連續天數、這週七天、下一個目標等記了第一題再出現） */
+.today-card[data-first] {
+  grid-template-areas:
+    'tasks tasks'
+    'tree .';
+}
+
 /* 寬的畫面（1100px 以上）右上角是空的：卡皮巴拉和對話框放在那裡，樹下就不再放一隻 */
 .today-card-pet {
   grid-area: pet;
@@ -6024,6 +6031,12 @@ button.head-item-slot:hover {
       'tree week pet'
       'tree goal goal'
       'tree actions actions';
+  }
+
+  .today-card[data-first] {
+    grid-template-areas:
+      'tasks tasks pet'
+      'tree . pet';
   }
 
   .today-card-pet {
@@ -7005,4 +7018,25 @@ button.head-item-slot:hover {
 .more-menu-item:hover svg,
 .more-menu-item:focus-visible svg {
   color: var(--pen);
+}
+
+/* 今天頁「該複習的題目」：手機上只列前 3 題（TodayPage 的 PHONE_DUE_ROWS），最後一行連到複習頁 */
+.due-more {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .due-rows > li:nth-child(n + 4) {
+    display: none;
+  }
+
+  .due-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-top: 1px solid var(--rule);
+    font-size: 14px;
+    font-weight: 600;
+  }
 }

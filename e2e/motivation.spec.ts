@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { logFirstNewProblem } from './record';
 import { openInfo, openLegend } from './info';
 
 /** 用今天頁的「記錄其他題目」記一題自己解出的題 */
@@ -45,9 +46,10 @@ test('shows today’s goal, the streak with shields, and last week’s recap', a
   await expect(page.getByRole('region', { name: 'Last week' })).toHaveCount(0);
 });
 
-// 保護和補簽的規則平常收起來，按盾牌旁邊的「?」才打開：一排圖示加一句話
+// 保護和補簽的規則平常收起來，按盾牌旁邊的「?」才打開：一排圖示加一句話。
+// 第一次打開還沒有連續天數可講，先記一題
 test('keeps the shield rules behind a ? next to the shields', async ({ page }) => {
-  await page.goto('/');
+  await logFirstNewProblem(page);
   const goal = page.getByRole('region', { name: 'Today’s goal' });
   const help = goal.getByRole('button', { name: 'How shields and make-ups work' });
   await expect(help).toHaveAttribute('aria-expanded', 'false');

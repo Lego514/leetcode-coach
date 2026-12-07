@@ -19,18 +19,31 @@ test('puts the next step at the top of Today: reviews first, then the first new 
   await page.goto('/');
   const goal = page.getByRole('region', { name: 'Today’s goal' });
   const next = goal.getByRole('link', { name: /^Next: / });
-  // 第一次打開沒有要複習的：下一步就是新題清單的第一題
-  await expect(next).toHaveText(/^Next: \d+\. \S/);
-  const title = (await next.textContent())!.replace(/^Next: \d+\. /, '');
-  await expect(newList(page).getByRole('listitem').first()).toContainText(title);
+  // 第一次打開：歡迎卡已經寫了第一題，目標卡只留新題的小框、樹和卡皮巴拉，沒有下一步、連續天數和這週七天
+  await expect(page.getByRole('region', { name: 'Before you start' })).toBeVisible();
+  await expect(next).toHaveCount(0);
+  await expect(goal.getByRole('list', { name: 'This week' })).toHaveCount(0);
+  await expect(goal).not.toContainText(/streak/i);
   // 進度的小框可以點：新題捲到下面的清單
   await goal.getByRole('link', { name: 'New 0/3' }).click();
   await expect(newList(page)).toBeInViewport();
+
+  // 記了第一題：沒有要複習的，下一步就是新題清單的下一題
+  await logFirstNewProblem(page);
+  await expect(goal.getByRole('list', { name: 'This week' })).toBeVisible();
+  await expect(next).toHaveText(/^Next: \d+\. \S/);
+  const title = (await next.textContent())!.replace(/^Next: \d+\. /, '');
+  await expect(newList(page).getByRole('listitem').first()).toContainText(title);
   await next.click();
   await expect(page).toHaveURL(/#\/practice\/\d+$/);
+});
 
-  // 示範資料有到期的題目：先複習，複習的小框也連到複習頁
+// 示範資料有到期的題目：下一步先複習，複習的小框也連到複習頁
+test('puts due reviews first in the next step', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-19T12:00:00'));
   await page.goto('/');
+  const goal = page.getByRole('region', { name: 'Today’s goal' });
+  const next = goal.getByRole('link', { name: /^Next: / });
   await page.getByRole('button', { name: 'Try it with demo data' }).click();
   await expect(page.getByText('You’re looking at demo data')).toBeVisible();
   await expect(next).toHaveText(/^Next: review \d+ problems$/);
@@ -41,6 +54,21 @@ test('puts the next step at the top of Today: reviews first, then the first new 
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  // 手機上今天頁只列前 3 題到期的複習，其他的在複習頁；新題才不會被推到兩屏以下
+  test('lists only the first three reviews', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try it with demo data' }).click();
+    const due = page.getByRole('region', { name: /^Due for review/ });
+    // 藏起來的列不在無障礙樹裡，getByRole 數不到：直接數 li
+    const rows = due.locator('.due-rows > li');
+    await expect.poll(() => rows.count()).toBeGreaterThan(3);
+    const total = await rows.count();
+    await expect(due.getByRole('listitem')).toHaveCount(3);
+    await expect(rows.nth(3)).toBeHidden();
+    const more = due.getByRole('link', { name: `${total - 3} more problem${total - 3 === 1 ? '' : 's'}: review one by one` });
+    await expect(more).toHaveAttribute('href', '#/review');
+  });
 
   // 手機上提示最多的時候（示範資料、登入或提醒的提示都在，英文又比較長）下一步也在第一屏
   test('shows the next step without scrolling', async ({ page }) => {
@@ -154,7 +182,7 @@ test('marks problems solved before without counting them as practice', async ({ 
 
   // 不算今天的練習，也不佔新題額度：清單從還沒標記的 Two Sum 開始
   await page.goto('/');
-  await expect(doneList(page)).toContainText('Nothing recorded yet');
+  await expect(doneList(page).getByRole('listitem')).toHaveCount(0);
   await expect(newList(page).getByRole('listitem')).toHaveCount(3);
   await expect(newList(page).getByRole('listitem').first()).toContainText('Two Sum');
 
@@ -218,6 +246,9 @@ test('edits or deletes a record from today', async ({ page }) => {
   await edit.getByRole('button', { name: 'Delete this record' }).click();
   await edit.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(edit).toBeHidden();
+  await expect(doneList(page).getByRole('listitem')).toHaveCount(0);
+  // 沒有紀錄時怎麼記錄收在 ⓘ
+  await openInfo(doneList(page));
   await expect(doneList(page)).toContainText('Nothing recorded yet');
 });
 
@@ -430,7 +461,8 @@ test('opens with three welcome steps and the new problems right under them', asy
 
   await logFirstNewProblem(page);
   await expect(welcome).toHaveCount(0);
-  await expect(page.getByRole('region', { name: /^Due for review/ })).toBeVisible();
+  // 還沒有到期的題：不放空的「該複習的題目」
+  await expect(page.getByRole('region', { name: /^Due for review/ })).toHaveCount(0);
 });
 
 // 記得住、還差講清楚一次的題：從今天頁講一次，講清楚就升到「已熟練」，回到今天頁就不再列
