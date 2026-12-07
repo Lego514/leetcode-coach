@@ -318,6 +318,12 @@ describe('behavioral feedback API', () => {
     expect(message).toContain('<notes>\nTitle: Pipeline fix');
     expect(message).toContain('<transcript>\nWe had nightly jobs failing');
     expect(buildBehavioralMessage({ ...behavioral, story: undefined })).not.toContain('<notes>');
+    expect(message).toContain('Speaking time:');
+    // 用打字回答的：寫明不是講的，時間是打字的時間
+    const typed = buildBehavioralMessage({ ...behavioral, typed: true });
+    expect(typed).toContain('Typed, not spoken: the candidate wrote this answer');
+    expect(typed).toContain('Writing time:');
+    expect(typed).not.toContain('Speaking time:');
     const messy = normalizeBehavioralFeedback({
       ...answer,
       points: [...answer.points.slice().reverse(), { id: 'action', score: 0, comment: 'dup' }, { id: 'extra', score: 2, comment: 'x' }] as unknown[],

@@ -260,6 +260,8 @@ export const rehearsalDataSchema = z.object({
   usedSec: z.number().int().min(0).max(3600),
   covered: z.array(z.enum(BEHAVIORAL_POINTS)).max(BEHAVIORAL_POINTS.length),
   clarity: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  /** 用打字代替講出來：transcript 是打的字，不是語音辨識 */
+  typed: z.boolean().optional(),
   transcript: text(20000).optional(),
   feedback: behavioralFeedbackSchema.optional(),
   /** 自己貼回來的 ChatGPT 或 Claude 回覆 */
@@ -478,6 +480,8 @@ export const behavioralFeedbackRequestSchema = z.object({
   transcript: z.string().trim().min(20).max(20_000),
   seconds: z.number().int().min(0).max(24 * 3600),
   language: z.enum(LOCALE_IDS),
+  /** 用打字代替講出來：不是語音辨識，seconds 是打字的時間 */
+  typed: z.boolean().optional(),
 });
 export type BehavioralFeedbackRequest = z.infer<typeof behavioralFeedbackRequestSchema>;
 

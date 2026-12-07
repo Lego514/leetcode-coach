@@ -138,6 +138,13 @@ test('keeps I’m stuck and I’m done at hand, and asks for one key insight at 
 
   const dock = page.getByRole('group', { name: 'While solving' });
   await expect(dock).toContainText(/^\d+:\d{2}/);
+  // 上面的大計時器看得到時，工具列不再寫一次時間；捲下去看不到了才寫
+  const dockTime = dock.locator('.practice-dock-time');
+  await expect(dockTime).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByRole('region', { name: 'Timer' })).not.toBeInViewport();
+  await expect(dockTime).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
   // 暫停和繼續的按鈕有影音播放器的小圖示
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.getByRole('button', { name: 'Resume' }).locator('.play-pause-icon')).toBeVisible();
@@ -153,6 +160,8 @@ test('keeps I’m stuck and I’m done at hand, and asks for one key insight at 
 
   await dock.getByRole('button', { name: 'I’m done' }).click();
   const record = page.getByRole('region', { name: 'Record this attempt' });
+  // 寫完了大計時器收起來，紀錄才在第一屏
+  await expect(page.getByRole('region', { name: 'Timer' })).toHaveCount(0);
   // 關鍵洞察放第一個；卡在哪直接列出來，不用打開
   await expect(record.getByLabel('Key idea in one line')).toBeFocused();
   await expect(record.getByRole('button', { name: 'Can’t optimize', exact: true })).toBeVisible();

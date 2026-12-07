@@ -61,6 +61,9 @@ test('types an explanation where talking isn’t possible, and gets AI feedback 
   const box = page.getByRole('textbox', { name: 'Your explanation, in English' });
   await expect(box).toBeFocused();
   await expect(page.getByRole('region', { name: 'Recording' })).toHaveCount(0);
+  // 打字時旁邊放五句的架構（要照著打），不放「邊想邊說」的小技巧
+  await expect(page.getByRole('region', { name: 'Explain in this order' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Thinking out loud' })).toHaveCount(0);
   await box.fill(EXPLANATION);
   await expect(page.getByRole('region', { name: 'Type your explanation' })).toContainText('40 words');
   await page.getByLabel('The key insight, i.e. why the approach works').check();
@@ -92,6 +95,10 @@ test('types an explanation where talking isn’t possible, and gets AI feedback 
   await expect(history.locator('.chip', { hasText: 'Typed' })).toBeVisible();
   await history.getByText('Show typed explanation').click();
   await expect(history).toContainText('for each number I only need its complement');
+
+  // 下次講解練習還是打字
+  await page.goto('/#/mock?problem=1&kind=explain');
+  await expect(page.locator('.mock-summary').getByRole('listitem')).toHaveText(['5 minutes', 'Typed']);
 });
 
 test('explains a problem from the review page, then comes back to rate it', async ({ page }) => {

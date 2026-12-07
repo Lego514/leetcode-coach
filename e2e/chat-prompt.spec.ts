@@ -92,6 +92,7 @@ test('copies a behavioral feedback prompt after practicing out loud', { tag: '@d
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.addInitScript(installFakeRecognition);
   await page.goto('/#/stories/practice');
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record audio (stays on this device)').uncheck();
   await page.getByLabel('Show a live English transcript').check();
   await page.getByRole('button', { name: 'Start answering' }).click();

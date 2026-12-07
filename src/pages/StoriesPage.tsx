@@ -70,6 +70,7 @@ export function StoriesPage() {
                       {t.rehearse.historyLine(fmt.day(r.day), formatDuration(r.usedSec), story ? story.title || s.untitled : t.rehearse.noStory)}
                       {total !== undefined && ` · ${t.mock.aiTotal(total, r.feedback!.points.length * 2)}`}
                     </span>
+                    {r.typed && <span className="chip">{t.mock.typedTag}</span>}
                     {r.chatReply && <ChatReply text={r.chatReply} />}
                   </li>
                 );

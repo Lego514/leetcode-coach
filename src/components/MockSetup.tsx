@@ -7,9 +7,18 @@ import { useI18n } from '../i18n';
 import { problemsInList, skipPremium } from '../lib/catalog';
 import { speechSupported } from '../lib/speech';
 import { strengthNow } from '../lib/srs';
-import { lastMockKind, lastTranscriptChoice, rememberMockKind, rememberTranscriptChoice } from '../store/mockPrefs';
+import {
+  lastExplainHow,
+  lastMockKind,
+  lastTranscriptChoice,
+  rememberExplainHow,
+  rememberMockKind,
+  rememberTranscriptChoice,
+  type ExplainHow,
+} from '../store/mockPrefs';
 import type { MockKind } from '../store/db';
 import { useCatalog, useProgressMap, useSettings, useToday } from '../store/queries';
+import { ClockIcon, KeyboardIcon, RecordIcon, TranscriptIcon } from './SetupIcons';
 import { ChevronDownIcon, MicIcon, PlayPauseIcon, Sheet } from './ui';
 
 /** 按下開始時決定好的這一次練習 */
@@ -30,42 +39,6 @@ const SOURCES: Source[] = ['unseen', 'seen', 'weak', 'any'];
 
 function pickRandom<T>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)];
-}
-
-/* 摘要裡每一項前面的小圖示：時間、打字、錄音、逐字稿（用說的是麥克風） */
-function ClockIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-      <circle cx="8" cy="8" r="6" />
-      <path d="M8 4.75V8l2.25 1.5" />
-    </svg>
-  );
-}
-
-function KeyboardIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-      <rect x="1.75" y="4" width="12.5" height="8" rx="1.5" />
-      <path d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M12 6.75h.01M5 9.5h6" />
-    </svg>
-  );
-}
-
-function RecordIcon() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden>
-      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="8" cy="8" r="3" fill="currentColor" />
-    </svg>
-  );
-}
-
-function TranscriptIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-      <path d="M3 4h10M3 7h10M3 10h6M11 12.5l1.5-1.5L10 8.5" />
-    </svg>
-  );
 }
 
 /**
@@ -96,8 +69,8 @@ export function MockSetup({ onStart }: { onStart: (session: Session) => void }) 
   const [canTranscribe] = useState(speechSupported);
   // AI 回饋和追問要有逐字稿；預設不勾（聲音會送到語音辨識服務），勾過就記住
   const [withTranscript, setWithTranscript] = useState(lastTranscriptChoice);
-  // 講解練習：用說的，或在不方便出聲的地方用打字
-  const [how, setHow] = useState<'speak' | 'type'>('speak');
+  // 講解練習：用說的，或在不方便出聲的地方用打字；記住上次選的
+  const [how, setHow] = useState<ExplainHow>(lastExplainHow);
   const typed = kind === 'explain' && how === 'type';
   const [error, setError] = useState<'notFound' | 'noMatch' | null>(null);
 
@@ -219,6 +192,8 @@ export function MockSetup({ onStart }: { onStart: (session: Session) => void }) 
                 <li data-off={!transcriptOn || undefined}>
                   <TranscriptIcon />
                   {transcriptOn ? s.transcript.on : s.transcript.off}
+                  {/* 沒有逐字稿就沒有 AI 回饋和追問：開始前就看得到，不用講完才發現 */}
+                  {!transcriptOn && <span className="chip chip-ai">{s.transcript.noAi}</span>}
                 </li>
               )}
             </ul>
@@ -243,7 +218,15 @@ export function MockSetup({ onStart }: { onStart: (session: Session) => void }) 
               </span>
               <div className="segmented" role="group" aria-labelledby="how-label">
                 {(['speak', 'type'] as const).map((h) => (
-                  <button key={h} type="button" aria-pressed={how === h} onClick={() => setHow(h)}>
+                  <button
+                    key={h}
+                    type="button"
+                    aria-pressed={how === h}
+                    onClick={() => {
+                      setHow(h);
+                      rememberExplainHow(h);
+                    }}
+                  >
                     {t.mock.hows[h]}
                   </button>
                 ))}

@@ -6515,7 +6515,9 @@ button.head-item-slot:hover {
  */
 @supports selector(:has(*)) {
   @media (max-width: 899px) {
-    .app:has(.practice-dock) .tabbar {
+    /* 模擬面試計時中也一樣：專心講，不會誤觸分頁列 */
+    .app:has(.practice-dock) .tabbar,
+    .app:has(.mock-running) .tabbar {
       display: none;
     }
 
@@ -6539,6 +6541,11 @@ button.head-item-slot:hover {
 
 .practice-dock-time[data-over='true'] {
   color: var(--danger);
+}
+
+/* 上面的大計時器看得到時不重複寫時間；留著位置，按鈕才不會跳來跳去 */
+.practice-dock-time[data-hidden] {
+  visibility: hidden;
 }
 
 /* ---------- 自己的 AI 金鑰、AI 陪你想 ---------- */
@@ -6808,6 +6815,29 @@ button.head-item-slot:hover {
   width: 14px;
   height: 14px;
   flex: none;
+}
+
+/* 行為面試回答時一直看得到的 STAR 四段：名字一欄、開頭的句子一欄 */
+.star-scaffold {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+/* 每一段包在 div 裡（dl 的合法寫法），排版時當作不存在，名字和句子才各佔一欄 */
+.star-scaffold > div {
+  display: contents;
+}
+
+.star-scaffold dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.star-scaffold dd {
+  margin: 0;
+  color: var(--ink-2);
 }
 
 /* 關掉的（不錄音、沒有逐字稿）淡一點 */
