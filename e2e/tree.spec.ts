@@ -91,7 +91,7 @@ test('schedules fewer Mediums after recent Mediums needed help, unless turned of
     await expect(recallOnly.or(notes)).toBeVisible();
     if (await recallOnly.isVisible()) await recallOnly.click();
     await notes.click();
-    await page.getByRole('button', { name: /^Needed a hint/ }).click();
+    await page.getByRole('button', { name: /^Partly/ }).click();
   }
   await page.goto('/');
   await openInfo(fresh);
@@ -169,13 +169,12 @@ test('a problem you conquer bears fruit even while the tree is a sprout', async 
   await expect(card.locator('.algo-sprout')).toHaveCount(1);
   await expect(card.locator('.algo-fruit')).toHaveCount(0);
 
-  // 幾天後複習時自己寫出來：征服，結一顆果實
+  // 幾天後計時重寫、自己寫出來：征服，結一顆果實（在複習頁只回想不算）
   await page.clock.setFixedTime(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000));
-  await page.goto('/#/review');
-  await page.getByRole('button', { name: 'Just recall it' }).click();
-  await page.getByRole('button', { name: 'Show my notes' }).click();
-  await page.getByRole('button', { name: /Solved alone/ }).click();
-  await expect(page.getByRole('heading', { name: 'Reviewed 1 problem today' })).toBeVisible();
+  await page.goto('/#/practice/1');
+  await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('.toast-win')).toContainText('Conquered! Two Sum');
 
   await page.goto('/');
   await expect(card.locator('svg.algo-tree')).toHaveAttribute('data-stage', 'sprout');

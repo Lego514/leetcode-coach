@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import type { FeedbackRequest, FollowUpRecord } from '../../shared/protocol';
 import { getPattern } from '../data/patterns';
 import type { Problem } from '../data/problems';
 import { useI18n } from '../i18n';
-import { rich } from '../i18n/rich';
 import { speechSupported, useSpeechTranscript } from '../lib/speech';
-import { markAiQuotaUsed, requestFollowUpGrade, requestFollowUpQuestions, updateAiUsage, useAiStatus } from '../store/ai';
+import { markAiQuotaUsed, requestFollowUpGrade, requestFollowUpQuestions, updateAiUsage } from '../store/ai';
 import { errorCode } from '../store/api';
-import { useCloud } from '../store/cloud';
 import { MIN_TRANSCRIPT_LENGTH } from './AiFeedbackPanel';
+import { useAiGate } from './useAiGate';
 
 // 面試官追問：講完之後 Claude 扮演面試官問兩三題，一題一題用英文回答，最後再請 Claude 評分。
 
@@ -46,8 +44,7 @@ interface FollowUpPanelProps {
 export function FollowUpPanel({ problem, transcript, usedSec, value, onChange, typed }: FollowUpPanelProps) {
   const { t, locale } = useI18n();
   const f = t.followUp;
-  const signedIn = useCloud().account.kind === 'signed-in';
-  const status = useAiStatus(signedIn);
+  const { status, gate: gateText } = useAiGate();
   const [loading, setLoading] = useState<'ask' | 'grade' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -120,10 +117,7 @@ export function FollowUpPanel({ problem, transcript, usedSec, value, onChange, t
     speak(current.question);
   }, [readAloud, graded, current]);
 
-  let gate = null;
-  if (!signedIn && !status) gate = <p className="sheet-note">{rich(t.mock.aiSignIn, { link: (s) => <Link to="/account">{s}</Link> })}</p>;
-  else if (!status) gate = <p className="sheet-note">{t.common.loading}</p>;
-  else if (!status.available) gate = <p className="sheet-note">{status.reason === 'not_allowed' ? t.mock.aiNotAllowed : t.mock.aiOff}</p>;
+  const gate = gateText ? <p className="sheet-note">{gateText}</p> : null;
   const remaining = status ? Math.max(0, status.dailyLimit - status.usedToday) : 0;
   const tooShort = text.length < MIN_TRANSCRIPT_LENGTH;
 

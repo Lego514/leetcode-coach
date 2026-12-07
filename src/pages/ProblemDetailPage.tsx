@@ -459,8 +459,11 @@ function History({ problem }: { problem: Problem }) {
             {attempts.map((a) => (
               <li key={a.id}>
                 <span>
-                  {t.ratings[a.rating].label}
-                  <span className="history-when">{t.detail.historyDetail(t.modes[a.mode], a.minutes, a.hints, a.sawSolution)}</span>
+                  {/* 複習頁只回想的：用回想的說法，寫「只回想」 */}
+                  {a.recalled ? t.review.recallRatings[a.rating].label : t.ratings[a.rating].label}
+                  <span className="history-when">
+                    {t.detail.historyDetail(a.recalled ? t.detail.recalledMode : t.modes[a.mode], a.minutes, a.hints, a.sawSolution)}
+                  </span>
                   {/* 舊紀錄的「漏了邊界」「有 bug」照現在的「邏輯／邊界」顯示 */}
                   {stuckKinds(a.stuck).map((reason) => (
                     <span key={reason} className="chip">

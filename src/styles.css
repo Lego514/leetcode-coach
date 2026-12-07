@@ -595,6 +595,26 @@ kbd,
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* 講解、模擬面試的檢討：講到的重點、評分和儲存在右邊，往下看參考講法時一直在旁邊；太高就在裡面捲 */
+@media (min-width: 900px) {
+  .mock-review-side {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    /* 捲動時卡片的外框和焦點框不被切掉 */
+    padding: 2px;
+    margin: -2px;
+  }
+}
+
+/* 手機上一欄：重點、評分、儲存放最前面，不用滑過整頁才找得到 */
+@media (max-width: 899px) {
+  .mock-review-side {
+    order: -1;
+  }
+}
+
 /* 行動版底部導覽 */
 .tabbar {
   display: none;
@@ -782,6 +802,13 @@ kbd,
   border-color: var(--pen);
   background: var(--pen);
   color: var(--on-pen);
+}
+
+/* 做完的步驟（標記好了）：圓圈裡打勾 */
+.welcome-steps > li[data-done]::before {
+  content: '✓';
+  border-color: var(--good);
+  color: var(--good);
 }
 
 .welcome-steps .field-hint {
@@ -1507,13 +1534,19 @@ kbd,
   pointer-events: none;
 }
 
+/* 手機上放在上面：下面有分頁列和卡片的「下一張」、存檔這些按鈕 */
 @media (max-width: 899px) {
   .toast-region {
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    top: calc(12px + env(safe-area-inset-top));
+    bottom: auto;
   }
 }
 
+/* 只是告訴你發生了什麼，沒有按鈕：點得穿，蓋到東西也不會擋住 */
 .toast {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: 10px 14px;
   border-radius: var(--radius);
   background: var(--toast-bg);
@@ -1521,14 +1554,29 @@ kbd,
   border: 1px solid var(--rule-strong);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
   font-size: 14px;
-  pointer-events: auto;
   animation: toast-in 160ms ease-out;
+}
+
+/* 慶祝的那張裡，一起出來的「已儲存」寫小一點 */
+.toast-sub {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.85;
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+@media (max-width: 899px) {
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
   }
 }
 

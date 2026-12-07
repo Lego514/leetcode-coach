@@ -18,6 +18,7 @@ interface AttemptLike {
   mode: string;
   minutes?: number;
   delayDays?: number;
+  recalled?: boolean;
 }
 
 /** 現在還記得的機率至少這麼多，才算「會了」 */
@@ -114,17 +115,35 @@ export function patternLevels(problems: readonly Problem[], progress: StateMap, 
   });
 }
 
-/** 「征服」：之前靠提示、看了解答或還不懂，後來自己解出來。回傳每次征服的題目和日子 */
-export function conquests(attempts: readonly AttemptLike[]): { problemId: number; day: Day }[] {
-  const sorted = attempts.filter((a) => a.mode !== 'import').sort((a, b) => a.at.localeCompare(b.at));
+export interface Conquest {
+  problemId: number;
+  day: Day;
+  at: string;
+  /** 上一次寫的時候怎麼了（看了提示、看了解答、還不懂） */
+  from: Rating;
+}
+
+/**
+ * 「征服」：之前靠提示、看了解答或還不懂，後來自己寫出來。回傳每次征服的題目、日子和上次的結果。
+ * 只看真的寫程式的紀錄：複習頁只回想（recalled）的不算，也不蓋掉上次寫的結果；批次標記的舊題也不算
+ */
+export function conquests(attempts: readonly AttemptLike[]): Conquest[] {
+  const sorted = attempts.filter((a) => a.mode !== 'import' && !a.recalled).sort((a, b) => a.at.localeCompare(b.at));
   const last = new Map<number, Rating>();
-  const result: { problemId: number; day: Day }[] = [];
+  const result: Conquest[] = [];
   for (const a of sorted) {
     const prev = last.get(a.problemId);
-    if (a.rating === 'solo' && prev !== undefined && prev !== 'solo') result.push({ problemId: a.problemId, day: a.day });
+    if (a.rating === 'solo' && prev !== undefined && prev !== 'solo') result.push({ problemId: a.problemId, day: a.day, at: a.at, from: prev });
     last.set(a.problemId, a.rating);
   }
   return result;
+}
+
+/** 最新的一次紀錄征服了這題嗎：是的話回傳上次寫的結果（慶祝訊息用） */
+export function conqueredNow(attempts: readonly AttemptLike[]): Rating | undefined {
+  const latest = attempts.filter((a) => a.mode !== 'import').reduce<AttemptLike | undefined>((max, a) => (!max || a.at > max.at ? a : max), undefined);
+  if (!latest) return undefined;
+  return conquests(attempts).find((c) => c.at === latest.at && c.problemId === latest.problemId)?.from;
 }
 
 export interface WeekSummary {
@@ -163,24 +182,17 @@ export function weekSummary(attempts: readonly AttemptLike[], otherDays: readonl
 }
 
 /**
- * 做完一題之後要不要慶祝：征服了這題，或這題的題型升級了。
- * before、after 是這題做之前和之後整份排程
+ * 做完一題之後，這題的題型有沒有升級（升到上手或開花才慶祝；開始練一個新題型不算）。
+ * before、after 是這題做之前和之後整份排程。征服看練習紀錄（conqueredNow），不看排程：只回想的不算
  */
-export type Win = { kind: 'conquered'; problem: Problem; lastRating: Rating } | { kind: 'levelUp'; pattern: PatternId; level: PatternLevel };
+export type Win = { kind: 'levelUp'; pattern: PatternId; level: PatternLevel };
 
 export function winsFor(problem: Problem, list: readonly Problem[], before: StateMap, after: StateMap, today: Day): Win[] {
-  const prev = before.get(problem.id);
-  const next = after.get(problem.id);
-  const wins: Win[] = [];
-  if (prev && prev.lastRating !== 'solo' && next?.lastRating === 'solo') wins.push({ kind: 'conquered', problem, lastRating: prev.lastRating });
-  if (list.some((p) => p.id === problem.id)) {
-    const inPattern = list.filter((p) => p.pattern === problem.pattern);
-    const levelBefore = patternLevels(inPattern, before, today)[0]?.level ?? 0;
-    const levelAfter = patternLevels(inPattern, after, today)[0]?.level ?? 0;
-    // 升到「會了」或「精通」才慶祝；開始練一個新題型不算
-    if (levelAfter > levelBefore && levelAfter >= 2) wins.push({ kind: 'levelUp', pattern: problem.pattern, level: levelAfter });
-  }
-  return wins;
+  if (!list.some((p) => p.id === problem.id)) return [];
+  const inPattern = list.filter((p) => p.pattern === problem.pattern);
+  const levelBefore = patternLevels(inPattern, before, today)[0]?.level ?? 0;
+  const levelAfter = patternLevels(inPattern, after, today)[0]?.level ?? 0;
+  return levelAfter > levelBefore && levelAfter >= 2 ? [{ kind: 'levelUp', pattern: problem.pattern, level: levelAfter }] : [];
 }
 
 /**

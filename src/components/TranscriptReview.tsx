@@ -10,6 +10,7 @@ import { AiFeedbackPanel } from './AiFeedbackPanel';
 import { ChatPromptPanel } from './ChatPromptPanel';
 import { FollowUpPanel } from './FollowUpPanel';
 import { useToast } from './toast';
+import { useAiGate } from './useAiGate';
 import { Dialog, Sheet } from './ui';
 
 // 講完之後看逐字稿：可以修改、看字數和語速、存成講解稿、請 Claude 給回饋。
@@ -50,6 +51,8 @@ export function TranscriptReview({
 }: TranscriptReviewProps) {
   const { t, locale } = useI18n();
   const toast = useToast();
+  // AI 不能用時（沒登入、帳號不在名單…），回饋和追問合成一行說明，不各寫一次
+  const { gate } = useAiGate();
   // 等待確認要存成講解稿的文字：逐字稿本身或 AI 的參考講法
   const [pendingScript, setPendingScript] = useState<string | null>(null);
   const text = value.trim();
@@ -122,17 +125,26 @@ export function TranscriptReview({
                 {t.mock.saveAsScript}
               </button>
             </div>
-            <AiFeedbackPanel
-              problem={problem}
-              transcript={value}
-              usedSec={usedSec}
-              feedback={feedback}
-              onFeedback={onFeedback}
-              onUseScript={requestSave}
-              typed={typed}
-            />
-            {onFollowUp && (
-              <FollowUpPanel problem={problem} transcript={value} usedSec={usedSec} value={followUp ?? null} onChange={onFollowUp} typed={typed} />
+            {gate ? (
+              <div className="ai-feedback stack" style={{ gap: 8 }}>
+                <h3 className="ai-feedback-title">{onFollowUp ? t.mock.aiGateTitle : t.mock.aiTitle}</h3>
+                <p className="sheet-note">{gate}</p>
+              </div>
+            ) : (
+              <>
+                <AiFeedbackPanel
+                  problem={problem}
+                  transcript={value}
+                  usedSec={usedSec}
+                  feedback={feedback}
+                  onFeedback={onFeedback}
+                  onUseScript={requestSave}
+                  typed={typed}
+                />
+                {onFollowUp && (
+                  <FollowUpPanel problem={problem} transcript={value} usedSec={usedSec} value={followUp ?? null} onChange={onFollowUp} typed={typed} />
+                )}
+              </>
             )}
             {onChatReply && (
               <ChatPromptPanel

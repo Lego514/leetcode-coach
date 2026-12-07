@@ -236,7 +236,8 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
   async function rate(rating: Rating) {
     if (saving) return;
     setSaving(true);
-    const record = await recordAttempt(problem.id, rating, { mode: 'review' });
+    // 這裡的評分都是只回想（要重寫的會去計時練習）：記下來，征服只算真的寫出來的那次
+    const record = await recordAttempt(problem.id, rating, { mode: 'review', recalled: true });
     toast(t.review.rated(problem.title, fmt.day(record.due)));
     onRated();
   }
@@ -370,8 +371,8 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
             <div className="rating-grid">
               {RATINGS.map((r) => (
                 <button key={r} className="rating-option" disabled={saving} onClick={() => void rate(r)}>
-                  <span className="rating-label">{t.ratings[r].label}</span>
-                  <span className="rating-detail">{t.ratings[r].detail}</span>
+                  <span className="rating-label">{t.review.recallRatings[r].label}</span>
+                  <span className="rating-detail">{t.review.recallRatings[r].detail}</span>
                   <span className="rating-next">{t.common.reviewIn(schedule(progress, r, today, 0, retention).interval)}</span>
                 </button>
               ))}

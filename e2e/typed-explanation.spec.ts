@@ -127,6 +127,6 @@ test('explains a problem from the review page, then comes back to rate it', asyn
   await expect(page).toHaveURL(/#\/review$/);
   await expect(page.getByRole('heading', { level: 2, name: '1. Two Sum' })).toBeVisible();
   await page.getByRole('button', { name: 'Show my notes' }).click();
-  await page.getByRole('button', { name: /^Solved alone/ }).click();
+  await page.getByRole('button', { name: /^Remembered it/ }).click();
   await expect(page.getByRole('status')).toContainText('Two Sum');
 });

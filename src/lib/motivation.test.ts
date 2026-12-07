@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dayPortions, MAKE_UP_LIMIT, streakState } from '../../shared/streak';
 import type { Problem } from '../data/problems';
 import { addDays } from './dates';
-import { conquests, isReady, nextMilestone, nextStep, oneExplanationAway, paceOf, todayStatus, patternLevels, progressBefore, readiness, weekSummary, winsFor } from './motivation';
+import { conqueredNow, conquests, isReady, nextMilestone, nextStep, oneExplanationAway, paceOf, todayStatus, patternLevels, progressBefore, readiness, weekSummary, winsFor } from './motivation';
 import { schedule, type Rating } from './srs';
 import { ROUND_SIZE } from './cards';
 
@@ -171,23 +171,20 @@ describe('patternLevels and wins', () => {
     expect(levels(new Map([1, 2, 3].map((id) => [id, settled])))).toEqual(['stack:0', 'binary-search:3']);
   });
 
-  it('celebrates conquering a problem and reaching a new level', () => {
+  it('celebrates reaching a new level', () => {
     const before = new Map([
       [1, stateAfter([['solo', '2026-10-20']])],
       [2, stateAfter([['hint', '2026-10-19']])],
     ]);
     const after = new Map(before).set(2, stateAfter([['hint', '2026-10-19'], ['solo', today]]));
-    expect(winsFor(list[1], list, before, after, today)).toEqual([
-      { kind: 'conquered', problem: list[1], lastRating: 'hint' },
-      { kind: 'levelUp', pattern: 'binary-search', level: 2 },
-    ]);
-    // 第一次就自己解出不算征服；只到「練習中」不慶祝
+    expect(winsFor(list[1], list, before, after, today)).toEqual([{ kind: 'levelUp', pattern: 'binary-search', level: 2 }]);
+    // 只到「練習中」不慶祝
     expect(winsFor(list[3], list, new Map(), new Map([[4, stateAfter([['hint', today]])]]), today)).toEqual([]);
   });
 });
 
 describe('weekly recap', () => {
-  const attempt = (problemId: number, day: string, rating: Rating, extra: { mode?: string; minutes?: number } = {}) => ({
+  const attempt = (problemId: number, day: string, rating: Rating, extra: { mode?: string; minutes?: number; recalled?: boolean } = {}) => ({
     problemId,
     day,
     at: `${day}T10:00:00.000Z`,
@@ -203,7 +200,20 @@ describe('weekly recap', () => {
   ];
 
   it('finds problems solved alone after needing help', () => {
-    expect(conquests(attempts)).toEqual([{ problemId: 1, day: '2026-10-13' }]);
+    expect(conquests(attempts)).toEqual([{ problemId: 1, day: '2026-10-13', at: '2026-10-13T10:00:00.000Z', from: 'hint' }]);
+  });
+
+  it('only counts writing it yourself as conquering, not recalling it on the review page', () => {
+    const recalled = [attempt(1, '2026-10-06', 'hint'), attempt(1, '2026-10-08', 'solo', { mode: 'review', recalled: true })];
+    expect(conquests(recalled)).toEqual([]);
+    expect(conqueredNow(recalled)).toBeUndefined();
+    // 回想不蓋掉上次寫的結果：之後真的自己寫出來，照樣是從「看了提示」征服
+    const written = [...recalled, attempt(1, '2026-10-10', 'solo', { mode: 'review' })];
+    expect(conqueredNow(written)).toBe('hint');
+    expect(conquests(written)).toHaveLength(1);
+    // 只有最新的一次才算「現在征服」
+    expect(conqueredNow([...written, attempt(1, '2026-10-12', 'solo')])).toBeUndefined();
+    expect(conqueredNow([])).toBeUndefined();
   });
 
   it('sums a week, counting flashcard days as practice and leaving out bulk-marked problems', () => {

@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import type { BehavioralFeedback, BehavioralFeedbackRequest } from '../../shared/protocol';
 import { useI18n } from '../i18n';
-import { rich } from '../i18n/rich';
-import { markAiQuotaUsed, requestBehavioralFeedback, updateAiUsage, useAiStatus } from '../store/ai';
+import { markAiQuotaUsed, requestBehavioralFeedback, updateAiUsage } from '../store/ai';
 import { errorCode } from '../store/api';
-import { useCloud } from '../store/cloud';
+import { useAiGate } from './useAiGate';
 
 /** 送出前至少要有這麼多字，跟後端的檢查一致 */
 const MIN_TRANSCRIPT_LENGTH = 20;
@@ -20,8 +18,7 @@ interface BehavioralFeedbackPanelProps {
 /** 行為面試回答的 AI 回饋：跟講解回饋共用每日次數 */
 export function BehavioralFeedbackPanel({ request, feedback, onFeedback }: BehavioralFeedbackPanelProps) {
   const { t, locale } = useI18n();
-  const signedIn = useCloud().account.kind === 'signed-in';
-  const status = useAiStatus(signedIn);
+  const { status, gate } = useAiGate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [requestedFor, setRequestedFor] = useState<string | null>(null);
@@ -45,12 +42,8 @@ export function BehavioralFeedbackPanel({ request, feedback, onFeedback }: Behav
   }
 
   let action;
-  if (!signedIn && !status) {
-    action = <p className="sheet-note">{rich(t.mock.aiSignIn, { link: (s) => <Link to="/account">{s}</Link> })}</p>;
-  } else if (!status) {
-    action = <p className="sheet-note">{t.common.loading}</p>;
-  } else if (!status.available) {
-    action = <p className="sheet-note">{status.reason === 'not_allowed' ? t.mock.aiNotAllowed : t.mock.aiOff}</p>;
+  if (gate || !status) {
+    action = <p className="sheet-note">{gate}</p>;
   } else {
     const remaining = Math.max(0, status.dailyLimit - status.usedToday);
     const tooShort = text.length < MIN_TRANSCRIPT_LENGTH;

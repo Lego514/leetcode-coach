@@ -39,6 +39,9 @@ export function ProblemsPage() {
   // 今天頁的「標記」連到 ?mark=1：直接進入勾選以前刷過的題
   const [selecting, setSelecting] = useState(() => params.get('mark') === '1');
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  // 從今天頁的歡迎卡來的：標完按「回今天」，接著做第一題
+  const fromToday = params.get('from') === 'today';
+  const navigate = useNavigate();
 
   // 網址參數可能被手動改過，不認得的值就退回預設
   const list = pick(params.get('list'), LIST_FILTERS, settings.activeList);
@@ -109,6 +112,10 @@ export function ProblemsPage() {
   }
 
   function stopSelecting() {
+    if (fromToday) {
+      navigate('/');
+      return;
+    }
     setSelecting(false);
     setSelected(new Set());
     if (latestParams.current.has('mark')) setParam('mark', '', '');
@@ -279,7 +286,7 @@ export function ProblemsPage() {
         })}
       </div>
 
-      {selecting && <BatchBar day={day} selectedIds={selectedIds} onMarked={() => setSelected(new Set())} onExit={stopSelecting} />}
+      {selecting && <BatchBar day={day} selectedIds={selectedIds} onMarked={() => setSelected(new Set())} onExit={stopSelecting} exitLabel={fromToday ? t.problems.batchBackToday : t.problems.batchExit} />}
 
       <RecordDialog
         problem={recording}
@@ -301,9 +308,10 @@ interface BatchBarProps {
   selectedIds: number[];
   onMarked: () => void;
   onExit: () => void;
+  exitLabel: string;
 }
 
-function BatchBar({ day, selectedIds, onMarked, onExit }: BatchBarProps) {
+function BatchBar({ day, selectedIds, onMarked, onExit, exitLabel }: BatchBarProps) {
   const { t, fmt } = useI18n();
   const retention = retentionOf(useSettings());
   const toast = useToast();
@@ -346,7 +354,7 @@ function BatchBar({ day, selectedIds, onMarked, onExit }: BatchBarProps) {
           {t.problems.batchMark(count)}
         </button>
         <button className="btn btn-quiet" onClick={onExit}>
-          {t.problems.batchExit}
+          {exitLabel}
         </button>
       </div>
     </div>

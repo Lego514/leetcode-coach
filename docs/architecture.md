@@ -159,6 +159,7 @@ erDiagram
     int hints "deepest hint layer"
     string[] stuck "where you got stuck"
     string stuckNote "what exactly, in your words"
+    boolean recalled "review page, recalled without code"
   }
   mocks {
     string uid PK
