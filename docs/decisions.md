@@ -40,7 +40,7 @@ The choices that shaped this app, and what each one gave up. Each entry has four
 - **Choice**:
   - FSRS-6, written from the formulas and checked against the official `ts-fsrs` on hundreds of random histories.
   - On top of it, weights from the attempt itself: time against the problem's target, the deepest hint layer, and where you got stuck.
-  - A shaky solve is confirmed within a week.
+  - A shaky solve is confirmed within a week, and a same-day redo you still couldn't solve comes back the next day.
   - The on-screen "Why this many days?" uses the same code as the scheduler, so the explanation can't drift from the behavior.
 - **Not chosen**:
   - SM-2 or fixed intervals: simpler, but they ignore how much time has passed.

@@ -193,6 +193,7 @@ const en: Messages = {
     fsrs: (retention, days) => `Recall drops to ${retention}% in ${count(days, 'day')}.`,
     maxed: (max) => ` (capped at ${max})`,
     confirm: (days) => `Not smooth this time, so check again in ${count(days, 'day')}.`,
+    relearn: (days) => `Still not solved on the same day, so see it again in ${count(days, 'day')}.`,
     delay: (days) => `Moved ${count(days, 'day')} later to spread out problems marked together.`,
   },
 

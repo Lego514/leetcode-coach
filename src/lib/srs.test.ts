@@ -15,6 +15,7 @@ import {
   masteryOf,
   nextMemory,
   recallOn,
+  RELEARN_DAYS,
   replay,
   schedule,
   SLOW_WEIGHT,
@@ -210,6 +211,34 @@ describe('time spent and shaky solves', () => {
     expect(schedule(hint, 'solo', hint.due).fsrsDue).toBeUndefined();
   });
 
+  it('brings a problem you couldn’t solve again on the same day back tomorrow, never later than a hint', () => {
+    // 早上自己解出（記憶度很長），同一天再做一次卻看了解答：FSRS 同一天只小小調整，照它排會隔好幾週
+    const solved: ReviewState = { stability: 30, difficulty: 5, reps: 3, lapses: 0, interval: 30, lastReview: DAY, due: addDays(DAY, 30) };
+    for (const rating of ['solution', 'fail'] as const) {
+      const again = schedule(solved, rating, DAY);
+      expect(again.interval).toBe(RELEARN_DAYS);
+      expect(again.due).toBe(addDays(DAY, RELEARN_DAYS));
+      // 記憶度照 FSRS 算，記下它本來會排的那天：錯過了先寫「該確認了」，不馬上變逾期
+      expect(again.stability).toBeGreaterThan(RELEARN_DAYS);
+      expect(again.fsrsDue).toBe(addDays(DAY, intervalFor(again.stability)));
+      expect(again.lapses).toBe(1);
+      // 看了解答不會比看了提示晚回來
+      expect(again.interval).toBeLessThanOrEqual(schedule(solved, 'hint', DAY).interval);
+    }
+    // 批次標記往後挪的天數照樣加上去
+    expect(schedule(solved, 'solution', DAY, 2).due).toBe(addDays(DAY, RELEARN_DAYS + 2));
+    // 隔了幾天才忘、或第一次就看解答：FSRS 本來就排在一兩天內，不另外改
+    const lapsed = schedule(solved, 'solution', addDays(DAY, 20));
+    expect(lapsed.interval).toBeLessThanOrEqual(2);
+    expect(lapsed.fsrsDue).toBeUndefined();
+    expect(schedule(undefined, 'solution', DAY)).toMatchObject({ interval: 1 });
+    expect(schedule(undefined, 'solution', DAY).fsrsDue).toBeUndefined();
+    // 隔天那次自己寫出來，就照 FSRS 接著排
+    const back = schedule(schedule(solved, 'solution', DAY), 'solo', addDays(DAY, RELEARN_DAYS));
+    expect(back.fsrsDue).toBeUndefined();
+    expect(back.interval).toBeGreaterThan(RELEARN_DAYS);
+  });
+
   it('uses the minutes of each attempt against the target when replaying', () => {
     const quick = [{ rating: 'solo' as const, day: DAY, minutes: 10 }];
     const slow = [{ rating: 'solo' as const, day: DAY, minutes: 40 }];
@@ -375,6 +404,15 @@ describe('explainSchedule', () => {
     expect(explainSchedule(prev, 'solution', DAY, 0, DEFAULT_RETENTION, evidence)).toMatchObject({ factors: [], confirm: false });
     const sameDay = explainSchedule({ ...prev, lastReview: DAY }, 'solo', DAY, 0, DEFAULT_RETENTION, evidence);
     expect(sameDay).toMatchObject({ gapDays: 0, factors: [] });
+  });
+
+  it('says a problem you couldn’t solve again on the same day comes back tomorrow', () => {
+    const sameDay = explainSchedule({ ...prev, lastReview: DAY }, 'solution', DAY);
+    expect(sameDay).toMatchObject({ gapDays: 0, relearn: true, confirm: false, days: RELEARN_DAYS });
+    expect(sameDay.fsrsDays).toBeGreaterThan(RELEARN_DAYS);
+    // 隔了幾天才忘、或寫得不順被提早確認：不是這一條
+    expect(explainSchedule(prev, 'solution', DAY)).toMatchObject({ relearn: false });
+    expect(explainSchedule(prev, 'hint', DAY, 0, DEFAULT_RETENTION, { hintLayers: 4, pace: 2 })).toMatchObject({ relearn: false, confirm: true });
   });
 
   it('marks the first attempt, the longest interval, and days moved to spread out a batch', () => {

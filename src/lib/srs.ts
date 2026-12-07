@@ -235,6 +235,13 @@ export function explainedAround(explanations: readonly ExplanationMark[] | undef
 export const CONFIRM_DAYS = 7;
 
 /**
+ * 同一天又做一次、這次沒寫出來（看了解答、還不懂）：隔天再看一次。
+ * FSRS 同一天的複習只小小調整穩定度，照它排會比「看了提示」還晚回來（例如 20 幾天後），
+ * 剛看完解答的題目隔這麼久一定又忘了；穩定度照 FSRS 算，記下它本來會排的那天（fsrsDue）
+ */
+export const RELEARN_DAYS = 1;
+
+/**
  * 做完一題後排下次複習：把自評換成 FSRS 的等級，依這次的證據（時間、提示、卡在哪）調整穩定度和難度，
  * 排在記得的機率掉到目標記憶率的那天。delayDays 只把到期日往後挪（批次標記時用來分散複習日）。
  */
@@ -253,7 +260,8 @@ export function schedule(
   const memory = nextMemory(known, days, g, evidenceWeight(rating, evidence));
   const fsrsInterval = intervalFor(memory.stability, retention);
   const confirm = g >= 2 && isShaky(rating, evidence) && fsrsInterval > CONFIRM_DAYS;
-  const interval = confirm ? CONFIRM_DAYS : fsrsInterval;
+  const relearn = g === 1 && !!known && days === 0 && fsrsInterval > RELEARN_DAYS;
+  const interval = relearn ? RELEARN_DAYS : confirm ? CONFIRM_DAYS : fsrsInterval;
   const state: ReviewState = {
     ...memory,
     reps: g === 1 ? 0 : (prev?.reps ?? 0) + 1,
@@ -262,7 +270,7 @@ export function schedule(
     lastReview: day,
     due: addDays(day, interval + delayDays),
   };
-  if (confirm) state.fsrsDue = addDays(day, fsrsInterval + delayDays);
+  if (confirm || relearn) state.fsrsDue = addDays(day, fsrsInterval + delayDays);
   return state;
 }
 
@@ -303,6 +311,8 @@ export interface ScheduleExplanation {
   maxed: boolean;
   /** 寫得不順，一週內先確認（只有 fsrsDays 比 CONFIRM_DAYS 長才會縮短） */
   confirm: boolean;
+  /** 同一天又做一次、這次沒寫出來，隔 RELEARN_DAYS 天再看（只有 fsrsDays 比它長才會縮短） */
+  relearn: boolean;
   /** 批次標記時分散到期日，往後挪的天數 */
   delayDays: number;
   /** 最後的間隔，跟 schedule(...).interval 一樣 */
@@ -323,6 +333,7 @@ export function explainSchedule(
   const gapDays = known ? Math.max(0, diffDays(known.lastReview, day)) : 0;
   const state = schedule(prev, rating, day, delayDays, retention, evidence);
   const weighted = g >= 2 && !(known && gapDays === 0);
+  const sameDayAgain = g === 1 && !!known && gapDays === 0;
   const modifier = round8((retention ** (1 / DECAY) - 1) / FACTOR);
   const fsrsDays = intervalFor(state.stability, retention);
   const hintLayers = weighted && rating === 'hint' && evidence.hintLayers ? Math.min(evidence.hintLayers, 4) : undefined;
@@ -340,7 +351,8 @@ export function explainSchedule(
     retention,
     fsrsDays,
     maxed: Math.round(state.stability * modifier) > MAX_INTERVAL,
-    confirm: state.interval < fsrsDays,
+    confirm: !sameDayAgain && state.interval < fsrsDays,
+    relearn: sameDayAgain && state.interval < fsrsDays,
     delayDays,
     days: state.interval,
   };
