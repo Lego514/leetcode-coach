@@ -4,10 +4,10 @@ import { AlgorithmTree } from '../components/AlgorithmTree';
 import { CompanionSheet } from '../components/Companion';
 import { ExplainProgressSheet } from '../components/ExplainProgress';
 import { ActivityHeatmap, WeeklyChart } from '../components/charts';
-import { PatternMap, ReadinessSheet, useRecapNumbers, WeeklyRecap } from '../components/Motivation';
+import { ReadinessSheet, useRecapNumbers, WeeklyRecap } from '../components/Motivation';
+import { PatternSheet } from '../components/PatternSheet';
 import { StuckSummary } from '../components/StuckSummary';
-import { MasteryCell, MasteryLegend, PageHead, Sheet, stageLabel, useInfoToggle, type SheetFold } from '../components/ui';
-import { getPattern } from '../data/patterns';
+import { PageHead, Sheet, useInfoToggle, type SheetFold } from '../components/ui';
 import { useI18n } from '../i18n';
 import { rich } from '../i18n/rich';
 import { LIST_FILTERS, problemsInList, type ListFilter } from '../lib/catalog';
@@ -20,11 +20,9 @@ import {
   practiceAttempts,
   practicePortions,
   practiceStreak,
-  summarizePatterns,
   weeklyCounts,
 } from '../lib/stats';
 import { STUCK_WINDOW_DAYS, summarizeStuck } from '../lib/stuck';
-import { fadeOf } from '../lib/tree';
 import { retentionOf } from '../store/progress';
 import { useAttempts, useCardReviews, useCatalog, useMetaMap, useMocks, useProgressMap, useRehearsals, useSettings, useToday } from '../store/queries';
 
@@ -51,7 +49,7 @@ const JUMPS = [
 const isFolded = (id: string): id is FoldedId => (FOLDED as readonly string[]).includes(id);
 
 export function ProgressPage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const day = useToday();
   const settings = useSettings();
   const catalog = useCatalog();
@@ -78,7 +76,6 @@ export function ProgressPage() {
   };
 
   const problems = useMemo(() => problemsInList(catalog, list), [catalog, list]);
-  const patterns = useMemo(() => summarizePatterns(problems, progress), [problems, progress]);
   // 批次標記的舊題不算練習次數
   const allAttempts = useMemo(() => practiceAttempts(attempts ?? []), [attempts]);
   const weeks = useMemo(() => weeklyCounts(allAttempts, day, 12), [allAttempts, day]);
@@ -86,11 +83,9 @@ export function ProgressPage() {
   const otherDays = useMemo(() => [...(cardReviews ?? []), ...(rehearsals ?? [])].map((r) => r.day), [cardReviews, rehearsals]);
 
   const started = problems.filter((p) => progress.has(p.id)).length;
-  // 整個 App 只用三個詞：做過、會了（現在解得出來）、已熟練（階段），跟準備度、題型地圖、樹的數字一樣
+  // 整個 App 只用三個詞：做過、會了（現在解得出來）、已熟練（階段），跟準備度、各題型、樹的數字一樣
   const ready = problems.filter((p) => isReady(progress.get(p.id), day)).length;
   const mastered = problems.filter((p) => stageOf(progress.get(p.id)) === 'mastered').length;
-  // 有橘點（很久沒碰）的題數；複習清單本來就把最可能忘的排前面，這裡讓人看得到是哪幾題
-  const fading = problems.filter((p) => fadeOf(progress.get(p.id), day) > 0).length;
   // 做過微複習的日子也算連續天數
   const streak = practiceStreak(practicePortions(allAttempts, cardReviews ?? [], rehearsals ?? []), day);
   // 熱度圖的範圍：練題目或做微複習都算有練習的一天，和連續天數的算法一樣
@@ -108,10 +103,6 @@ export function ProgressPage() {
     retention: retentionOf(settings),
     today: day,
   });
-
-  const weakest = patterns
-    .filter((p) => p.started >= 2)
-    .sort((a, b) => a.startedMastery - b.startedMastery)[0];
 
   // 最近常卡在哪；不分清單，所有做過的題目都算
   const stuck = useMemo(
@@ -195,71 +186,7 @@ export function ProgressPage() {
         <ExplainProgressSheet mocks={mocks ?? NO_MOCKS} />
         <ReadinessSheet problems={problems} all={catalog.problems} progress={progress} meta={meta} today={day} />
         <StuckSummary attempts={stuck.attempts} reasons={stuck.reasons} days={STUCK_WINDOW_DAYS} />
-        <PatternMap problems={problems} progress={progress} today={day} />
-
-        <Sheet
-          title={t.progress.masteryTitle}
-          id="mastery"
-          info={t.progress.masteryNote}
-        >
-          <div className="sheet-body">
-            {problems.length === 0 ? (
-              <p className="sheet-note">{t.progress.emptyList}</p>
-            ) : (
-              <>
-                <div className="mastery-rows">
-                  {/* 右邊的數字是「做過」，寫在欄位上面一次就好 */}
-                  <div className="mastery-row mastery-head" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span className="mastery-count">{t.words.attempted}</span>
-                  </div>
-                  {patterns.map((s) => (
-                    <div key={s.pattern} className="mastery-row">
-                      <Link className="mastery-name" to={`/patterns/${s.pattern}`}>
-                        {getPattern(s.pattern, locale).name}
-                      </Link>
-                      <div className="mastery-cells">
-                        {problems
-                          .filter((p) => p.pattern === s.pattern)
-                          .map((p) => {
-                            const state = progress.get(p.id);
-                            const label = t.progress.cellLabel(p.title, stageLabel(t, state, day));
-                            return (
-                              <Link key={p.id} to={`/problems/${p.id}`} aria-label={label} title={label}>
-                                <MasteryCell progress={state} today={day} />
-                              </Link>
-                            );
-                          })}
-                      </div>
-                      <span className="mastery-count" aria-label={t.progress.masteryCount(s.started, s.total)}>
-                        {s.started} / {s.total}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div style={{ marginTop: 14 }}>
-                  <MasteryLegend after={t.legend.hint} />
-                </div>
-                {fading > 0 && (
-                  <p className="sheet-note" style={{ marginTop: 10 }}>
-                    {rich(t.progress.fading(fading), {
-                      link: (text) => <Link to={`/problems?list=${list}&status=fading`}>{text}</Link>,
-                    })}
-                  </p>
-                )}
-                {weakest && (
-                  <p className="sheet-note" style={{ marginTop: 10 }}>
-                    {rich(t.progress.weakest(getPattern(weakest.pattern, locale).name), {
-                      link: (text) => <Link to={`/patterns/${weakest.pattern}`}>{text}</Link>,
-                    })}{' '}
-                    {t.progress.weakestTip(getPattern(weakest.pattern, locale).name)}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
-        </Sheet>
+        <PatternSheet problems={problems} progress={progress} today={day} list={list} />
 
         <WeeklyRecap recap={recap} fold={fold('weekly-recap')} />
 

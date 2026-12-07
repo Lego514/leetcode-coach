@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { EXPLAIN_SECONDS, MOCK_MINUTES, TYPED_EXPLAIN_SECONDS } from '../data/interview';
-import { getPattern, getPatterns, type PatternId } from '../data/patterns';
+import { getPattern, getPatterns, isPatternId, type PatternId } from '../data/patterns';
 import type { Difficulty, Problem } from '../data/problems';
 import { useI18n } from '../i18n';
 import { problemsInList, skipPremium } from '../lib/catalog';
@@ -36,6 +36,7 @@ export interface Session {
 type Source = 'unseen' | 'seen' | 'weak' | 'any';
 
 const SOURCES: Source[] = ['unseen', 'seen', 'weak', 'any'];
+const isSource = (value: string | null): value is Source => (SOURCES as (string | null)[]).includes(value);
 
 function pickRandom<T>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)];
@@ -61,9 +62,12 @@ export function MockSetup({ onStart }: { onStart: (session: Session) => void }) 
   const [adjusting, setAdjusting] = useState(false);
   const [pick, setPick] = useState<'random' | 'specific'>(presetId ? 'specific' : 'random');
   const [specific, setSpecific] = useState(presetId);
-  const [source, setSource] = useState<Source>(presetKind === 'explain' ? 'seen' : 'unseen');
+  // 進度頁的「講解一題最弱題型裡最不熟的」連過來：?source=weak&pattern=…
+  const presetSource = params.get('source');
+  const presetPattern = params.get('pattern') ?? '';
+  const [source, setSource] = useState<Source>(isSource(presetSource) ? presetSource : presetKind === 'explain' ? 'seen' : 'unseen');
   const [difficulty, setDifficulty] = useState<'any' | Difficulty>('any');
-  const [patternId, setPatternId] = useState<'any' | PatternId>('any');
+  const [patternId, setPatternId] = useState<'any' | PatternId>(isPatternId(presetPattern) ? presetPattern : 'any');
   const [minutes, setMinutes] = useState('');
   const [withAudio, setWithAudio] = useState(true);
   const [canTranscribe] = useState(speechSupported);

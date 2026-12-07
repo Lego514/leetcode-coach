@@ -69,8 +69,7 @@ test('puts the main measures first, with jump links and the weekly cards folded'
     'Explaining',
     'Interview readiness',
     'Where you get stuck',
-    'Pattern map',
-    'Mastery by pattern',
+    'By pattern',
     'Weekly recap',
     'Sessions per week',
     '0 practice sessions in the past year',
@@ -79,8 +78,8 @@ test('puts the main measures first, with jump links and the weekly cards folded'
   const jumps = page.getByRole('navigation', { name: 'Jump to' }).getByRole('link');
   await expect(jumps).toHaveText(['Tree', 'Explaining', 'Readiness', 'Stuck', 'Patterns', 'Weekly']);
 
-  // 方格的說明收在方格那張卡標題旁的 ⓘ，一開始看不到
-  const mastery = page.getByRole('region', { name: 'Mastery by pattern' });
+  // 方格的說明收在題型那張卡標題旁的 ⓘ，一開始看不到
+  const mastery = page.getByRole('region', { name: 'By pattern' });
   await expect(mastery).not.toContainText('Each square is a problem.');
   await openInfo(mastery);
   await expect(mastery).toContainText('Each square is a problem.');

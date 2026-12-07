@@ -313,7 +313,7 @@ export type Art = TreeStage | 'fruit' | 'flower' | 'leaf' | 'seedling' | 'bud';
 
 /**
  * 跟樹上同一套的小圖：慶祝訊息旁邊（樹長到的階段、征服的果實、精通的花、會了的葉子），
- * 和題型地圖每一格的等級（還沒開始是藍圖的一個點、入門是小芽、會了是葉子、精通開花）
+ * 和進度頁各題型的等級（還沒開始是藍圖的一個點、入門是小芽、會了是葉子、精通開花）
  */
 export function ArtIcon({ art, className = 'win-icon' }: { art: Art; className?: string }) {
   let viewBox: string;
