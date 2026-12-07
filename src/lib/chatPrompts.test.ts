@@ -54,5 +54,12 @@ describe('chat prompts', () => {
     expect(prompt).toContain('<notes>\nTitle: Pipeline fix');
     expect(prompt).toContain('Do not invent events, numbers, or names');
     expect(behavioralChatPrompt({ ...behavioral, story: undefined })).not.toContain('<notes>');
+    expect(prompt).toContain('speech recognition');
+
+    // 用打字回答的：不說是語音辨識，請它當成會講出來的話
+    const typed = behavioralChatPrompt({ ...behavioral, typed: true });
+    expect(typed).toContain('my answer typed instead of spoken');
+    expect(typed).not.toContain('speech recognition');
+    expect(typed).toContain('Writing time: 1:20');
   });
 });

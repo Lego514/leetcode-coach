@@ -63,7 +63,11 @@ ${buildUserMessage(request)}`;
 /** 行為面試回饋：STAR 五個重點、要改的句子、照 STAR 改寫但不編造事實 */
 export function behavioralChatPrompt(request: BehavioralFeedbackRequest): string {
   const lang = LANGUAGE_NAMES[request.language];
-  return `I'm preparing for the behavioral round of US tech interviews, and telling a clear, specific story out loud in English is the skill I most want to improve. Below is the question, a transcript of my spoken answer, and sometimes the STAR notes I prepared beforehand. ${SPEECH_NOTE} Judge the spoken answer, not the notes; use the notes only to understand the story and to point out important details I prepared but left out.
+  // 用打字回答的：不是語音辨識，照我會講出來的話來看
+  const answer = request.typed
+    ? `Below is the question, my answer typed instead of spoken, and sometimes the STAR notes I prepared beforehand. ${TYPED_NOTE}`
+    : `Below is the question, a transcript of my spoken answer, and sometimes the STAR notes I prepared beforehand. ${SPEECH_NOTE}`;
+  return `I'm preparing for the behavioral round of US tech interviews, and telling a clear, specific story out loud in English is the skill I most want to improve. ${answer} Judge the answer, not the notes; use the notes only to understand the story and to point out important details I prepared but left out.
 
 Score my answer on five points, each 0 (missing), 1 (present but vague, too long, or unclear), or 2 (clear and specific). "The candidate" below means me:
 ${BEHAVIORAL_RUBRIC}

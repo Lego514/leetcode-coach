@@ -31,6 +31,8 @@ export function formatSeconds(seconds: number): string {
 
 /** 打字代替講出來的講解：告訴模型這不是語音辨識的逐字稿 */
 export const TYPED_NOTE = 'Typed, not spoken: the candidate wrote this explanation instead of saying it out loud.';
+/** 行為面試的回答用打的 */
+export const TYPED_ANSWER_NOTE = 'Typed, not spoken: the candidate wrote this answer instead of saying it out loud.';
 
 export function buildUserMessage(request: FeedbackRequest): string {
   const { problem } = request;
@@ -48,7 +50,7 @@ export function buildUserMessage(request: FeedbackRequest): string {
 export function buildBehavioralMessage(request: BehavioralFeedbackRequest): string {
   const lines = [
     `Question: ${request.question}`,
-    `Speaking time: ${formatSeconds(request.seconds)}`,
+    ...(request.typed ? [TYPED_ANSWER_NOTE, `Writing time: ${formatSeconds(request.seconds)}`] : [`Speaking time: ${formatSeconds(request.seconds)}`]),
     `Feedback language: ${LANGUAGE_NAMES[request.language]}`,
   ];
   const { story } = request;

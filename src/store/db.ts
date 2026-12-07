@@ -135,6 +135,8 @@ export interface RehearsalRecord {
   covered: BehavioralPoint[];
   /** 1 講得很順、2 有卡住、3 講不出來 */
   clarity?: Clarity;
+  /** 用打字代替講出來（不方便出聲的時候）：transcript 是打的字 */
+  typed?: true;
   transcript?: string;
   feedback?: BehavioralFeedback;
   /** 自己貼回來的 ChatGPT 或 Claude 回覆 */

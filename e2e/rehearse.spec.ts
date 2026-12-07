@@ -81,6 +81,10 @@ test('answers a behavioral question out loud with a story, checks it, and gets A
   await page.getByLabel('Theme').selectOption('failure');
   await expect(page.getByLabel('Answer with')).toHaveValue(/.+/);
   await expect(page.getByLabel('Answer with').locator('option:checked')).toHaveText('Pipeline fix');
+  // 跟模擬面試一樣：一行摘要，錄音和逐字稿收在「調整」
+  const facts = page.locator('.mock-summary').getByRole('listitem');
+  await expect(facts).toHaveText(['1.5–2.5 min', 'Out loud', 'Recording', /^No transcript/]);
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
   await page.getByLabel('Record audio (stays on this device)').uncheck();
   // 逐字稿要自己打開（聲音會送到 Google），旁邊寫清楚
   const transcribe = page.getByRole('checkbox', { name: 'Show a live English transcript' });
@@ -90,6 +94,8 @@ test('answers a behavioral question out loud with a story, checks it, and gets A
   await page.getByRole('button', { name: 'Start answering' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Answer out loud' })).toBeVisible();
+  // 回答時一直看得到 STAR 四段
+  await expect(page.getByRole('region', { name: 'Answer with STAR' }).getByRole('term')).toHaveText(['Situation', 'Task', 'Action', 'Result']);
   await speak(page, 'We had nightly jobs failing so I traced the race and I added retries and it got better');
   await expect(page.getByRole('region', { name: 'Live transcript' })).toContainText('I traced the race');
   await page.getByRole('button', { name: 'I’m done' }).click();
@@ -112,4 +118,32 @@ test('answers a behavioral question out loud with a story, checks it, and gets A
   const practice = page.getByRole('region', { name: 'Practice out loud' });
   await expect(practice).toContainText('Pipeline fix');
   await expect(practice).toContainText('8 / 10');
+});
+
+// 不方便出聲的地方可以打字回答：記住這個選擇，送 AI 時說是打的，不算語速和口頭禪
+test('types a behavioral answer instead of speaking it, and the choice is remembered', async ({ page }) => {
+  await page.goto('/#/stories/practice');
+  await page.getByRole('button', { name: 'Adjust', exact: true }).click();
+  await page.getByRole('group', { name: 'How' }).getByRole('button', { name: 'Typed' }).click();
+  const facts = page.locator('.mock-summary').getByRole('listitem');
+  await expect(facts).toHaveText(['5 minutes', 'Typed']);
+  await expect(page.getByLabel('Record audio (stays on this device)')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start answering' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Type your answer' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Answer with STAR' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'Type your answer in English' }).fill('Our release slipped, so I owned the fix and we shipped two days later.');
+  await page.getByRole('button', { name: 'I’m done' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: 'How did it go?' })).toBeVisible();
+  const typed = page.getByRole('region', { name: 'What you typed' });
+  await expect(typed).toContainText('“I” 1 time, “we” 2 times.');
+  await expect(typed).not.toContainText(/filler/i);
+  await page.getByRole('button', { name: 'Save practice' }).click();
+  await expect(page.locator('.toast')).toContainText('Practice saved');
+  await expect(page.getByRole('region', { name: 'Practice out loud' }).locator('.chip', { hasText: 'Typed' })).toBeVisible();
+
+  // 下次打開還是打字
+  await page.goto('/#/stories/practice');
+  await expect(page.locator('.mock-summary').getByRole('listitem')).toHaveText(['5 minutes', 'Typed']);
 });

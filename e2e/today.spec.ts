@@ -113,6 +113,25 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
     await expect(page.locator('.tabbar')).toBeVisible();
   });
+
+  // 模擬面試和行為面試計時的時候也收起分頁列，用「離開」出去（照樣先問）
+  test('hides the tab bar while a mock or a behavioral answer is timing', async ({ page }) => {
+    await page.goto('/#/mock?problem=1&kind=explain');
+    await expect(page.locator('.tabbar')).toBeVisible();
+    await page.getByRole('button', { name: 'Start timer' }).click();
+    await expect(page.locator('.tabbar')).toBeHidden();
+    await page.getByRole('button', { name: 'Leave', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Leave this mock interview?' }).getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    await expect(page.locator('.tabbar')).toBeVisible();
+
+    await page.goto('/#/stories/practice');
+    await page.getByRole('button', { name: 'Start answering' }).click();
+    await expect(page.locator('.tabbar')).toBeHidden();
+    await page.getByRole('button', { name: 'Leave', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Leave this practice?' }).getByRole('button', { name: 'Leave without saving' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Behavioral interviews' })).toBeVisible();
+  });
 });
 
 test('records problems outside the daily list, adding missing ones first', async ({ page }) => {

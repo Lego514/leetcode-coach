@@ -212,6 +212,7 @@ erDiagram
     string questionId "behavioral question"
     string storyId FK "optional"
     json feedback "AI scores"
+    bool typed "typed instead of spoken"
   }
   card {
     string id PK

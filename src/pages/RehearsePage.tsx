@@ -4,10 +4,19 @@ import { BEHAVIORAL_POINTS, type BehavioralPoint } from '../../shared/constants'
 import type { BehavioralFeedback } from '../../shared/protocol';
 import { BehavioralFeedbackPanel } from '../components/BehavioralFeedback';
 import { ChatPromptPanel } from '../components/ChatPromptPanel';
+import { LeaveGuard } from '../components/LeaveGuard';
 import { BlobAudio } from '../components/BlobAudio';
 import { useToast } from '../components/toast';
-import { PageHead, Sheet } from '../components/ui';
-import { BEHAVIORAL_QUESTIONS, BEHAVIORAL_THEMES, STAR_PARTS, type BehavioralQuestion, type BehavioralTheme } from '../data/behavioral';
+import { ClockIcon, KeyboardIcon, RecordIcon, TranscriptIcon } from '../components/SetupIcons';
+import { ChevronDownIcon, MicIcon, PageHead, PlayPauseIcon, Sheet } from '../components/ui';
+import {
+  BEHAVIORAL_QUESTIONS,
+  BEHAVIORAL_THEMES,
+  STAR_PARTS,
+  STAR_PHRASES,
+  type BehavioralQuestion,
+  type BehavioralTheme,
+} from '../data/behavioral';
 import { useI18n } from '../i18n';
 import { behavioralChatPrompt } from '../lib/chatPrompts';
 import { formatDuration, toDay } from '../lib/dates';
@@ -16,19 +25,26 @@ import { speechSupported, useSpeechTranscript } from '../lib/speech';
 import { drawQuestion, pronounCounts } from '../lib/stories';
 import { transcriptStats } from '../lib/transcript';
 import { saveRehearsal } from '../store/actions';
+import { lastExplainHow, lastTranscriptChoice, rememberExplainHow, rememberTranscriptChoice, type ExplainHow } from '../store/mockPrefs';
 import type { Clarity, StoryRecord } from '../store/db';
 import { useStories } from '../store/queries';
 
 /** 抓 1.5 到 2.5 分鐘；超過 2.5 分鐘標成超時 */
 const LIMIT_SEC = 150;
+/** 用打字回答比講的慢：抓 5 分鐘（跟講解練習打字一樣） */
+const TYPED_LIMIT_SEC = 300;
 
 interface Setup {
   question: BehavioralQuestion;
   story: StoryRecord | null;
   withAudio: boolean;
   withTranscript: boolean;
+  /** 用打字代替講出來（不方便出聲的時候）：不錄音、不開語音辨識 */
+  typed: boolean;
   startedAt: string;
 }
+
+const limitOf = (setup: Pick<Setup, 'typed'>) => (setup.typed ? TYPED_LIMIT_SEC : LIMIT_SEC);
 
 interface Spoken {
   usedSec: number;
@@ -38,10 +54,18 @@ interface Spoken {
 
 /** 練習講一題行為面試：抽題、選故事、計時用英文講，講完看逐字稿、自評和 AI 回饋 */
 export function RehearsePage() {
+  const { t } = useI18n();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [spoken, setSpoken] = useState<Spoken | null>(null);
   if (!setup) return <RehearseSetup onStart={setSetup} />;
-  if (!spoken) return <RehearseSession key={setup.startedAt} setup={setup} onFinish={setSpoken} />;
+  if (!spoken)
+    return (
+      <>
+        <RehearseSession key={setup.startedAt} setup={setup} onFinish={setSpoken} />
+        {/* 回答到一半換頁（手機上的「離開」、側邊欄）先確認 */}
+        <LeaveGuard title={t.leave.rehearseTitle} message={t.leave.rehearseMessage} leaveLabel={t.leave.mockLeave} />
+      </>
+    );
   return (
     <RehearseReview
       setup={setup}
@@ -77,8 +101,15 @@ function RehearseSetup({ onStart }: { onStart: (setup: Setup) => void }) {
   const [question, setQuestion] = useState<BehavioralQuestion | undefined>(() => linked.question ?? drawQuestion(questionsOf(linked.theme)));
   const [storyId, setStoryId] = useState<string | null>(linked.storyId);
   const [withAudio, setWithAudio] = useState(true);
-  // 跟模擬面試一樣預設不開：Chrome 會把聲音送到 Google 轉文字，要自己決定
-  const [withTranscript, setWithTranscript] = useState(false);
+  // 跟模擬面試一樣預設不開（Chrome 會把聲音送到 Google 轉文字，要自己決定），也記住同一個選擇
+  const [withTranscript, setWithTranscript] = useState(lastTranscriptChoice);
+  // 用說的還是打字：跟講解練習記住同一個（不方便出聲的地方，兩種練習都一樣）
+  const [how, setHow] = useState<ExplainHow>(lastExplainHow);
+  const [adjusting, setAdjusting] = useState(false);
+  const typed = how === 'type';
+  const canTranscribe = speechSupported();
+  const transcriptOn = canTranscribe && withTranscript;
+  const s = t.mock.summary;
 
   // 換一題時故事回到預設（這一題主題的第一個）；從故事頁來的，留著那個故事
   const draw = (next: BehavioralTheme | 'all', previous?: string) => {
@@ -98,7 +129,7 @@ function RehearseSetup({ onStart }: { onStart: (setup: Setup) => void }) {
       <p className="back-link">
         <Link to="/stories">← {t.stories.back}</Link>
       </p>
-      <PageHead title={r.title} lede={r.lede} info={r.info} />
+      <PageHead title={r.title} lede={typed ? r.ledeTyped(TYPED_LIMIT_SEC / 60) : r.lede} info={r.info} />
       <div className="stack">
         <Sheet title={r.questionTitle} id="rehearse-question">
           <div className="sheet-body stack" style={{ gap: 14 }}>
@@ -176,39 +207,124 @@ function RehearseSetup({ onStart }: { onStart: (setup: Setup) => void }) {
           </div>
         </Sheet>
 
-        <div className="stack" style={{ gap: 10 }}>
-          <label className="check">
-            <input type="checkbox" checked={withAudio} onChange={(e) => setWithAudio(e.target.checked)} />
-            {r.withAudio}
-          </label>
-          <div>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={withTranscript}
-                disabled={!speechSupported()}
-                aria-describedby={speechSupported() ? 'rehearse-transcript-hint' : undefined}
-                onChange={(e) => setWithTranscript(e.target.checked)}
-              />
-              {speechSupported() ? r.withTranscript : r.noTranscript}
-            </label>
-            {speechSupported() && (
-              <p className="field-hint" id="rehearse-transcript-hint" style={{ marginTop: 4 }}>
-                {t.mock.transcriptHint}
-              </p>
-            )}
+        {/* 跟模擬面試的設定一樣：一行摘要和「開始回答」，要改再打開「調整」 */}
+        <Sheet title={r.setupTitle} id="rehearse-setup">
+          <div className="sheet-body stack" style={{ gap: 16 }}>
+            <div className="mock-summary">
+              <div className="mock-summary-text">
+                <ul className="mock-summary-facts" aria-label={s.label}>
+                  <li>
+                    <ClockIcon />
+                    {typed ? s.minutes(TYPED_LIMIT_SEC / 60) : r.spokenTime}
+                  </li>
+                  <li>
+                    {typed ? <KeyboardIcon /> : <MicIcon />}
+                    {t.mock.hows[how]}
+                  </li>
+                  {!typed && (
+                    <li data-off={!withAudio || undefined}>
+                      <RecordIcon />
+                      {withAudio ? s.audio.on : s.audio.off}
+                    </li>
+                  )}
+                  {!typed && (
+                    <li data-off={!transcriptOn || undefined}>
+                      <TranscriptIcon />
+                      {transcriptOn ? s.transcript.on : s.transcript.off}
+                      {!transcriptOn && <span className="chip chip-ai">{s.transcript.noAi}</span>}
+                    </li>
+                  )}
+                </ul>
+              </div>
+              <button
+                type="button"
+                className="btn btn-small btn-quiet mock-adjust-toggle fold-toggle"
+                aria-expanded={adjusting}
+                aria-controls="rehearse-adjust"
+                onClick={() => setAdjusting((open) => !open)}
+              >
+                {t.mock.adjust}
+                <ChevronDownIcon />
+              </button>
+            </div>
+
+            <div id="rehearse-adjust" className="stack mock-adjust fold-body" style={{ gap: 16 }} hidden={!adjusting}>
+              <div className="field">
+                <span className="field-label" id="rehearse-how-label">
+                  {t.mock.how}
+                </span>
+                <div className="segmented" role="group" aria-labelledby="rehearse-how-label">
+                  {(['speak', 'type'] as const).map((h) => (
+                    <button
+                      key={h}
+                      type="button"
+                      aria-pressed={how === h}
+                      onClick={() => {
+                        setHow(h);
+                        rememberExplainHow(h);
+                      }}
+                    >
+                      {t.mock.hows[h]}
+                    </button>
+                  ))}
+                </div>
+                {typed && <span className="field-hint">{t.mock.typedHint(TYPED_LIMIT_SEC / 60)}</span>}
+              </div>
+              {/* 用打字的不錄音、不開語音辨識 */}
+              {!typed && (
+                <>
+                  <label className="check">
+                    <input type="checkbox" checked={withAudio} onChange={(e) => setWithAudio(e.target.checked)} />
+                    {r.withAudio}
+                  </label>
+                  <div>
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={transcriptOn}
+                        disabled={!canTranscribe}
+                        aria-describedby={canTranscribe ? 'rehearse-transcript-hint' : undefined}
+                        onChange={(e) => {
+                          setWithTranscript(e.target.checked);
+                          rememberTranscriptChoice(e.target.checked);
+                        }}
+                      />
+                      {canTranscribe ? r.withTranscript : r.noTranscript}
+                      {canTranscribe && <span className="chip chip-ai">{t.mock.transcriptForAi}</span>}
+                    </label>
+                    {canTranscribe && (
+                      <p className="field-hint" id="rehearse-transcript-hint" style={{ marginTop: 4 }}>
+                        {t.mock.transcriptHint}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!question}
+                onClick={() =>
+                  question &&
+                  onStart({
+                    question,
+                    story,
+                    withAudio: !typed && withAudio,
+                    withTranscript: !typed && transcriptOn,
+                    typed,
+                    startedAt: new Date().toISOString(),
+                  })
+                }
+              >
+                <PlayPauseIcon running={false} />
+                {r.start}
+              </button>
+            </div>
           </div>
-          <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!question}
-              onClick={() => question && onStart({ question, story, withAudio, withTranscript, startedAt: new Date().toISOString() })}
-            >
-              {r.start}
-            </button>
-          </div>
-        </div>
+        </Sheet>
       </div>
     </div>
   );
@@ -235,12 +351,15 @@ function StoryNotes({ story, open = false }: { story: StoryRecord; open?: boolea
 function RehearseSession({ setup, onFinish }: { setup: Setup; onFinish: (spoken: Spoken) => void }) {
   const { t, locale } = useI18n();
   const r = t.rehearse;
+  const navigate = useNavigate();
   const { elapsedSec, start, pause } = useStopwatch();
   const recorder = useRecorder();
   const { start: startRecording, stop: stopRecording } = recorder;
   const speech = useSpeechTranscript();
   const { start: startSpeech, stop: stopSpeech } = speech;
   const [finishing, setFinishing] = useState(false);
+  // 用打字回答：照 STAR 的順序打出來
+  const [typedText, setTypedText] = useState('');
   const started = useRef(false);
 
   useEffect(() => {
@@ -255,37 +374,42 @@ function RehearseSession({ setup, onFinish }: { setup: Setup; onFinish: (spoken:
     if (finishing) return;
     setFinishing(true);
     const ms = pause();
-    const [audio, transcript] = await Promise.all([stopRecording(), setup.withTranscript ? stopSpeech() : Promise.resolve(null)]);
+    const [audio, transcript] = await Promise.all([
+      stopRecording(),
+      setup.typed ? Promise.resolve(typedText) : setup.withTranscript ? stopSpeech() : Promise.resolve(null),
+    ]);
     onFinish({ usedSec: Math.round(ms / 1000), audio, transcript });
   }
 
-  const over = elapsedSec > LIMIT_SEC;
+  const limit = limitOf(setup);
+  const over = elapsedSec > limit;
   const live = `${speech.finalText} ${speech.interim}`.trim();
   return (
     <div className="page">
-      <PageHead title={r.speaking}>
+      <PageHead title={setup.typed ? r.writing : r.speaking}>
         <p className="rehearse-big-question" lang="en">
           {setup.question.en}
         </p>
         {locale === 'zh-TW' && <p className="question-zh">{setup.question.zh}</p>}
       </PageHead>
-      <div className="stack">
+      {/* mock-running：手機上計時時收起分頁列（跟模擬面試一樣），離開用下面的按鈕 */}
+      <div className="stack mock-running">
         <section className="sheet sheet-body" aria-label={t.common.timer}>
           <div className="timer">
             <span className="timer-value" data-over={over}>
               {formatDuration(elapsedSec)}
             </span>
-            <span className="timer-limit">{over ? r.over : r.target}</span>
+            <span className="timer-limit">{setup.typed ? (over ? r.typedOver(limit / 60) : r.typedTarget(limit / 60)) : over ? r.over : r.target}</span>
           </div>
           <div
             className="timer-track"
             role="progressbar"
             aria-valuemin={0}
-            aria-valuemax={LIMIT_SEC}
-            aria-valuenow={Math.min(elapsedSec, LIMIT_SEC)}
-            aria-label={r.target}
+            aria-valuemax={limit}
+            aria-valuenow={Math.min(elapsedSec, limit)}
+            aria-label={setup.typed ? r.typedTarget(limit / 60) : r.target}
           >
-            <div className="timer-fill" data-over={over} style={{ width: `${Math.min(100, (elapsedSec / LIMIT_SEC) * 100)}%` }} />
+            <div className="timer-fill" data-over={over} style={{ width: `${Math.min(100, (elapsedSec / limit) * 100)}%` }} />
           </div>
           {recorder.error && <p className="form-error">{t.errors.recorder[recorder.error]}</p>}
           {speech.error && <p className="form-error">{t.errors.speech[speech.error]}</p>}
@@ -293,8 +417,31 @@ function RehearseSession({ setup, onFinish }: { setup: Setup; onFinish: (spoken:
             <button type="button" className="btn btn-primary" disabled={finishing} onClick={() => void finish()}>
               {r.done}
             </button>
+            {/* 換到固定的頁面，離開前照樣先確認（RehearsePage 的 LeaveGuard） */}
+            <button type="button" className="btn btn-quiet practice-leave" disabled={finishing} onClick={() => navigate('/stories')}>
+              {t.practice.leave}
+            </button>
           </div>
         </section>
+        {setup.typed && (
+          <Sheet title={r.typedTitle} id="rehearse-typed" note={t.mock.typedWords(transcriptStats(typedText, 0).words)}>
+            <div className="sheet-body">
+              <label className="visually-hidden" htmlFor="rehearse-typed-input">
+                {r.typedLabel}
+              </label>
+              <textarea
+                id="rehearse-typed-input"
+                className="textarea"
+                rows={10}
+                lang="en"
+                autoFocus
+                value={typedText}
+                placeholder={STAR_PHRASES.situation[0].en}
+                onChange={(e) => setTypedText(e.target.value)}
+              />
+            </div>
+          </Sheet>
+        )}
         {setup.withTranscript && (
           <Sheet title={r.liveTranscript} id="rehearse-live">
             <p className="sheet-body prose-block" lang="en" aria-live="polite">
@@ -302,9 +449,27 @@ function RehearseSession({ setup, onFinish }: { setup: Setup; onFinish: (spoken:
             </p>
           </Sheet>
         )}
+        <StarScaffold />
         {setup.story && <StoryNotes story={setup.story} />}
       </div>
     </div>
+  );
+}
+
+/** 回答時一直看得到的 STAR 骨架：每一段一句英文開頭（故事頁也有同一組句子） */
+function StarScaffold() {
+  const { t } = useI18n();
+  return (
+    <Sheet title={t.rehearse.starTitle} id="rehearse-star">
+      <dl className="sheet-body star-scaffold">
+        {STAR_PARTS.map((part) => (
+          <div key={part}>
+            <dt>{t.stories.parts[part].name}</dt>
+            <dd lang="en">{STAR_PHRASES[part][0].en}</dd>
+          </div>
+        ))}
+      </dl>
+    </Sheet>
   );
 }
 
@@ -320,7 +485,8 @@ function RehearseReview({ setup, spoken, onAgain }: { setup: Setup; spoken: Spok
   const [chatReply, setChatReply] = useState('');
   const [saving, setSaving] = useState(false);
   const text = transcript.trim();
-  const stats = useMemo(() => transcriptStats(text, spoken.usedSec), [text, spoken.usedSec]);
+  // 打字的沒有語速可講（給 0 秒就不算）
+  const stats = useMemo(() => transcriptStats(text, setup.typed ? 0 : spoken.usedSec), [text, setup.typed, spoken.usedSec]);
   const pronouns = useMemo(() => pronounCounts(text), [text]);
 
   const toggle = (point: BehavioralPoint) =>
@@ -333,9 +499,10 @@ function RehearseReview({ setup, spoken, onAgain }: { setup: Setup; spoken: Spok
       ...(setup.story ? { storyId: setup.story.id } : {}),
       day: toDay(new Date(setup.startedAt)),
       startedAt: setup.startedAt,
-      limitSec: LIMIT_SEC,
+      limitSec: limitOf(setup),
       usedSec: spoken.usedSec,
       covered,
+      ...(setup.typed ? { typed: true as const } : {}),
       ...(clarity ? { clarity } : {}),
       ...(text ? { transcript: text } : {}),
       ...(feedback ? { feedback } : {}),
@@ -352,10 +519,11 @@ function RehearseReview({ setup, spoken, onAgain }: { setup: Setup; spoken: Spok
     ...(story ? { story: { title: story.title, situation: story.situation, task: story.task, action: story.action, result: story.result } } : {}),
     transcript: text,
     seconds: spoken.usedSec,
+    ...(setup.typed ? { typed: true } : {}),
   };
   return (
     <div className="page">
-      <PageHead title={r.reviewTitle} lede={r.reviewLede(formatDuration(spoken.usedSec))}>
+      <PageHead title={r.reviewTitle} lede={(setup.typed ? r.reviewLedeTyped : r.reviewLede)(formatDuration(spoken.usedSec))}>
         <p className="question-en" lang="en">
           {setup.question.en}
         </p>
@@ -369,10 +537,14 @@ function RehearseReview({ setup, spoken, onAgain }: { setup: Setup; spoken: Spok
           </Sheet>
         )}
 
-        <Sheet title={t.mock.transcriptTitle} id="rehearse-transcript" info={t.mock.transcriptReviewNote}>
+        <Sheet
+          title={setup.typed ? r.typedReviewTitle : t.mock.transcriptTitle}
+          id="rehearse-transcript"
+          info={setup.typed ? undefined : t.mock.transcriptReviewNote}
+        >
           <div className="sheet-body stack" style={{ gap: 12 }}>
             <label className="visually-hidden" htmlFor="rehearse-transcript-input">
-              {t.mock.transcriptLabel}
+              {setup.typed ? r.typedLabel : t.mock.transcriptLabel}
             </label>
             <textarea
               id="rehearse-transcript-input"
@@ -389,9 +561,12 @@ function RehearseReview({ setup, spoken, onAgain }: { setup: Setup; spoken: Spok
                   {t.mock.transcriptStats(stats.words, stats.wpm)}
                   {stats.wpm !== null && ` ${t.mock.pace(stats.wpm)}`}
                 </li>
-                <li>
-                  {stats.fillers.length > 0 ? t.mock.fillers(stats.fillers.map((f) => t.mock.fillerItem(f.word, f.count)).join(', ')) : t.mock.noFillers}
-                </li>
+                {/* 打字的不會有 um、uh：不算口頭禪 */}
+                {!setup.typed && (
+                  <li>
+                    {stats.fillers.length > 0 ? t.mock.fillers(stats.fillers.map((f) => t.mock.fillerItem(f.word, f.count)).join(', ')) : t.mock.noFillers}
+                  </li>
+                )}
                 <li data-warn={pronouns.we > pronouns.i || undefined}>
                   {r.pronouns(pronouns.i, pronouns.we)}
                   {pronouns.we > pronouns.i && ` ${r.tooMuchWe}`}

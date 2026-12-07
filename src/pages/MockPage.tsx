@@ -71,6 +71,7 @@ export function MockPage() {
       {phase.name === 'running' && (
         <MockSession
           session={phase.session}
+          leaveTo={returnTo ?? '/'}
           onFinish={(result) => setPhase({ name: 'review', session: phase.session, result })}
         />
       )}
@@ -91,8 +92,18 @@ export function MockPage() {
 
 /* ---------- 進行中 ---------- */
 
-function MockSession({ session, onFinish }: { session: Session; onFinish: (result: SessionResult) => void }) {
+function MockSession({
+  session,
+  leaveTo,
+  onFinish,
+}: {
+  session: Session;
+  /** 手機上的「離開」換到哪一頁（離開前照樣先確認） */
+  leaveTo: string;
+  onFinish: (result: SessionResult) => void;
+}) {
   const { t, locale } = useI18n();
+  const navigate = useNavigate();
   const { elapsedSec, running, start, pause } = useStopwatch();
   const recorder = useRecorder();
   const { start: startRecording, pause: pauseRecording, resume: resumeRecording, stop: stopRecording } = recorder;
@@ -169,7 +180,7 @@ function MockSession({ session, onFinish }: { session: Session; onFinish: (resul
         </div>
       </PageHead>
 
-      <div className="mock-layout">
+      <div className="mock-layout mock-running">
         <div className="stack">
           <section className="sheet sheet-body" aria-label={t.common.timer}>
             <div className="timer">
@@ -201,6 +212,10 @@ function MockSession({ session, onFinish }: { session: Session; onFinish: (resul
               </button>
               <button className="btn btn-primary" onClick={() => void finish()} disabled={finishing}>
                 {t.mock.finish}
+              </button>
+              {/* 手機上計時時收起了分頁列（styles.css 的 .mock-running），跟練習頁一樣留一個離開的按鈕 */}
+              <button type="button" className="btn btn-quiet practice-leave" onClick={() => navigate(leaveTo)} disabled={finishing}>
+                {t.practice.leave}
               </button>
             </div>
           </section>
@@ -298,11 +313,8 @@ function MockSession({ session, onFinish }: { session: Session; onFinish: (resul
             </Sheet>
           ) : (
             <>
-              <Sheet title={t.mock.scaffoldTitle} id="scaffold" info={t.mock.scaffoldNote}>
-                <pre className="sheet-body prose-block explain-scaffold" lang="en" style={{ margin: 0, fontFamily: 'inherit' }}>
-                  {EXPLANATION_SCAFFOLD}
-                </pre>
-              </Sheet>
+              {/* 用打字的時候架構放在右邊，跟打字的框並排；用說的時候放這裡 */}
+              {!session.typed && <ExplainScaffold />}
               <Sheet title={t.mock.checksTitle} id="explain-checks">
                 <ul className="sheet-body checklist stack" style={{ gap: 8 }}>
                   {EXPLAIN_CHECKS.map((c) => {
@@ -321,6 +333,7 @@ function MockSession({ session, onFinish }: { session: Session; onFinish: (resul
         </div>
 
         <div className="stack">
+          {session.typed && <ExplainScaffold />}
           {session.kind === 'full' && (
             <HintPanel
               problem={problem}
@@ -376,13 +389,16 @@ function MockSession({ session, onFinish }: { session: Session; onFinish: (resul
               </div>
             </Sheet>
           )}
-          <Sheet title={t.mock.tipsTitle} id="tips">
-            <ul className="sheet-body bullets">
-              {t.interview.tips.map((tip) => (
-                <li key={tip}>{tip}</li>
-              ))}
-            </ul>
-          </Sheet>
+          {/* 放聲思考是講話的技巧，用打字的時候不放 */}
+          {!session.typed && (
+            <Sheet title={t.mock.tipsTitle} id="tips">
+              <ul className="sheet-body bullets">
+                {t.interview.tips.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </Sheet>
+          )}
           <p className="sheet-note">
             {rich(t.mock.morePhrases, {
               link: (text) => (
@@ -395,6 +411,18 @@ function MockSession({ session, onFinish }: { session: Session; onFinish: (resul
         </div>
       </div>
     </>
+  );
+}
+
+/** 講解一題的五行架構（英文開頭句） */
+function ExplainScaffold() {
+  const { t } = useI18n();
+  return (
+    <Sheet title={t.mock.scaffoldTitle} id="scaffold" info={t.mock.scaffoldNote}>
+      <pre className="sheet-body prose-block explain-scaffold" lang="en" style={{ margin: 0, fontFamily: 'inherit' }}>
+        {EXPLANATION_SCAFFOLD}
+      </pre>
+    </Sheet>
   );
 }
 

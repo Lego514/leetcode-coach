@@ -5,6 +5,7 @@ import { LeaveGuard } from '../components/LeaveGuard';
 import { RecordForm } from '../components/RecordDialog';
 import { SolvingStepsSheet, StepWizard } from '../components/SolvingSteps';
 import { DifficultyTag, LeetCodeLink, PageHead, PlayPauseIcon, Sheet } from '../components/ui';
+import { useInView } from '../components/useInView';
 import { MOCK_MINUTES, type StepId } from '../data/interview';
 import { getPattern } from '../data/patterns';
 import type { Problem } from '../data/problems';
@@ -69,6 +70,9 @@ function PracticeSession({ problem }: { problem: Problem }) {
   const [step, setStep] = useState<StepId>('clarify');
   const [stuckStep, setStuckStep] = useState<StepId | null>(null);
   const hintsRef = useRef<HTMLDivElement>(null);
+  // 上面的大計時器看得到時，底部工具列不再寫一次時間（捲下去才出現）
+  const timerRef = useRef<HTMLElement>(null);
+  const timerInView = useInView(timerRef, !finished);
   const [board, setBoard] = useState<BoardOverlay | null>(null);
   const autoStarted = useRef(false);
 
@@ -166,30 +170,31 @@ function PracticeSession({ problem }: { problem: Problem }) {
       </PageHead>
 
       <div className="stack">
-        <section className="sheet sheet-body" aria-label={t.common.timer}>
-          <div className="timer">
-            <span className="timer-value" data-over={over}>
-              {formatDuration(elapsedSec)}
-            </span>
-            <span className="timer-limit">
-              {t.practice.target(MOCK_MINUTES[problem.difficulty])}
-              {over
-                ? t.practice.over(formatDuration(elapsedSec - targetSec))
-                : t.practice.left(formatDuration(targetSec - elapsedSec))}
-              {!running && !finished && t.practice.paused}
-            </span>
-          </div>
-          <div
-            className="timer-track"
-            role="progressbar"
-            aria-label={t.common.elapsed}
-            aria-valuemin={0}
-            aria-valuemax={targetSec}
-            aria-valuenow={Math.min(elapsedSec, targetSec)}
-          >
-            <div className="timer-fill" data-over={over} style={{ width: `${Math.min(100, (elapsedSec / targetSec) * 100)}%` }} />
-          </div>
-          {!finished && (
+        {/* 寫完了：時間寫在紀錄的標題旁（花了幾分鐘），大計時器收起來，紀錄才在第一屏 */}
+        {!finished && (
+          <section className="sheet sheet-body" aria-label={t.common.timer} ref={timerRef}>
+            <div className="timer">
+              <span className="timer-value" data-over={over}>
+                {formatDuration(elapsedSec)}
+              </span>
+              <span className="timer-limit">
+                {t.practice.target(MOCK_MINUTES[problem.difficulty])}
+                {over
+                  ? t.practice.over(formatDuration(elapsedSec - targetSec))
+                  : t.practice.left(formatDuration(targetSec - elapsedSec))}
+                {!running && t.practice.paused}
+              </span>
+            </div>
+            <div
+              className="timer-track"
+              role="progressbar"
+              aria-label={t.common.elapsed}
+              aria-valuemin={0}
+              aria-valuemax={targetSec}
+              aria-valuenow={Math.min(elapsedSec, targetSec)}
+            >
+              <div className="timer-fill" data-over={over} style={{ width: `${Math.min(100, (elapsedSec / targetSec) * 100)}%` }} />
+            </div>
             <div className="btn-row" style={{ marginTop: 16 }}>
               <button className="btn" onClick={togglePause}>
                 <PlayPauseIcon running={running} />
@@ -201,8 +206,8 @@ function PracticeSession({ problem }: { problem: Problem }) {
                 {t.practice.leave}
               </button>
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
         {finished && (
           <Sheet
@@ -258,7 +263,7 @@ function PracticeSession({ problem }: { problem: Problem }) {
         {/* 做題時固定在畫面下方：時間、我卡住了、完成，隨時按得到 */}
         {!finished && (
           <div className="practice-dock" role="group" aria-label={t.practice.dockLabel}>
-            <span className="practice-dock-time" data-over={over}>
+            <span className="practice-dock-time" data-over={over} data-hidden={timerInView || undefined} aria-hidden={timerInView || undefined}>
               {formatDuration(elapsedSec)}
             </span>
             <button
