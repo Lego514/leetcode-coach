@@ -8,8 +8,10 @@ test('caps reviews per day, lists what is next, and lets me pick one or do more'
   await page.getByRole('button', { name: 'Try it with demo data' }).click();
   await expect(page.getByText('You’re looking at demo data')).toBeVisible();
   const dueList = page.getByRole('region', { name: /^Due for review/ });
+  // 手機上今天頁只列前 3 題（其他的藏起來，getByRole 數不到）：直接數 li
+  const dueRows = dueList.locator('.due-rows > li');
   // 示範資料寫進去之後清單才排出來，等清單有題目再數（count() 不會等）
-  await expect.poll(() => dueList.getByRole('listitem').count()).toBeGreaterThan(5);
+  await expect.poll(() => dueRows.count()).toBeGreaterThan(5);
 
   // 上限 5 題：今天頁只列 5 題，其他的留到之後
   await openAdvancedSettings(page);
@@ -18,7 +20,7 @@ test('caps reviews per day, lists what is next, and lets me pick one or do more'
   await page.goto('/');
   // 示範資料今天已經複習過幾題，會先扣掉
   await expect(dueList).toContainText(/can wait/);
-  const left = await dueList.getByRole('listitem').count();
+  const left = await dueRows.count();
   expect(left).toBeGreaterThan(2);
   expect(left).toBeLessThanOrEqual(5);
 
@@ -61,8 +63,9 @@ test('asks me to rewrite problems I needed help with last time', async ({ page, 
   const dueList = page.getByRole('region', { name: /^Due for review/ });
   await openInfo(dueList);
   await expect(dueList).toContainText(/marked “Rewrite” needed a hint or the solution/);
-  const rewriteRow = dueList.getByRole('listitem').filter({ has: page.locator('.chip-rewrite') }).first();
-  await expect(rewriteRow).toBeVisible();
+  // 手機上今天頁只列前 3 題，要重寫的那題可能在後面（看得到的在複習頁的清單）
+  const rewriteRow = dueList.locator('.due-rows > li').filter({ has: page.locator('.chip-rewrite') }).first();
+  await expect(rewriteRow).toBeAttached();
   const rowTitle = (await rewriteRow.locator('.problem-title a').textContent())!.trim();
 
   await page.goto('/#/review');
@@ -101,4 +104,33 @@ test('opens the review page on the due problem picked on Today', async ({ page }
   await row.getByRole('link', { name: 'Review', exact: true }).click();
   await expect(page.locator('#review-title')).toHaveText(`${id}. ${title}`);
   expect(new URL(page.url()).hash).toBe(`#/review?problem=${id}`);
+});
+
+// 還沒有核心思路的題：打開筆記時直接寫一句（自動存進筆記），不用換頁；記得幾 % 跟今天頁同一種說法
+test('writes the key idea right on the review card when the problem has none', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try it with demo data' }).click();
+  await expect(page.getByText('You’re looking at demo data')).toBeVisible();
+  await page.goto('/#/review?problem=704');
+  await expect(page.locator('#review-title')).toHaveText('704. Binary Search');
+  await expect(page.locator('.review-card .detail-meta')).toContainText(/\d+% recall/);
+  await expect(page.getByRole('region', { name: /^Up next/ })).toContainText(/\d+% recall/);
+  await page.getByRole('button', { name: 'Just recall it' }).click();
+  await page.getByRole('button', { name: 'Show my notes' }).click();
+  const idea = page.getByLabel('Key idea in one line');
+  await idea.fill('Halve the range each step; stop when l > r');
+  await expect(page.getByText(/^Saved/)).toBeVisible();
+  // 寫好了欄位也不會跳掉
+  await expect(idea).toHaveValue('Halve the range each step; stop when l > r');
+  await page.getByRole('button', { name: /^Remembered it/ }).click();
+
+  await page.goto('/#/problems/704');
+  await expect(page.getByLabel('Key idea in one line')).toHaveValue('Halve the range each step; stop when l > r');
+});
+
+// 本來就沒有要複習的：下一步是今天的第一題新題
+test('offers the first new problem when nothing is due', async ({ page }) => {
+  await page.goto('/#/review');
+  await expect(page.getByRole('heading', { name: 'Nothing to review right now' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Next: \d+\. / })).toHaveAttribute('href', /^#\/practice\/\d+$/);
 });

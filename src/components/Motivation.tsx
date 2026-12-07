@@ -146,10 +146,6 @@ function ShieldRules({ id }: { id: string }) {
   );
 }
 
-/**
- * 今天頁最上面的一張卡：今天的目標（做 1 題或一回合卡片）、這週七天、連續天數保護、下一個目標，
- * 左邊是小的演算法樹，點進去看完整的
- */
 /** 「下一步」按鈕連到哪裡 */
 function nextStepTarget(step: NextStep): string {
   if (step.kind === 'review') return '/review';
@@ -157,12 +153,32 @@ function nextStepTarget(step: NextStep): string {
   return '/cards';
 }
 
+/** 「▶ 下一步：…」：今天的目標卡和複習做完的畫面共用 */
+export function NextStepLink({ step, small = false }: { step: NextStep; small?: boolean }) {
+  const { t } = useI18n();
+  const m = t.motivation;
+  const label = step.kind === 'review' ? m.nextReview(step.count) : step.kind === 'new' ? m.nextNew(step.problem.id, step.problem.title) : m.nextCards;
+  return (
+    <Link className={small ? 'btn btn-primary btn-small today-next' : 'btn btn-primary'} to={nextStepTarget(step)}>
+      <PlayPauseIcon running={false} />
+      {label}
+    </Link>
+  );
+}
+
+/**
+ * 今天頁最上面的一張卡：今天的目標（做 1 題或一回合卡片）、這週七天、連續天數保護、下一個目標，
+ * 左邊是小的演算法樹，點進去看完整的。
+ * 第一次打開（firstRun）時歡迎卡已經寫了第一步做什麼：這裡只留新題的小框、樹和卡皮巴拉，
+ * 「下一步」、連續天數、這週七天和下一個目標等記了第一題再出現
+ */
 export function TodayCard({
   portions,
   tasks,
   next: step,
+  firstRun = false,
   ...tree
-}: TreeProps & { portions: Portions; tasks: Omit<TodayTasks, 'checkedIn'>; next: NextStep | null }) {
+}: TreeProps & { portions: Portions; tasks: Omit<TodayTasks, 'checkedIn'>; next: NextStep | null; firstRun?: boolean }) {
   const { t, locale } = useI18n();
   const m = t.motivation;
   const { today } = tree;
@@ -208,8 +224,6 @@ export function TodayCard({
       </li>
     );
   };
-  const stepLabel =
-    step?.kind === 'review' ? m.nextReview(step.count) : step?.kind === 'new' ? m.nextNew(step.problem.id, step.problem.title) : m.nextCards;
 
   return (
     <section className="sheet streak-card" aria-labelledby="streak-title">
@@ -217,14 +231,14 @@ export function TodayCard({
         <h2 className="sheet-title" id="streak-title">
           {m.goalTitle}
         </h2>
-        {/* 打卡了、還沒做完時不寫：上面的「今日已打卡」和新題、複習的進度已經說了 */}
-        {status !== 'checkedIn' && (
+        {/* 打卡了、還沒做完時不寫：上面的「今日已打卡」和新題、複習的進度已經說了；第一次打開也不寫（還沒有連續天數可講） */}
+        {status !== 'checkedIn' && !firstRun && (
           <p className="sheet-note" data-done={status === 'allDone' || undefined}>
             {status === 'allDone' ? m.goalDone : state.streak > 0 ? m.goalTodo : m.goalStart}
           </p>
         )}
       </div>
-      <div className="sheet-body today-card" data-rules={rulesOpen || undefined}>
+      <div className="sheet-body today-card" data-rules={rulesOpen || undefined} data-first={firstRun || undefined}>
         {/* 第一屏就要看得到「現在做什麼」：進度旁邊是下一步的按鈕 */}
         <div className="today-top">
           <ul className="today-tasks" aria-label={m.tasksLabel}>
@@ -232,12 +246,7 @@ export function TodayCard({
             {tasks.newGoal > 0 && pill(tasks.newDone >= tasks.newGoal, m.newTasks(tasks.newDone, tasks.newGoal), '/#new')}
             {tasks.reviewGoal > 0 && pill(tasks.reviewDone >= tasks.reviewGoal, m.reviewTasks(tasks.reviewDone, tasks.reviewGoal), '/review')}
           </ul>
-          {step && (
-            <Link className="btn btn-primary btn-small today-next" to={nextStepTarget(step)}>
-              <PlayPauseIcon running={false} />
-              {stepLabel}
-            </Link>
-          )}
+          {step && !firstRun && <NextStepLink step={step} small />}
         </div>
         {tree.problems.length > 0 && (
           <div className="today-card-tree">
@@ -252,85 +261,89 @@ export function TodayCard({
         )}
         {/* 寬的畫面右上角是空的：放一隻大一點的卡皮巴拉和對話框；窄的畫面牠在樹下（見 styles.css） */}
         {companion && pose && <CompanionPet companion={companion} pose={pose} left={left} />}
-        <div className="today-card-stats">
-          {frozen.has(addDays(today, -1)) && (
-            <p className="streak-saved">
-              <ShieldIcon filled />
-              {m.frozeYesterday}
-            </p>
-          )}
-          {madeUp.has(addDays(today, -1)) && <p className="streak-saved">{m.madeUpYesterday}</p>}
-          <MakeUpOffer state={state} today={today} />
-          <p>{rich(m.streak(state.streak), { b: bold })}</p>
-          <div className="shield-row">
-            <span aria-hidden>{m.shieldsTitle}</span>
-            {Array.from({ length: MAX_FREEZES }, (_, i) => (
-              <ShieldIcon key={i} filled={i < state.freezes} />
-            ))}
-            <span className="visually-hidden">{m.shieldCount(state.freezes, MAX_FREEZES)}</span>
-            <button
-              type="button"
-              className="help-dot"
-              aria-expanded={rulesOpen}
-              aria-controls="shield-rules"
-              aria-label={m.shieldRules}
-              title={m.shieldRules}
-              onClick={() => setRulesOpen((open) => !open)}
-            >
-              ?
-            </button>
-          </div>
-          <p className="today-card-muted">
-            {state.freezes >= MAX_FREEZES ? m.freezesFull : state.practicedToday ? m.earnedToday : m.earnToday}
-          </p>
-        </div>
-        {rulesOpen && <ShieldRules id="shield-rules" />}
-        <ol className="streak-week today-card-week" aria-label={m.weekLabel}>
-          {week.map((day, i) => {
-            const s = stateOf(day);
-            return (
-              <li key={day} className="streak-day" data-state={s} aria-label={m.dayLabel(m.weekdays[i], m.dayStates[s])}>
-                <span className="streak-dot" aria-hidden>
-                  {s === 'frozen' && <ShieldIcon filled />}
-                  {(s === 'done' || s === 'madeUp') && (
-                    <svg className="streak-check" viewBox="0 0 24 24">
-                      <path d="m7.5 12.5 3 3 6-6.5" />
-                    </svg>
-                  )}
-                  {/* 還能補簽：再做一份就補上 */}
-                  {s === 'pending' && (
-                    <svg className="streak-plus" viewBox="0 0 24 24">
-                      <path d="M12 7.5v9M7.5 12h9" />
-                    </svg>
-                  )}
-                </span>
-                <span className="streak-weekday" aria-hidden>
-                  {m.weekdays[i]}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-        {milestone && (
-          // 小芽重寫出來也算：寫在滑鼠移上去的說明裡，畫面上只留一句
-          <p className="today-milestone" title={milestone.kind === 'pattern' && milestone.sprouts > 0 ? m.milestoneSprouts(milestone.sprouts) : undefined}>
-            {milestone.kind === 'pattern'
-              ? m.milestonePattern(milestone.needed, getPattern(milestone.pattern, locale).name, m.levels[milestone.level])
-              : m.milestoneReadiness(milestone.needed, milestone.percent)}
-          </p>
-        )}
-        <div className="today-card-actions">
-          <div className="btn-row">
-            {fading.length > 0 && (
-              <Link className="btn btn-small btn-primary" to="/review">
-                {t.tree.review(fading.length)}
-              </Link>
+        {!firstRun && (
+          <>
+            <div className="today-card-stats">
+              {frozen.has(addDays(today, -1)) && (
+                <p className="streak-saved">
+                  <ShieldIcon filled />
+                  {m.frozeYesterday}
+                </p>
+              )}
+              {madeUp.has(addDays(today, -1)) && <p className="streak-saved">{m.madeUpYesterday}</p>}
+              <MakeUpOffer state={state} today={today} />
+              <p>{rich(m.streak(state.streak), { b: bold })}</p>
+              <div className="shield-row">
+                <span aria-hidden>{m.shieldsTitle}</span>
+                {Array.from({ length: MAX_FREEZES }, (_, i) => (
+                  <ShieldIcon key={i} filled={i < state.freezes} />
+                ))}
+                <span className="visually-hidden">{m.shieldCount(state.freezes, MAX_FREEZES)}</span>
+                <button
+                  type="button"
+                  className="help-dot"
+                  aria-expanded={rulesOpen}
+                  aria-controls="shield-rules"
+                  aria-label={m.shieldRules}
+                  title={m.shieldRules}
+                  onClick={() => setRulesOpen((open) => !open)}
+                >
+                  ?
+                </button>
+              </div>
+              <p className="today-card-muted">
+                {state.freezes >= MAX_FREEZES ? m.freezesFull : state.practicedToday ? m.earnedToday : m.earnToday}
+              </p>
+            </div>
+            {rulesOpen && <ShieldRules id="shield-rules" />}
+            <ol className="streak-week today-card-week" aria-label={m.weekLabel}>
+              {week.map((day, i) => {
+                const s = stateOf(day);
+                return (
+                  <li key={day} className="streak-day" data-state={s} aria-label={m.dayLabel(m.weekdays[i], m.dayStates[s])}>
+                    <span className="streak-dot" aria-hidden>
+                      {s === 'frozen' && <ShieldIcon filled />}
+                      {(s === 'done' || s === 'madeUp') && (
+                        <svg className="streak-check" viewBox="0 0 24 24">
+                          <path d="m7.5 12.5 3 3 6-6.5" />
+                        </svg>
+                      )}
+                      {/* 還能補簽：再做一份就補上 */}
+                      {s === 'pending' && (
+                        <svg className="streak-plus" viewBox="0 0 24 24">
+                          <path d="M12 7.5v9M7.5 12h9" />
+                        </svg>
+                      )}
+                    </span>
+                    <span className="streak-weekday" aria-hidden>
+                      {m.weekdays[i]}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            {milestone && (
+              // 小芽重寫出來也算：寫在滑鼠移上去的說明裡，畫面上只留一句
+              <p className="today-milestone" title={milestone.kind === 'pattern' && milestone.sprouts > 0 ? m.milestoneSprouts(milestone.sprouts) : undefined}>
+                {milestone.kind === 'pattern'
+                  ? m.milestonePattern(milestone.needed, getPattern(milestone.pattern, locale).name, m.levels[milestone.level])
+                  : m.milestoneReadiness(milestone.needed, milestone.percent)}
+              </p>
             )}
-            <Link className="btn btn-small" to="/progress#algorithm-tree">
-              {t.tree.seeFull}
-            </Link>
-          </div>
-        </div>
+            <div className="today-card-actions">
+              <div className="btn-row">
+                {fading.length > 0 && (
+                  <Link className="btn btn-small btn-primary" to="/review">
+                    {t.tree.review(fading.length)}
+                  </Link>
+                )}
+                <Link className="btn btn-small" to="/progress#algorithm-tree">
+                  {t.tree.seeFull}
+                </Link>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

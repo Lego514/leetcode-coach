@@ -13,19 +13,17 @@ import { MicIcon, PageHead, Sheet } from '../components/ui';
 import type { Problem } from '../data/problems';
 import { useI18n } from '../i18n';
 import { bold, rich } from '../i18n/rich';
-import { getPattern, type PatternId } from '../data/patterns';
-import { inNewOrder, newOrderOf, problemsInList, skipPremium } from '../lib/catalog';
-import { adaptDifficulty, pickNewProblems, STRUGGLE_DAYS, stricterCap, strugglingPatterns, type NewPick } from '../lib/daily';
-import { addDays, startOfWeek, type Day } from '../lib/dates';
+import { getPattern } from '../data/patterns';
+import { newOrderOf } from '../lib/catalog';
+import type { NewPick } from '../lib/daily';
+import { startOfWeek, type Day } from '../lib/dates';
 import { explanationMark } from '../lib/explainProgress';
 import { nextStep, oneExplanationAway } from '../lib/motivation';
 import {
   capDue,
   dueProblems,
   finishDay,
-  newProblemsStartedOn,
   planToTarget,
-  problemsStartedOn,
   practiceAttempts,
   practicePortions,
   needsRewrite,
@@ -34,6 +32,7 @@ import {
 import { useCloud } from '../store/cloud';
 import { retentionOf } from '../store/progress';
 import { loadDemoData, useCanTryDemo } from '../store/demo';
+import { useNewProblemPlan } from '../store/newProblems';
 import { useSprint } from '../store/sprint';
 import type { AttemptMode, AttemptRecord } from '../store/db';
 import { useAttempts, useCardReviews, useCatalog, useMocks, useProgressMap, useRehearsals, useSettings, useToday } from '../store/queries';
@@ -42,6 +41,8 @@ const BANNER_KEY = 'coach:signin-banner-dismissed';
 /** 設定頁的欄位：連過去會捲到那裡、游標放在欄位上（SettingsPage 的 useFocusFromLink） */
 const TARGET_SETTING = '/settings#target-date';
 const DAILY_NEW_SETTING = '/settings#daily-new';
+/** 手機上今天頁只列幾題到期的複習（styles.css 的 .due-rows 要一樣） */
+const PHONE_DUE_ROWS = 3;
 
 function bannerDismissed(): boolean {
   try {
@@ -115,12 +116,8 @@ export function TodayPage() {
   const extraToday = extra.day === day ? extra.count : 0;
 
   const listName = t.lists.labels[settings.activeList];
-  // 新題的順序：照模式或 Grind 建議的順序（設定裡選）
-  const newOrder = newOrderOf(settings);
-  const listProblems = useMemo(
-    () => skipPremium(inNewOrder(problemsInList(catalog, settings.activeList), newOrder), settings.skipPremium, (id) => progress.has(id)),
-    [catalog, settings.activeList, newOrder, settings.skipPremium, progress],
-  );
+  const plan = useNewProblemPlan(extraToday);
+  const { listProblems, picks: newPicks, startedToday, untouched, moreAvailable } = plan;
   const dueNow = useMemo(() => dueProblems(catalog.problems, progress, day), [catalog, progress, day]);
   // 衝刺時，面試那天會忘記的題目提前到最後幾天複習
   const pulled = (sprintDay?.pulled ?? []).filter((p) => !dueNow.some((d) => d.id === p.id));
@@ -130,82 +127,31 @@ export function TodayPage() {
   const pulledIds = new Set(pulled.map((p) => p.id));
   const rewrites = due.filter((p) => needsRewrite(progress.get(p.id))).length;
 
-  // 不管是從今天頁、題庫還是「記錄其他題目」開始的新題，都算進每天的目標
-  const startedToday = newProblemsStartedOn(attempts ?? [], day);
-  const newRemaining = Math.max(0, settings.dailyNew + extraToday - startedToday);
   const newMode = settings.newMode ?? 'mixed';
-  // 最近常卡住的模式，和每個模式最後一次練習的日子（穿插時挑最久沒碰的）
-  const struggling = useMemo(
-    () => strugglingPatterns(attempts ?? [], (id) => catalog.byId.get(id), addDays(day, -STRUGGLE_DAYS), day),
-    [attempts, catalog, day],
-  );
-  const lastPracticed = useMemo(() => {
-    const last = new Map<PatternId, Day>();
-    for (const state of progress.values()) {
-      const pattern = catalog.byId.get(state.problemId)?.pattern;
-      if (pattern && (last.get(pattern) ?? '') < state.lastDay) last.set(pattern, state.lastDay);
-    }
-    return last;
-  }, [progress, catalog]);
-  // 用今天開始時的狀態排今天的新題：今天才第一次練的題目當作還沒做過，做完一題清單才不會整個換掉。
-  // 今天標記「以前刷過」的題目不算練習，照樣當作做過
-  const practicedFirstToday = useMemo(() => new Set(problemsStartedOn(attempts ?? [], day)), [attempts, day]);
-  // 做過微複習或開口練習的日子：上週回顧用（連續天數用下面的 portions）
-  const otherDays = useMemo(() => [...(cardReviews ?? []), ...(rehearsals ?? [])].map((r) => r.day), [cardReviews, rehearsals]);
-  // 每天練了幾份：連續天數、保護和補簽用（shared/streak.ts）
-  const portions = useMemo(() => practicePortions(attempts ?? [], cardReviews ?? [], rehearsals ?? []), [attempts, cardReviews, rehearsals]);
-  // 最近 Medium 常要看提示時，今天少排 Medium（設定可以關）；只會比使用者設的上限更嚴
-  const adaptation = useMemo(
-    () => adaptDifficulty(attempts ?? [], (id) => catalog.byId.get(id), day, settings.dailyNew),
-    [attempts, catalog, day, settings.dailyNew],
-  );
-  const adaptive = (settings.adaptiveDifficulty ?? true) && !sprint;
-  const adaptiveMedium = adaptive ? stricterCap(settings.maxMedium, adaptation.maxMedium) : settings.maxMedium;
-  const dayPlan = pickNewProblems({
-    list: listProblems,
-    started: (id) => progress.has(id) && !practicedFirstToday.has(id),
-    count: settings.dailyNew + extraToday,
-    mode: newMode,
-    focus: settings.focusPattern,
-    struggling,
-    lastPracticed,
-    grindOrder: newOrder === 'grind',
-    maxMedium: adaptiveMedium,
-    maxHard: adaptive ? stricterCap(settings.maxHard, adaptation.maxHard) : settings.maxHard,
-    // Easy 不夠補滿時，Medium 放寬回自己設的上限，題數才不會變少
-    relaxedMaxMedium: adaptiveMedium !== settings.maxMedium ? (settings.maxMedium ?? Infinity) : undefined,
-  });
-  const toppedUp = dayPlan.some((pick) => pick.reason === 'topUp');
-  const adaptNote =
-    adaptive && adaptation.state === 'easier'
-      ? toppedUp
-        ? t.today.adaptEasierTopUp(adaptation.solo, adaptation.total)
-        : t.today.adaptEasier(adaptation.solo, adaptation.total)
-      : adaptive && adaptation.state === 'ready' && settings.maxMedium !== undefined && settings.maxMedium < settings.dailyNew
-        ? t.today.adaptReady(adaptation.solo, adaptation.total)
-        : undefined;
-  // 衝刺時照衝刺的順序（公司題、還沒碰過的模式優先），數量照每天的時間
-  const newPicks: NewPick[] =
-    sprint && sprintDay
-      ? sprint.plan.queue.slice(0, sprintDay.newProblems.length + extraToday).map((pick) => ({ problem: pick.problem, reason: 'next' }))
-      : dayPlan.filter((pick) => !progress.has(pick.problem.id)).slice(0, newRemaining);
+  const adaptNote = plan.adapt
+    ? plan.adapt.state === 'easierTopUp'
+      ? t.today.adaptEasierTopUp(plan.adapt.solo, plan.adapt.total)
+      : plan.adapt.state === 'easier'
+        ? t.today.adaptEasier(plan.adapt.solo, plan.adapt.total)
+        : t.today.adaptReady(plan.adapt.solo, plan.adapt.total)
+    : undefined;
   const newProblems = newPicks.map((pick) => pick.problem);
   const showPatterns = settings.showPatterns ?? false;
   const pickNote = (pick: NewPick): string | undefined => {
     if (pick.reason === 'mix') return t.today.pick.mix;
     if (pick.reason === 'topUp') return t.today.pick.topUp;
     if (pick.reason !== 'reinforce') return undefined;
-    // 模式名稱不顯示時，也不在說明裡講出來
+    // 題型名稱不顯示時，也不在說明裡講出來
     return showPatterns ? t.today.pick.reinforceNamed(getPattern(pick.problem.pattern, locale).name) : t.today.pick.reinforce;
   };
   const focusName = settings.focusPattern ? getPattern(settings.focusPattern, locale).name : '';
-  const grindOrder = newOrder === 'grind';
+  const grindOrder = newOrderOf(settings) === 'grind';
   const roadmapNote = grindOrder ? t.today.grindOrder(listName) : t.today.roadmapOrder(listName);
   const mixedNote = grindOrder ? t.today.pick.mixedGrindOrder(listName) : t.today.pick.mixedOrder(listName);
   const listNote = newMode === 'roadmap' ? roadmapNote : mixedNote;
   const planNote =
     newMode === 'focus' && settings.focusPattern
-      ? dayPlan.some((pick) => pick.reason === 'focus')
+      ? plan.focusPicked
         ? t.today.pick.focusOrder(focusName)
         : t.today.pick.focusDone(focusName)
       : listNote;
@@ -213,8 +159,11 @@ export function TodayPage() {
   // 看得到的只有今天做了幾題；怎麼挑的題（清單的順序、自動調整難度）收在 ⓘ
   const newNote = sprintDay ? undefined : beyondGoal > 0 ? t.today.extraNote(beyondGoal) : startedToday > 0 ? t.today.startedToday(startedToday) : undefined;
   const newInfo = [sprintDay ? t.today.sprint.newNote : planNote, adaptNote].filter((line): line is string => Boolean(line));
-  const untouched = listProblems.filter((p) => !progress.has(p.id)).length;
-  const moreAvailable = sprint && sprintDay ? sprint.plan.queue.length > newProblems.length : untouched > newProblems.length;
+
+  // 做過微複習或開口練習的日子：上週回顧用（連續天數用下面的 portions）
+  const otherDays = useMemo(() => [...(cardReviews ?? []), ...(rehearsals ?? [])].map((r) => r.day), [cardReviews, rehearsals]);
+  // 每天練了幾份：連續天數、保護和補簽用（shared/streak.ts）
+  const portions = useMemo(() => practicePortions(attempts ?? [], cardReviews ?? [], rehearsals ?? []), [attempts, cardReviews, rehearsals]);
 
   const practiced = practiceAttempts(attempts ?? []);
   const todayAttempts = practiced.filter((a) => a.day === day);
@@ -353,6 +302,8 @@ export function TodayPage() {
           <TodayCard
             portions={portions}
             next={next}
+            // 還沒練過任何東西（題目、卡片、開口練習）：連續天數、這週七天先不畫
+            firstRun={firstRun && portions.size === 0}
             tasks={{
               newDone: startedToday,
               newGoal: startedToday + newProblems.length,
@@ -370,7 +321,8 @@ export function TodayPage() {
             放在今天的目標下面：手機上第一屏要先看得到「下一步」 */}
         {returning && (reminderSetup.step !== 'none' ? <ReminderBanner setup={reminderSetup} /> : <SignInBanner />)}
 
-        {returning && (
+        {/* 沒有到期的題就不放這張：目標卡也不畫「複習」的小框 */}
+        {returning && due.length > 0 && (
           <Sheet
             title={t.today.dueTitle}
             count={due.length}
@@ -385,16 +337,18 @@ export function TodayPage() {
               ) : undefined
             }
           >
-            {due.length === 0 ? (
-              <p className="sheet-empty">{t.today.dueEmpty}</p>
-            ) : (
-              <ul className="rows">
-                {due.map((p) => (
-                  <li key={p.id}>
-                    <ProblemRow problem={p} progress={progress.get(p.id)} today={day} marked showPattern dueList actions={rowActions(p, 'review', !pulledIds.has(p.id))} />
-                  </li>
-                ))}
-              </ul>
+            {/* 手機上只列前 3 題（styles.css 的 .due-rows），新題才不會被推到兩屏以下；其他的在複習頁 */}
+            <ul className="rows due-rows">
+              {due.map((p) => (
+                <li key={p.id}>
+                  <ProblemRow problem={p} progress={progress.get(p.id)} today={day} marked showPattern dueList actions={rowActions(p, 'review', !pulledIds.has(p.id))} />
+                </li>
+              ))}
+            </ul>
+            {due.length > PHONE_DUE_ROWS && (
+              <Link className="due-more" to="/review">
+                {t.today.dueMore(due.length - PHONE_DUE_ROWS)}
+              </Link>
             )}
           </Sheet>
         )}
@@ -450,15 +404,15 @@ export function TodayPage() {
           title={t.today.doneTitle}
           count={doneToday.length}
           id="done"
+          info={doneToday.length === 0 ? t.today.doneEmpty : undefined}
           actions={
             <button className="btn btn-small" onClick={() => setQuickRecord(true)}>
               {t.today.recordOther}
             </button>
           }
         >
-          {doneToday.length === 0 ? (
-            <p className="sheet-empty">{t.today.doneEmpty}</p>
-          ) : (
+          {/* 還沒有紀錄時只留標題、「記錄其他題目」和這週的次數；怎麼記錄收在 ⓘ */}
+          {doneToday.length > 0 && (
             <ul className="rows">
               {doneToday.map(({ problem: p, attempt }) => (
                 <li key={p.id}>

@@ -48,6 +48,8 @@ test('practice a new problem with hints, then review it once it is due', async (
   await expect(reference).toBeVisible();
   await page.getByRole('button', { name: /^Remembered it/ }).click();
   await expect(page.getByRole('heading', { name: 'Reviewed 1 problem today' })).toBeVisible();
+  // 複習做完：接著做今天的第一題新題，跟今天頁的「下一步」一樣
+  await expect(page.getByRole('link', { name: /^Next: \d+\. / })).toHaveAttribute('href', /^#\/practice\/\d+$/);
 });
 
 test('filters the problem list and keeps filters in the URL', async ({ page }) => {

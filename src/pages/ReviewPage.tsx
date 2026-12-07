@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { SaveStatus, useAutosave } from '../components/autosave';
+import { NextStepLink } from '../components/Motivation';
 import { useToast } from '../components/toast';
 import { ReviewForecast } from '../components/ReviewForecast';
 import { SpotArt } from '../components/SpotArt';
@@ -9,16 +11,17 @@ import { DifficultyTag, MicIcon, PageHead, Sheet } from '../components/ui';
 import { getPattern } from '../data/patterns';
 import type { Problem } from '../data/problems';
 import { useI18n } from '../i18n';
-import { rich } from '../i18n/rich';
 import { diffDays } from '../lib/dates';
 import { languageLabel } from '../lib/languages';
 import { RATINGS, recallOn, schedule, type Rating } from '../lib/srs';
 import { capDue, dueProblems, dueState, needsRewrite, reviewForecast, reviewsDoneOn } from '../lib/stats';
+import { nextStep } from '../lib/motivation';
 import { recallPercent } from '../lib/tree';
-import { recordAttempt } from '../store/actions';
+import { recordAttempt, saveNote } from '../store/actions';
 import type { ProgressRecord } from '../store/db';
+import { useNewProblemPlan } from '../store/newProblems';
 import { retentionOf } from '../store/progress';
-import { useAttempts, useCatalog, useNote, useProgressMap, useSettings, useToday } from '../store/queries';
+import { useAttempts, useCardReviews, useCatalog, useNote, useProgressMap, useSettings, useToday } from '../store/queries';
 
 export function ReviewPage() {
   const { t, fmt } = useI18n();
@@ -51,6 +54,11 @@ export function ReviewPage() {
   const first = ordered.find((p) => p.id === picked);
   const queue = first ? [first, ...ordered.filter((p) => p !== first)] : ordered;
   const current = queue[0];
+
+  // 複習做完（或本來就沒有要複習的）：接著做今天的第一題新題，或一回合卡片，跟今天頁的「下一步」一樣
+  const newPlan = useNewProblemPlan();
+  const cardsToday = (useCardReviews() ?? []).filter((r) => r.day === day).length;
+  const next = nextStep({ due: 0, newProblems: newPlan.picks.map((pick) => pick.problem), cardsToday });
 
   const nextDue = useMemo(() => {
     let min: string | null = null;
@@ -110,12 +118,15 @@ export function ReviewPage() {
                       : t.review.nothingDue}
                 </p>
                 <div className="btn-row" style={{ marginTop: 12 }}>
+                  {next && <NextStepLink step={next} />}
                   <Link className="btn" to="/">
                     {t.common.backToToday}
                   </Link>
-                  <Link className="btn" to="/mock">
-                    {t.review.doMock}
-                  </Link>
+                  {!next && (
+                    <Link className="btn" to="/mock">
+                      {t.review.doMock}
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -165,7 +176,11 @@ function ReviewQueue({
                 </span>
                 <DifficultyTag difficulty={p.difficulty} />
                 {needsRewrite(state) && <span className="chip chip-rewrite">{t.common.rewriteTag}</span>}
-                {recall !== undefined && <span className="review-queue-meta">{t.common.recallChance(recallPercent(recall))}</span>}
+                {recall !== undefined && (
+                  <span className="review-queue-meta" title={t.common.recallChance(recallPercent(recall))}>
+                    {t.row.recallTag(recallPercent(recall))}
+                  </span>
+                )}
                 {dueState(state, today) === 'confirm' ? (
                   <span className="review-queue-meta">{t.review.confirmTag}</span>
                 ) : (
@@ -228,6 +243,8 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
   const toast = useToast();
   const [showPattern, setShowPattern] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  // 打開筆記時還沒有核心思路：剛回想完最適合寫一句，直接在這裡寫（打開那一刻決定，打字時欄位不會不見）
+  const [askIdea, setAskIdea] = useState(false);
   const [saving, setSaving] = useState(false);
   // 上次靠提示或解答的題目先請你重寫；按「只回想就好」才換回一般的回想
   const [recallOnly, setRecallOnly] = useState(false);
@@ -241,8 +258,6 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
     toast(t.review.rated(problem.title, fmt.day(record.due)));
     onRated();
   }
-
-  const hasNote = note && (note.idea || note.explanation || note.code || note.pitfalls || note.time);
 
   return (
     <section className="sheet review-card" aria-labelledby="review-title">
@@ -268,7 +283,8 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
           </button>
         )}
         <span>{t.common.lastResult(t.ratings[progress.lastRating].label)}</span>
-        {recall !== undefined && <span>{t.common.recallChance(recallPercent(recall))}</span>}
+        {/* 跟今天頁的小框同一種說法：記得 N%，完整的句子在滑鼠移上去的說明 */}
+        {recall !== undefined && <span title={t.common.recallChance(recallPercent(recall))}>{t.row.recallTag(recallPercent(recall))}</span>}
         <Link to={`/problems/${problem.id}`}>{t.review.details}</Link>
       </div>
 
@@ -310,7 +326,13 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
           </ul>
           {!revealed && (
             <div className="btn-row" style={{ marginTop: 16 }}>
-              <button className="btn btn-primary" onClick={() => setRevealed(true)}>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  setAskIdea(!note?.idea);
+                  setRevealed(true);
+                }}
+              >
                 {t.review.reveal}
               </button>
               <Link className="btn" to={`/practice/${problem.id}`}>
@@ -328,36 +350,26 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
         <>
           <div className="review-step">
             <h3>{t.review.notesTitle}</h3>
-            {!hasNote ? (
-              <p className="sheet-note">
-                {rich(t.review.noNotes, {
-                  link: (text) => <Link to={`/problems/${problem.id}`}>{text}</Link>,
-                })}
-              </p>
-            ) : (
-              <div className="stack" style={{ gap: 14 }}>
-                {note.idea && <p className="prose-block">{note.idea}</p>}
-                {note.explanation && (
-                  <p className="prose-block" lang="en">
-                    {note.explanation}
-                  </p>
-                )}
-                {(note.time || note.space) && (
-                  <p className="sheet-note">
-                    {t.review.complexity(note.time || t.common.notFilled, note.space || t.common.notFilled)}
-                  </p>
-                )}
-                {note.pitfalls && <p className="prose-block">{t.review.pitfalls(note.pitfalls)}</p>}
-                {note.code && (
-                  <details>
-                    <summary>{t.review.showCode(languageLabel(note.language))}</summary>
-                    <pre className="code-block" style={{ marginTop: 8 }}>
-                      <code>{note.code}</code>
-                    </pre>
-                  </details>
-                )}
-              </div>
-            )}
+            <div className="stack" style={{ gap: 14 }}>
+              {askIdea ? <IdeaField problemId={problem.id} /> : note?.idea && <p className="prose-block">{note.idea}</p>}
+              {note?.explanation && (
+                <p className="prose-block" lang="en">
+                  {note.explanation}
+                </p>
+              )}
+              {(note?.time || note?.space) && (
+                <p className="sheet-note">{t.review.complexity(note.time || t.common.notFilled, note.space || t.common.notFilled)}</p>
+              )}
+              {note?.pitfalls && <p className="prose-block">{t.review.pitfalls(note.pitfalls)}</p>}
+              {note?.code && (
+                <details>
+                  <summary>{t.review.showCode(languageLabel(note.language))}</summary>
+                  <pre className="code-block" style={{ marginTop: 8 }}>
+                    <code>{note.code}</code>
+                  </pre>
+                </details>
+              )}
+            </div>
           </div>
 
           <StuckNotes problemId={problem.id} />
@@ -381,5 +393,30 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
         </>
       )}
     </section>
+  );
+}
+
+/** 複習時寫一句核心思路：自動存進這題的筆記（跟題目頁的同一個欄位） */
+function IdeaField({ problemId }: { problemId: number }) {
+  const { t } = useI18n();
+  const [idea, setIdea] = useState('');
+  const status = useAutosave(idea, (value) => saveNote(problemId, { idea: value.trim() }));
+  return (
+    <div className="field">
+      <label className="field-label" htmlFor="review-idea">
+        {t.detail.idea}
+      </label>
+      <input
+        id="review-idea"
+        className="input"
+        value={idea}
+        onChange={(e) => setIdea(e.target.value)}
+        placeholder={t.detail.ideaPlaceholder}
+        aria-describedby="review-idea-hint"
+      />
+      <span className="field-hint" id="review-idea-hint">
+        {t.review.ideaHint} <SaveStatus status={status} />
+      </span>
+    </div>
   );
 }
