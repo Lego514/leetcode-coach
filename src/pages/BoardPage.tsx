@@ -82,9 +82,8 @@ export function BoardListPage() {
 
   return (
     <div className="page">
-      <PageHead title={t.board.listTitle} lede={t.board.listLede} info={t.board.listInfo}>
-        <p className="board-storage-note">{signedIn ? t.board.storageSynced : t.board.storageLocal}</p>
-      </PageHead>
+      {/* 存在哪裡、會不會同步收在 ⓘ 裡 */}
+      <PageHead title={t.board.listTitle} lede={t.board.listLede} info={`${t.board.listInfo} ${signedIn ? t.board.storageSynced : t.board.storageLocal}`} />
 
       <div className="stack">
         <Sheet

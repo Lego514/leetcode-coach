@@ -31,6 +31,7 @@ import {
 } from '../lib/stats';
 import { useCloud } from '../store/cloud';
 import { retentionOf } from '../store/progress';
+import { updateSettings } from '../store/actions';
 import { loadDemoData, useCanTryDemo } from '../store/demo';
 import { useNewProblemPlan } from '../store/newProblems';
 import { useSprint } from '../store/sprint';
@@ -118,6 +119,12 @@ export function TodayPage() {
   const listName = t.lists.labels[settings.activeList];
   const plan = useNewProblemPlan(extraToday);
   const { listProblems, picks: newPicks, startedToday, untouched, moreAvailable } = plan;
+  // 沒有 LeetCode Premium 的人卡在 Premium 題：還沒決定要不要跳過（設定沒碰過）時，在新題下面問一次
+  const askPremium = settings.skipPremium === undefined && newPicks.some((pick) => pick.problem.premium);
+  const skipPremiumFromToday = () => {
+    void updateSettings({ skipPremium: true });
+    toast(t.today.premiumSkipped);
+  };
   const dueNow = useMemo(() => dueProblems(catalog.problems, progress, day), [catalog, progress, day]);
   // 衝刺時，面試那天會忘記的題目提前到最後幾天複習
   const pulled = (sprintDay?.pulled ?? []).filter((p) => !dueNow.some((d) => d.id === p.id));
@@ -242,7 +249,17 @@ export function TodayPage() {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : null}
+      {/* 排到 Premium 題又還沒設定要不要跳過：問一次，按了就換成別的題（設定頁可以改回來） */}
+      {newProblems.length > 0 && askPremium && (
+        <p className="sheet-body premium-ask">
+          <span className="sheet-note">{t.today.premiumAsk}</span>
+          <button type="button" className="btn btn-small" onClick={skipPremiumFromToday}>
+            {t.today.skipPremium}
+          </button>
+        </p>
+      )}
+      {newProblems.length === 0 && (
         <div className="sheet-empty">
           <p>
             {sprintDay?.phase === 'review'

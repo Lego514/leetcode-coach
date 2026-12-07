@@ -43,10 +43,8 @@ export function MorePage() {
               <li key={l.to}>
                 <Link className="more-link" to={l.to}>
                   <NavIcon name={l.key} />
-                  <span className="more-link-text">
-                    {t.nav[l.key]}
-                    <span>{t.more[l.key]}</span>
-                  </span>
+                  {/* 圖示加名稱就夠了，不再每一項寫兩行說明 */}
+                  <span className="more-link-text">{t.nav[l.key]}</span>
                 </Link>
               </li>
             ))}

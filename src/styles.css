@@ -351,6 +351,15 @@ kbd,
   color: var(--ink);
 }
 
+/* 英文的名字比較長：字小一點、不加字距，側邊欄裡才放得進一行（中文是四個字，照原本的） */
+:root:lang(en) .wordmark {
+  gap: 8px;
+  padding: 0 8px;
+  font-size: 17px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 /* 自己選的圖示（方格以外）：檔案本身有圓角的底 */
 .wordmark-logo {
   display: block;
@@ -2249,6 +2258,16 @@ kbd,
   }
 }
 
+/* 今天的新題排到 Premium 題時問一次要不要跳過：一句話加一個按鈕 */
+.premium-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  padding-top: 0;
+}
+
 /* 題型卡最下面的建議：一句話加一個按鈕，按了就去做 */
 .pattern-actions {
   display: grid;
@@ -3086,7 +3105,7 @@ audio {
 
 .more-link {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
   padding: 14px 20px;
   color: var(--ink);
@@ -3097,7 +3116,6 @@ audio {
   flex: none;
   width: 22px;
   height: 22px;
-  margin-top: 1px;
   color: var(--pen);
 }
 
@@ -3108,12 +3126,6 @@ audio {
 .more-link:hover {
   background: var(--sheet-2);
   color: var(--ink);
-}
-
-.more-link-text span {
-  display: block;
-  font-size: 14px;
-  color: var(--ink-3);
 }
 
 /* ---------- 提示 ---------- */
@@ -3781,16 +3793,6 @@ audio {
 }
 
 /* 我的白板 */
-.board-storage-note {
-  width: fit-content;
-  max-width: 64ch;
-  margin: 12px 0 0;
-  padding: 10px 14px;
-  border-left: 3px solid var(--pen);
-  background: var(--pen-soft);
-  font-size: 14px;
-}
-
 .board-list {
   margin: 0;
   padding: 0;

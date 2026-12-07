@@ -348,7 +348,9 @@ test('loads demo data to look around, then clears it', async ({ page }) => {
   await expect(practices).toHaveCount(2);
   await expect(practices.first()).toContainText('Describe a mistake you made');
   await expect(practices.nth(1)).toContainText('Disagreeing on the database for the capstone');
-  await expect(practices.nth(1)).toContainText('8 / 10.');
+  // 一行的中間不要有句號
+  await expect(practices.nth(1)).toContainText('8 / 10');
+  await expect(practices.nth(1)).not.toContainText('8 / 10.');
   await page.goto('/#/board');
   await expect(page.getByRole('main')).toContainText('Container With Most Water');
   await page.goto('/#/board/1');
@@ -518,4 +520,23 @@ test('lists remembered problems one clear explanation from Mastered, and drops o
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   await expect(almost).toBeVisible();
   await expect(almost).not.toContainText(title);
+});
+
+// 今天的新題排到 Premium 題、又還沒選要不要跳過：問一次，按了就換成別的題
+test('asks once whether to skip Premium when a new problem needs it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try it with demo data' }).click();
+  const fresh = page.getByRole('region', { name: /^New problems/ });
+  await expect(fresh.getByRole('link', { name: 'Encode and Decode Strings' })).toBeVisible();
+  await expect(fresh).toContainText('Some of these need LeetCode Premium.');
+  await fresh.getByRole('button', { name: 'Skip Premium problems' }).click();
+  await expect(page.locator('.toast')).toContainText('Premium problems won’t be picked anymore.');
+  await expect(fresh.getByRole('link', { name: 'Encode and Decode Strings' })).toHaveCount(0);
+  await expect(fresh.getByRole('button', { name: 'Skip Premium problems' })).toHaveCount(0);
+  await expect(fresh.locator('.problem-row')).not.toHaveCount(0);
+
+  // 設定頁是同一個設定，已經勾好了
+  await page.goto('/#/settings');
+  await openAdvancedSettings(page);
+  await expect(page.getByLabel('Skip LeetCode Premium problems')).toBeChecked();
 });

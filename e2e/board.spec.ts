@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openMoreActions } from './info';
+import { openInfo, openMoreActions } from './info';
 
 /** 存檔狀態：看文字，等存好才往下做 */
 const saveStatus = (scope: Page | Locator) => scope.locator('.board-save');
@@ -341,7 +341,10 @@ test('lists my whiteboards and says where they are stored', async ({ page, isMob
 
   await page.goto('/#/board');
   await expect(page.getByRole('heading', { level: 1, name: 'My whiteboards' })).toBeVisible();
-  await expect(page.getByText('Stored on this device; sign in to sync.')).toBeVisible();
+  // 存在哪裡收在標題旁的 ⓘ
+  await expect(page.getByText('Boards are stored on this device.')).toHaveCount(0);
+  await openInfo(page.getByRole('main'));
+  await expect(page.getByRole('main')).toContainText('Boards are stored on this device. Sign in and they sync');
   const list = page.getByRole('region', { name: /^Problem whiteboards/ });
   await expect(list).toContainText('1 element');
 
