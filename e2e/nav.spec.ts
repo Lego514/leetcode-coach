@@ -24,6 +24,21 @@ test('fits the whole sidebar and sign-in on a short laptop screen @desktop', asy
   await expect(nav.getByRole('link', { name: 'Sign in / Register' })).toBeInViewport({ ratio: 1 });
 });
 
+// 英文的名字比中文長：側邊欄最上面還是一行，不會換成兩行
+test('keeps the English app name on one line in the sidebar @desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const wordmark = page.getByRole('link', { name: 'LeetCode Coach, back to Today' });
+  const size = await wordmark.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = new Set([...range.getClientRects()].filter((r) => r.width > 20).map((r) => Math.round(r.top)));
+    return { lines: lines.size, overflow: el.scrollWidth - el.clientWidth };
+  });
+  expect(size.lines).toBe(1);
+  expect(size.overflow).toBeLessThanOrEqual(0);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -40,7 +55,8 @@ test.describe('on a phone', () => {
     await expect(more.getByRole('link')).toHaveCount(9);
     await expect(more.locator('.nav-icon')).toHaveCount(9);
     await expect(more.getByRole('link').first()).toContainText('Flashcards');
-    await expect(more.getByRole('link', { name: /^Mock & explain/ })).toContainText('Explain a problem in English in two minutes');
+    // 每一項只有圖示和名稱，不再寫兩行說明
+    await expect(more.getByRole('link')).toHaveText(['Flashcards', 'Mock & explain', 'Behavioral', 'Interview sprint', 'Patterns', 'Phrases', 'Whiteboard', 'Settings', 'Report a problem']);
     await expect(more.getByRole('link', { name: /^Progress/ })).toHaveCount(0);
   });
 });

@@ -68,7 +68,8 @@ export function StoriesPage() {
                     </span>
                     <span className="sheet-note">
                       {t.rehearse.historyLine(fmt.day(r.day), formatDuration(r.usedSec), story ? story.title || s.untitled : t.rehearse.noStory)}
-                      {total !== undefined && ` · ${t.mock.aiTotal(total, r.feedback!.points.length * 2)}`}
+                      {/* 一行的中間不要有句號（AI 回饋裡的總分是一句話，這裡另外寫） */}
+                      {total !== undefined && ` · ${t.rehearse.historyScore(total, r.feedback!.points.length * 2)}`}
                     </span>
                     {r.typed && <span className="chip">{t.mock.typedTag}</span>}
                     {r.chatReply && <ChatReply text={r.chatReply} />}

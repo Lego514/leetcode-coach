@@ -80,7 +80,11 @@ function SprintForm({ initial, onDone, onCancel }: { initial?: SprintSettings; o
   };
 
   return (
-    <Sheet title={initial ? s.editTitle : s.setupTitle} id="sprint-setup">
+    <Sheet
+      title={initial ? s.editTitle : s.setupTitle}
+      id="sprint-setup"
+      info={s.estimateNote(NEW_MINUTES.Easy, NEW_MINUTES.Medium, NEW_MINUTES.Hard, REVIEW_MINUTES, MOCK_MINUTES, STORY_MINUTES)}
+    >
       <form className="sheet-body stack sprint-form" style={{ gap: 16 }} onSubmit={(e) => void submit(e)}>
         <label className="field">
           <span className="field-label">{s.dateLabel}</span>
@@ -121,7 +125,6 @@ function SprintForm({ initial, onDone, onCancel }: { initial?: SprintSettings; o
             </select>
           </label>
         </div>
-        <p className="field-hint">{s.estimateNote(NEW_MINUTES.Easy, NEW_MINUTES.Medium, NEW_MINUTES.Hard, REVIEW_MINUTES, MOCK_MINUTES, STORY_MINUTES)}</p>
         <div className="btn-row">
           <button type="submit" className="btn btn-primary" disabled={!valid}>
             {initial ? s.save : s.start}

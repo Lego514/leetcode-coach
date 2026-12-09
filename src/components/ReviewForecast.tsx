@@ -16,7 +16,7 @@ export function ReviewForecast({ days, cap }: { days: ForecastDay[]; cap: number
   const label = (d: ForecastDay, i: number) => (i === 0 ? t.review.forecastToday : fmt.weekday(d.day));
   const inSentence = (d: ForecastDay, i: number) => (i <= 1 ? t.date.relative(i) : fmt.weekday(d.day));
   return (
-    <Sheet title={t.review.forecastTitle} id="forecast" note={t.review.forecastSummary(total, inSentence(peak, days.indexOf(peak)), peak.load)}>
+    <Sheet title={t.review.forecastTitle} id="forecast" info={t.review.forecastNote} note={t.review.forecastSummary(total, inSentence(peak, days.indexOf(peak)), peak.load)}>
       <div className="sheet-body">
         <ol className="forecast" aria-label={t.review.forecastLabel}>
           {days.map((d, i) => (
@@ -41,10 +41,12 @@ export function ReviewForecast({ days, cap }: { days: ForecastDay[]; cap: number
             {t.review.forecastWaitingKey}
           </p>
         )}
-        <p className="field-hint" style={{ marginTop: 12 }}>
-          {cap !== undefined && `${t.review.forecastCap(cap)} `}
-          {t.review.forecastNote}
-        </p>
+        {/* 怎麼算的收在標題旁的 ⓘ；每天的上限是一直要看的，留著 */}
+        {cap !== undefined && (
+          <p className="field-hint" style={{ marginTop: 12 }}>
+            {t.review.forecastCap(cap)}
+          </p>
+        )}
       </div>
     </Sheet>
   );

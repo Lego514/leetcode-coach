@@ -13,6 +13,7 @@ import { ScheduleWhy } from './ScheduleWhy';
 import { StuckPicker } from './StuckPicker';
 import { useToast } from './toast';
 import { Dialog } from './ui';
+import { Hint } from './Hint';
 
 interface RecordDialogProps {
   problem: Problem | null;
@@ -159,8 +160,9 @@ export function RecordForm({
           +5
         </button>
       </div>
+      {/* 計時器量到幾分鐘放第一句，「中途離開可以改」收進 ⓘ */}
       <span className="field-hint">
-        {initialMinutes ? t.record.timerMeasured(initialMinutes) : t.record.timeHintNoTimer}{' '}
+        <Hint text={initialMinutes ? t.record.timerMeasured(initialMinutes) : t.record.timeHintNoTimer} className="" />{' '}
         {initialMinutes !== undefined && Number(minutes) !== initialMinutes && (
           <button type="button" className="link-button" onClick={() => setMinutes(String(initialMinutes))}>
             {t.record.resetTime}
@@ -179,7 +181,8 @@ export function RecordForm({
         autoFocus={first}
         onChange={(e) => setIdea(e.target.value)}
       />
-      <span className="field-hint">{first ? t.record.ideaFirstHint : t.record.ideaHint}</span>
+      {/* 例子已經在 placeholder 裡，說明不再寫一次 */}
+      <span className="field-hint">{t.record.ideaHint}</span>
     </label>
   );
 
