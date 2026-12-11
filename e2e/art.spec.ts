@@ -34,6 +34,18 @@ test('draws problems not started yet as a dashed blueprint, not a checkbox', asy
   await expect(row.locator('.row-slot')).toHaveCount(1);
   await openLegend(page.locator('main'));
   await expect(page.getByLabel('Legend').locator('.cell[data-level="0"]')).toHaveCSS('border-top-style', 'dashed');
+  // 行為面試還沒有故事的主題也是藍圖、灰字，不是紅字
+  await page.goto('/#/stories');
+  const theme = page.locator('.theme-cell[data-empty]').first();
+  await expect(theme).toHaveCSS('border-top-style', 'dashed');
+  const grey = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('span'));
+    probe.style.color = 'var(--ink-3)';
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(theme.locator('.theme-count')).toHaveCSS('color', grey);
   // 熱度圖的空格是沒練習的日子，不是藍圖
   await page.goto('/#/progress');
   await page.getByRole('button', { name: /in the past year$/ }).click();

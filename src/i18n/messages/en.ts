@@ -1960,6 +1960,10 @@ const en: Messages = {
   ai: {
     title: 'Your own AI key',
     lede: 'Use your own API key: no sign-in, no daily limit.',
+    notSet: 'Not set. With your own API key there’s no sign-in and no daily limit.',
+    setUp: 'Set up',
+    change: 'Change',
+    fold: 'Close',
     intro: 'Add your own Anthropic, OpenAI, or OpenRouter API key to use explanation feedback, interviewer follow-ups, behavioral feedback, and “Think it through with AI”. No sign-in and no daily limit; your own account pays for it.',
     privacy: 'The key stays in this browser and AI is called directly from here. It never reaches our server and isn’t synced to your other devices. Use a key just for this app, and set a monthly spending limit with the provider.',
     subscriptionNote: 'Subscriptions like ChatGPT Plus or Claude Pro are billed separately from the API and can’t be connected. With only a subscription, use “Copy prompt” next to the explanation feedback.',

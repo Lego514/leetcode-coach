@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openInfo, openMoreActions } from './info';
+import { logFirstNewProblem } from './record';
 
 // 瀏覽器的語音辨識要連 Google 的服務，測試裡換成可以由測試程式送出結果的假物件
 function installFakeRecognition() {
@@ -266,4 +267,14 @@ test('gets AI feedback for the transcript and saves the model answer', { tag: '@
   await expect(page.getByLabel('Explanation script')).toHaveValue(
     'The key insight is that for each number we only need its complement.',
   );
+});
+
+// 還沒選過類型：做過題就先講解練習（紀錄是空的時候也這樣建議），一題都沒做過才是完整模擬
+test('starts with the explanation drill once a problem is done', async ({ page }) => {
+  await page.goto('/#/mock');
+  await expect(page.getByRole('button', { name: 'Full mock' })).toHaveAttribute('aria-pressed', 'true');
+  await logFirstNewProblem(page);
+  await page.goto('/#/mock');
+  await expect(page.getByRole('button', { name: 'Explanation drill' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.mock-summary-problem')).toContainText('A random problem you’ve done');
 });

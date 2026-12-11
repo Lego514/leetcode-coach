@@ -28,6 +28,7 @@ for (const { openTo, text } of CASES) {
       // 還沒存的檢討離開前會先問
       await page.getByRole('dialog', { name: 'Leave this mock interview?' }).getByRole('button', { name: 'Leave without saving' }).click();
       await expect(page).toHaveURL(/#\/settings#own-ai$/);
+      await expect(page.getByRole('region', { name: 'Your own AI key' }).getByLabel('AI service')).toBeVisible();
     }
   });
 }

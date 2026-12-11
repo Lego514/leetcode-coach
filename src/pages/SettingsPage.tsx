@@ -45,8 +45,6 @@ export function SettingsPage() {
 
         <ReminderSettings />
 
-        <OwnAiSettings />
-
         <Sheet title={t.settings.appearanceTitle} id="appearance">
           <div className="sheet-body form-grid">
             <div className="field">
@@ -97,6 +95,9 @@ export function SettingsPage() {
             </div>
           </div>
         </Sheet>
+
+        {/* 自己的 AI 金鑰大部分人用不到，放在外觀後面 */}
+        <OwnAiSettings />
 
         <BackupSection />
       </div>

@@ -241,7 +241,7 @@ function RehearseSetup({ onStart }: { onStart: (setup: Setup) => void }) {
                     <li data-off={!transcriptOn || undefined}>
                       <TranscriptIcon />
                       {transcriptOn ? s.transcript.on : s.transcript.off}
-                      {!transcriptOn && <span className="chip chip-ai">{s.transcript.noAi}</span>}
+                      {!transcriptOn && <span className="summary-aside">{s.transcript.noAi}</span>}
                     </li>
                   )}
                 </ul>

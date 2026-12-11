@@ -46,7 +46,7 @@ function pickRandom<T>(items: T[]): T {
  * 開始一次練習：上面一行摘要（哪一題、幾分鐘、怎麼講、錄不錄音、要不要逐字稿），按「開始計時」就開始；
  * 要改才打開「調整」。連結指定了題目（題目頁、複習頁、紀錄的「再講一次」）通常一鍵就能開始
  */
-export function MockSetup({ onStart }: { onStart: (session: Session) => void }) {
+export function MockSetup({ defaultKind, onStart }: { defaultKind: MockKind; onStart: (session: Session) => void }) {
   const { t, locale } = useI18n();
   const settings = useSettings();
   const catalog = useCatalog();
@@ -54,9 +54,13 @@ export function MockSetup({ onStart }: { onStart: (session: Session) => void }) 
   const day = useToday();
   const [params] = useSearchParams();
   const presetId = params.get('problem') ?? '';
-  // 連結指定了就照連結（題目頁的「模擬面試這題」沒寫 kind，是完整模擬）；直接打開時用上次選的
+  // 連結指定了就照連結（題目頁的「模擬面試這題」沒寫 kind，是完整模擬）；直接打開時用上次選的，還沒選過用 defaultKind
   const presetKind: MockKind =
-    params.get('kind') === 'explain' ? 'explain' : params.get('kind') === 'full' || presetId ? 'full' : (lastMockKind() ?? 'full');
+    params.get('kind') === 'explain'
+      ? 'explain'
+      : params.get('kind') === 'full' || presetId
+        ? 'full'
+        : (lastMockKind() ?? defaultKind);
 
   const [kind, setKind] = useState<MockKind>(presetKind);
   const [adjusting, setAdjusting] = useState(false);
@@ -196,8 +200,8 @@ export function MockSetup({ onStart }: { onStart: (session: Session) => void }) 
                 <li data-off={!transcriptOn || undefined}>
                   <TranscriptIcon />
                   {transcriptOn ? s.transcript.on : s.transcript.off}
-                  {/* 沒有逐字稿就沒有 AI 回饋和追問：開始前就看得到，不用講完才發現 */}
-                  {!transcriptOn && <span className="chip chip-ai">{s.transcript.noAi}</span>}
+                  {/* 沒有逐字稿就沒有 AI 回饋和追問：開始前就看得到，不用講完才發現。灰字跟這一項一樣，不做成像按鈕的小籤 */}
+                  {!transcriptOn && <span className="summary-aside">{s.transcript.noAi}</span>}
                 </li>
               )}
             </ul>
