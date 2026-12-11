@@ -66,6 +66,11 @@ test('types an explanation where talking isn’t possible, and gets AI feedback 
   // 打字時旁邊放五句的架構（要照著打），不放「邊想邊說」的小技巧
   await expect(page.getByRole('region', { name: 'Explain in this order' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Thinking out loud' })).toHaveCount(0);
+  // 手機上鍵盤會擋住下面的架構：可以把五句的開頭放進輸入框，在裡面接著打
+  await page.getByRole('button', { name: 'Insert outline' }).click();
+  await expect(box).toHaveValue(/^The key insight is that \.\.\.\nSo I use a/);
+  await expect(box).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Insert outline' })).toHaveCount(0);
   await box.fill(EXPLANATION);
   await expect(page.getByRole('region', { name: 'Type your explanation' })).toContainText('40 words');
   await page.getByLabel('The key insight, i.e. why the approach works').check();

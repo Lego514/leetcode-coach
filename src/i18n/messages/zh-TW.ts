@@ -1941,6 +1941,10 @@ const zhTW = {
   ai: {
     title: '自己的 AI 金鑰',
     lede: '用自己的 API 金鑰：不用登入、沒有每日上限。',
+    notSet: '還沒設定。用自己的 API 金鑰就不用登入、沒有每日上限。',
+    setUp: '設定',
+    change: '更改',
+    fold: '收起',
     intro: '填上你自己的 Anthropic、OpenAI 或 OpenRouter API 金鑰，講解回饋、面試官追問、行為面試回饋和「AI 陪你想」都能用：不用登入、沒有每日上限，費用由你自己的帳號付。',
     privacy: '金鑰只存在這個瀏覽器，直接從這裡呼叫 AI，不會送到我們的伺服器，也不會同步到其他裝置。建議用一把專門給這個 App 的金鑰，並在供應商後台設每月花費上限。',
     subscriptionNote: 'ChatGPT Plus、Claude Pro 這類訂閱跟 API 是分開計費的，沒辦法接進來；只有訂閱的話，可以用講解回饋旁邊的「複製提示詞」。',

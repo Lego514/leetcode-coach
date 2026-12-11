@@ -8,7 +8,7 @@ test('shows a one-line summary to start from, with the other settings under Adju
   await expect(summary.locator('.mock-summary-problem')).toHaveText('15. 3Sum');
   // 沒有逐字稿就沒有 AI 回饋：摘要上直接寫
   await expect(facts).toHaveText(['2 minutes', 'Out loud', 'Recording', /^No transcript/]);
-  await expect(facts.nth(3).locator('.chip')).toHaveText('No AI feedback');
+  await expect(facts.nth(3).locator('.summary-aside')).toHaveText('No AI feedback');
   const adjust = page.getByRole('button', { name: 'Adjust', exact: true });
   await expect(adjust).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByLabel('Time (minutes)')).toBeHidden();

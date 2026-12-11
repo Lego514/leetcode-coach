@@ -4049,14 +4049,16 @@ audio {
   cursor: pointer;
 }
 
+/* 還沒有故事：跟演算法樹還沒做到的部分一樣是藍色虛線的藍圖，字是灰的（紅字一打開就是十個，像在罵人）。
+   放在選中的樣式前面，選了還是看得出來 */
+.theme-cell[data-empty] {
+  border: 1.5px dashed var(--blueprint);
+  background: transparent;
+}
+
 .theme-cell[aria-pressed='true'] {
   border-color: var(--pen);
   box-shadow: inset 0 0 0 1px var(--pen);
-}
-
-.theme-cell[data-empty] {
-  border-style: dashed;
-  background: var(--sheet-2);
 }
 
 .theme-name {
@@ -4066,10 +4068,6 @@ audio {
 .theme-count {
   color: var(--ink-3);
   font-size: 13px;
-}
-
-.theme-cell[data-empty] .theme-count {
-  color: var(--danger);
 }
 
 .story-list {

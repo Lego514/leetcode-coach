@@ -95,6 +95,10 @@ test('adds my own Anthropic key and gets explanation feedback without signing in
   // 設定：貼上金鑰、測試連線、儲存
   await page.goto('/#/settings');
   const settings = page.getByRole('region', { name: 'Your own AI key' });
+  // 大部分人用不到：平常收成一行，按「設定」才攤開
+  await expect(settings).toContainText('Not set. With your own API key there’s no sign-in and no daily limit.');
+  await expect(settings.getByLabel('AI service')).toHaveCount(0);
+  await settings.getByRole('button', { name: 'Set up' }).click();
   await expect(settings.getByLabel('AI service')).toHaveValue('anthropic');
   // 金鑰存在哪寫在欄位下面；其他說明收在 ⓘ
   await expect(settings.getByText('Stays in this browser; never sent to our server.')).toBeVisible();
@@ -132,7 +136,10 @@ test('adds my own Anthropic key and gets explanation feedback without signing in
 
   // 刪掉金鑰後回到原本的狀態
   await page.goto('/#/settings');
-  await page.getByRole('region', { name: 'Your own AI key' }).getByRole('button', { name: 'Remove key' }).click();
+  // 收起來時那一行寫現在用哪一把
+  await expect(settings).toContainText('Using Anthropic (Claude) (claude-opus-5-5), key sk-ant…7890');
+  await settings.getByRole('button', { name: 'Change' }).click();
+  await settings.getByRole('button', { name: 'Remove key' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Removed the key from this browser.' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Your own AI key' })).not.toContainText('Using Anthropic');
 });
@@ -177,5 +184,6 @@ test('points to Settings when there is no AI key yet', async ({ page }) => {
   await hints.getByRole('link', { name: 'Settings' }).click();
   // 練習中離開要先確認
   await page.getByRole('dialog', { name: 'Leave this practice session?' }).getByRole('button', { name: 'Leave without recording' }).click();
-  await expect(page.getByRole('region', { name: 'Your own AI key' })).toBeVisible();
+  // 從連結過來的直接打開，游標在第一個欄位
+  await expect(page.getByRole('region', { name: 'Your own AI key' }).getByLabel('AI service')).toBeFocused();
 });

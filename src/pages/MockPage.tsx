@@ -23,7 +23,7 @@ import { useRecorder, useStopwatch } from '../lib/session';
 import { useSpeechTranscript } from '../lib/speech';
 import { deleteMock } from '../store/actions';
 import type { MockRecord } from '../store/db';
-import { useCatalog, useMocks } from '../store/queries';
+import { useCatalog, useMocks, useProgressMap } from '../store/queries';
 
 type Phase =
   | { name: 'setup' }
@@ -35,6 +35,7 @@ const RETURN_PAGES: Partial<Record<string, string>> = { review: '/review', today
 
 export function MockPage() {
   const { t } = useI18n();
+  const { progress, loaded: progressLoaded } = useProgressMap();
   const [phase, setPhaseState] = useState<Phase>({ name: 'setup' });
   // 設定、計時、檢討是同一頁換內容，不是換頁：換的時候自己捲回最上面，不然會停在剛才按「開始計時」的地方，看不到抽到哪一題
   function setPhase(next: Phase) {
@@ -67,8 +68,16 @@ export function MockPage() {
         <>
           <PageHead title={t.mock.title} lede={t.mock.lede} info={t.mock.info} />
           <div className="stack">
-            {/* 紀錄的「再講一次」連到同一頁、只換網址參數：用 key 讓設定照新的參數重來 */}
-            <MockSetup key={params.toString()} onStart={(session) => setPhase({ name: 'running', session })} />
+            {/* 紀錄的「再講一次」連到同一頁、只換網址參數：用 key 讓設定照新的參數重來。
+                還沒選過類型時，做過題就先講解練習（空的紀錄也這樣建議），一題都沒做過沒東西可講才是完整模擬；
+                讀到紀錄才放，預設才不會一開始是完整模擬、接著又換 */}
+            {progressLoaded && (
+              <MockSetup
+                key={params.toString()}
+                defaultKind={progress.size > 0 ? 'explain' : 'full'}
+                onStart={(session) => setPhase({ name: 'running', session })}
+              />
+            )}
             <MockHistory />
           </div>
         </>
@@ -122,6 +131,7 @@ function MockSession({
   const [finishing, setFinishing] = useState(false);
   // 用打字的講解：邊看講解的架構邊打
   const [typedText, setTypedText] = useState('');
+  const typedRef = useRef<HTMLTextAreaElement>(null);
   const started = useRef(false);
   const { problem } = session;
   // 每一步除了打勾，也可以寫一句自己的想法，存進這題的筆記
@@ -226,12 +236,32 @@ function MockSession({
           </section>
 
           {session.typed && (
-            <Sheet title={t.mock.typedTitle} id="typed-explanation" note={t.mock.typedWords(transcriptStats(typedText, 0).words)}>
+            <Sheet
+              title={t.mock.typedTitle}
+              id="typed-explanation"
+              note={t.mock.typedWords(transcriptStats(typedText, 0).words)}
+              actions={
+                // 手機上鍵盤一出來就看不到下面的架構：把五句的開頭放進輸入框，在裡面接著打
+                !typedText && (
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    onClick={() => {
+                      setTypedText(EXPLANATION_SCAFFOLD);
+                      typedRef.current?.focus();
+                    }}
+                  >
+                    {t.detail.insertScaffold}
+                  </button>
+                )
+              }
+            >
               <div className="sheet-body">
                 <label className="visually-hidden" htmlFor="typed-input">
                   {t.mock.typedLabel}
                 </label>
                 <textarea
+                  ref={typedRef}
                   id="typed-input"
                   className="textarea"
                   rows={10}
