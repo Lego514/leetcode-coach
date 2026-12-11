@@ -57,11 +57,20 @@ export function RehearsePage() {
   const { t } = useI18n();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [spoken, setSpoken] = useState<Spoken | null>(null);
-  if (!setup) return <RehearseSetup onStart={setSetup} />;
+  // 設定、回答、檢討是同一頁換內容：換的時候捲回最上面（跟模擬面試一樣）
+  function start(next: Setup) {
+    setSetup(next);
+    window.scrollTo({ top: 0 });
+  }
+  function finish(next: Spoken) {
+    setSpoken(next);
+    window.scrollTo({ top: 0 });
+  }
+  if (!setup) return <RehearseSetup onStart={start} />;
   if (!spoken)
     return (
       <>
-        <RehearseSession key={setup.startedAt} setup={setup} onFinish={setSpoken} />
+        <RehearseSession key={setup.startedAt} setup={setup} onFinish={finish} />
         {/* 回答到一半換頁（手機上的「離開」、側邊欄）先確認 */}
         <LeaveGuard title={t.leave.rehearseTitle} message={t.leave.rehearseMessage} leaveLabel={t.leave.mockLeave} />
       </>
@@ -73,6 +82,7 @@ export function RehearsePage() {
       onAgain={() => {
         setSpoken(null);
         setSetup(null);
+        window.scrollTo({ top: 0 });
       }}
     />
   );
@@ -578,6 +588,7 @@ function RehearseReview({ setup, spoken, onAgain }: { setup: Setup; spoken: Spok
               disabled={!text}
               reply={chatReply}
               onReply={setChatReply}
+              typed={setup.typed}
               prompts={[{ key: 'behavioral', label: t.chatPrompt.feedbackPrompt, build: () => behavioralChatPrompt({ ...request, language: locale }) }]}
             />
           </div>

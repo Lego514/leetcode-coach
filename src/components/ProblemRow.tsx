@@ -8,7 +8,7 @@ import { recallOn } from '../lib/srs';
 import { dueState, needsRewrite } from '../lib/stats';
 import { fadeOf, recallPercent } from '../lib/tree';
 import type { ProgressRecord } from '../store/db';
-import { AgainIcon, CheckIcon, DifficultyTag, LeetCodeLink, MasteryCell, PlayPauseIcon, stageLabel } from './ui';
+import { AgainIcon, CheckIcon, DifficultyTag, lastResultLabel, LeetCodeLink, MasteryCell, PlayPauseIcon, stageLabel } from './ui';
 
 interface ProblemRowProps {
   problem: Problem;
@@ -39,7 +39,7 @@ export function ProblemRow({ problem, progress, today, marked, showPattern, comp
   const recall = recallOn(progress, today);
   const recallPct = recall === undefined ? undefined : recallPercent(recall);
   const fade = fadeOf(progress, today);
-  const lastResult = progress && t.common.lastResult(t.ratings[progress.lastRating].label);
+  const lastResult = progress && t.common.lastResult(lastResultLabel(t, progress));
   const stage = stageLabel(t, progress, today);
 
   return (

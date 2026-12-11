@@ -4,7 +4,7 @@ import { HintPanel } from '../components/HintPanel';
 import { LeaveGuard } from '../components/LeaveGuard';
 import { RecordForm } from '../components/RecordDialog';
 import { SolvingStepsSheet, StepWizard } from '../components/SolvingSteps';
-import { DifficultyTag, LeetCodeLink, PageHead, PlayPauseIcon, Sheet } from '../components/ui';
+import { DifficultyTag, lastResultLabel, LeetCodeLink, PageHead, PlayPauseIcon, Sheet } from '../components/ui';
 import { useInView } from '../components/useInView';
 import { MOCK_MINUTES, type StepId } from '../data/interview';
 import { getPattern } from '../data/patterns';
@@ -155,7 +155,7 @@ function PracticeSession({ problem }: { problem: Problem }) {
               {t.common.showPattern}
             </button>
           )}
-          {progress && <span>{t.common.lastResult(t.ratings[progress.lastRating].label)}</span>}
+          {progress && <span>{t.common.lastResult(lastResultLabel(t, progress))}</span>}
           {problem.premium && <span>{t.common.premium}</span>}
         </div>
         <div className="btn-row" style={{ marginTop: 16 }}>

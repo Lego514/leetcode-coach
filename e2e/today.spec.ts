@@ -198,6 +198,9 @@ test('marks problems solved before without counting them as practice', async ({ 
   await expect(group.getByRole('checkbox')).toHaveCount(1);
   await bar.getByRole('button', { name: 'Done' }).click();
   await expect(group).toContainText('Next review');
+  // 「大概記得」排程照看了提示算，可是上次的結果不寫「看了提示」：沒在這裡看過提示
+  await expect(group.getByRole('img', { name: /Last time: solved before using the app$/ })).toHaveCount(marked);
+  await expect(group.getByRole('img', { name: /Last time: Needed a hint$/ })).toHaveCount(0);
 
   // 不算今天的練習，也不佔新題額度：清單從還沒標記的 Two Sum 開始
   await page.goto('/');

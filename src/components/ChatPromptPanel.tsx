@@ -17,9 +17,11 @@ interface ChatPromptPanelProps {
   disabled: boolean;
   reply: string;
   onReply: (reply: string) => void;
+  /** 用打字的：沒有逐字稿，說明改說「你打的內容」 */
+  typed?: boolean;
 }
 
-export function ChatPromptPanel({ prompts, disabled, reply, onReply }: ChatPromptPanelProps) {
+export function ChatPromptPanel({ prompts, disabled, reply, onReply, typed }: ChatPromptPanelProps) {
   const { t } = useI18n();
   const c = t.chatPrompt;
   const toast = useToast();
@@ -40,7 +42,7 @@ export function ChatPromptPanel({ prompts, disabled, reply, onReply }: ChatPromp
   return (
     <div className="ai-feedback chat-prompt stack" style={{ gap: 12 }}>
       <h3 className="ai-feedback-title">{c.title}</h3>
-      <p className="sheet-note">{c.intro}</p>
+      <p className="sheet-note">{typed ? c.introTyped : c.intro}</p>
       <div className="btn-row">
         {prompts.map((prompt) => (
           <button key={prompt.key} type="button" className="btn btn-small" disabled={disabled} onClick={() => void copy(prompt)}>
@@ -56,7 +58,7 @@ export function ChatPromptPanel({ prompts, disabled, reply, onReply }: ChatPromp
           <span aria-hidden> ↗</span>
         </a>
       </div>
-      {disabled && <p className="field-hint">{c.needsText}</p>}
+      {disabled && <p className="field-hint">{typed ? c.needsTextTyped : c.needsText}</p>}
       {manual !== null && (
         <div className="stack" style={{ gap: 6 }}>
           <p className="field-hint">{c.copyFailed}</p>

@@ -35,7 +35,12 @@ const RETURN_PAGES: Partial<Record<string, string>> = { review: '/review', today
 
 export function MockPage() {
   const { t } = useI18n();
-  const [phase, setPhase] = useState<Phase>({ name: 'setup' });
+  const [phase, setPhaseState] = useState<Phase>({ name: 'setup' });
+  // 設定、計時、檢討是同一頁換內容，不是換頁：換的時候自己捲回最上面，不然會停在剛才按「開始計時」的地方，看不到抽到哪一題
+  function setPhase(next: Phase) {
+    setPhaseState(next);
+    window.scrollTo({ top: 0 });
+  }
   const navigate = useNavigate();
   // 從複習頁按「現在講一次」來的：存好（或放棄）之後回複習頁，繼續看筆記、評分；
   // 從今天頁「講一次就已熟練」來的回今天頁

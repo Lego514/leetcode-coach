@@ -152,6 +152,7 @@ export function TranscriptReview({
                 reply={chatReply ?? ''}
                 onReply={onChatReply}
                 prompts={chatPrompts}
+                typed={typed}
               />
             )}
           </>

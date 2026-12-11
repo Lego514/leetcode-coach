@@ -75,7 +75,7 @@ export interface CompanionInput {
 }
 
 export interface CompanionFacts {
-  /** 有效練習的天數 */
+  /** 有練習的天數；跟連續天數一樣，只做微複習或行為面試練習的日子也算 */
   practiceDays: number;
   /** 自己解出（沒看提示）的次數 */
   solo: number;
@@ -92,7 +92,13 @@ export interface CompanionFacts {
 
 export function companionFacts(input: CompanionInput): CompanionFacts {
   const real = input.attempts.filter((a) => a.mode !== 'import');
-  const practiced = [...real.map((a) => a.day), ...input.mocks.map((m) => m.day)];
+  // 跟連續天數、熱度圖說的「有練習的一天」一樣：微複習、行為面試練習的日子也算（以前沒算，進度頁上的天數會對不上）
+  const practiced = [
+    ...real.map((a) => a.day),
+    ...input.mocks.map((m) => m.day),
+    ...input.cardReviews.map((c) => c.day),
+    ...input.rehearsals.map((r) => r.day),
+  ];
   const problems = new Set(real.map((a) => a.problemId));
   const perPattern = new Map<PatternId, number>();
   for (const id of problems) {
@@ -102,7 +108,7 @@ export function companionFacts(input: CompanionInput): CompanionFacts {
   return {
     practiceDays: new Set(practiced).size,
     solo: real.filter((a) => a.rating === 'solo').length,
-    longestStreak: longestStreak([...practiced, ...input.cardReviews.map((c) => c.day), ...input.rehearsals.map((r) => r.day)]),
+    longestStreak: longestStreak(practiced),
     conquests: conquests(real).length,
     cards: input.cardReviews.length,
     topPattern: Math.max(0, ...perPattern.values()),

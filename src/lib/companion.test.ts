@@ -49,14 +49,14 @@ describe('companion', () => {
       ],
       mocks: [{ kind: 'explain', day: '2026-10-05' }],
       cardReviews: [{ day: '2026-10-04' }, { day: '2026-10-04' }],
-      rehearsals: [],
+      rehearsals: [{ day: '2026-10-06' }],
       patternOf,
     });
     expect(facts).toEqual({
-      practiceDays: 4,
+      // 10/1 到 10/6：只做微複習（10/4）、只練行為面試（10/6）的日子也算，跟連續天數一樣
+      practiceDays: 6,
       solo: 2,
-      // 10/1 到 10/5，微複習那天也算
-      longestStreak: 5,
+      longestStreak: 6,
       conquests: 1,
       cards: 2,
       topPattern: 2,

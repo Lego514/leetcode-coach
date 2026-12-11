@@ -42,6 +42,7 @@ const en: Messages = {
     backToProblems: 'Back to Problems',
     showPattern: 'Show pattern',
     lastResult: (label) => `Last time: ${label}`,
+    solvedBefore: 'solved before using the app',
     rewriteTag: 'Rewrite',
     recallChance: (pct) => `${pct}% likely you still remember it`,
     reviewIn: (days) => `Review in ${count(days, 'day')}`,
@@ -1636,6 +1637,7 @@ const en: Messages = {
   chatPrompt: {
     title: 'Use your own ChatGPT or Claude',
     intro: 'No account or AI requests needed: copy a prompt and paste it into a new ChatGPT or Claude chat. It scores you on the same points as the AI feedback above. Your transcript goes to whichever service you paste it into.',
+    introTyped: 'No account or AI requests needed: copy a prompt and paste it into a new ChatGPT or Claude chat. It scores you on the same points as the AI feedback above. What you typed goes to whichever service you paste it into.',
     copy: (label) => `Copy prompt: ${label}`,
     feedbackPrompt: 'feedback',
     followUpPrompt: 'interviewer follow-ups',
@@ -1643,6 +1645,7 @@ const en: Messages = {
     copyFailed: 'This browser doesn’t let pages write to the clipboard. Select the text below and copy it yourself.',
     manualLabel: 'Prompt',
     needsText: 'You need a transcript before you can copy a prompt.',
+    needsTextTyped: 'Type your answer before you copy a prompt.',
     openChatGpt: 'Open ChatGPT',
     openClaude: 'Open Claude',
     replyLabel: 'Paste the reply (optional, saved with this session)',

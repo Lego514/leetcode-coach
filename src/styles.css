@@ -1228,9 +1228,11 @@ kbd,
   cursor: pointer;
 }
 
-.rating-option:hover {
-  border-color: var(--pen);
-  background: var(--pen-soft);
+/* 滑鼠停上去只換框線：底色留給選了的那格，不然看起來像選了兩格；觸控螢幕沒有 hover，點完不會卡在這個樣子 */
+@media (hover: hover) {
+  .rating-option:hover {
+    border-color: var(--pen);
+  }
 }
 
 .rating-option[aria-pressed='true'] {
