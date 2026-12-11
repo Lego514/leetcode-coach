@@ -5,6 +5,7 @@ import {
   feedbackRequestSchema,
   followUpGradeRequestSchema,
   followUpQuestionsRequestSchema,
+  type AiOpenTo,
   type AiStatus,
   type BehavioralFeedbackResponse,
   type FeedbackResponse,
@@ -48,7 +49,11 @@ export function aiRoutes(deps: AppDeps, ai: AiOptions | undefined) {
     return row?.requests ?? 0;
   }
 
+  // 只說開給誰（所有帳號、名單上的、沒開），不說名單上有誰
+  const openTo: AiOpenTo = { openTo: ai === undefined ? 'nobody' : ai.allowedEmails === '*' ? 'everyone' : 'invited' };
+
   const routes = new Hono<AppEnv>()
+    .get('/open-to', (c) => c.json(openTo))
     .get('/status', requireUser(deps), async (c) => {
       const user = c.get('user');
       const allowed = ai !== undefined && isAllowed(ai, user.email);

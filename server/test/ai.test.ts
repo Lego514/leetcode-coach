@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { EXPLANATION_PROMPT } from '../../shared/ai';
 import type {
+  AiOpenTo,
   AiStatus,
   BehavioralFeedback,
   BehavioralFeedbackRequest,
@@ -70,6 +71,24 @@ describe('explanation feedback API', () => {
     const client = new TestClient(server.app);
     expect((await client.request('POST', '/api/ai/explanation-feedback', request)).status).toBe(401);
     expect((await client.request('GET', '/api/ai/status')).status).toBe(401);
+  });
+
+  it('says who AI feedback is open to without sign-in, and never lists the accounts', async () => {
+    const generate: FeedbackGenerator = async () => ({ feedback, usage: { inputTokens: 1, outputTokens: 1 } });
+    const cases: [Parameters<typeof startTestServer>[0], AiOpenTo['openTo']][] = [
+      [{}, 'nobody'],
+      [{ ai: { dailyLimit: 5, allowedEmails: '*', generate } }, 'everyone'],
+      [{ ai: { dailyLimit: 5, allowedEmails: ['ray@example.com'], generate } }, 'invited'],
+    ];
+    for (const [options, openTo] of cases) {
+      await server?.close();
+      server = await startTestServer(options);
+      const res = await new TestClient(server.app).request('GET', '/api/ai/open-to');
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      expect(JSON.parse(text) as AiOpenTo).toEqual({ openTo });
+      expect(text).not.toContain('ray@');
+    }
   });
 
   it('reports that AI is off when no API key is configured', async () => {

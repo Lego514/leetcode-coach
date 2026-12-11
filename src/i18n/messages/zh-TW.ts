@@ -584,8 +584,9 @@ const zhTW = {
     needsPremium: '需要 LeetCode Premium',
     batchStart: '標記以前刷過的題',
     batchTitle: '標記以前刷過的題',
-    batchIntro:
-      '勾選開始使用前就刷過的題目，一次排進複習。已經忘記的題目不用勾，它們會當成新題出現在每日清單。標記的題目不算在連續天數和練習次數裡。',
+    batchIntro: '勾選開始使用前就刷過的題目，一次排進複習。',
+    batchInfo: '已經忘記的題目不用勾，它們會當成新題出現在每日清單。標記的題目不算在連續天數和練習次數裡。',
+    batchEmpty: '勾選以前刷過的題',
     batchSelectLabel: (title: string) => `選取 ${title}`,
     batchSelectGroup: '全選這組',
     batchSelected: (n: number) => `已選 ${n} 題`,
@@ -898,6 +899,7 @@ const zhTW = {
     aiIntro: '由 Claude 依五個重點替這份逐字稿評分，指出講不清楚的地方，並給一份參考講法。逐字稿會送到 Anthropic 處理。',
     aiIntroTyped: '由 Claude 依五個重點替你打的講解評分，指出講不清楚的地方，並給一份可以照著講的參考講法。你打的講解會送到 Anthropic 處理。',
     aiSignIn: '<link>登入</link>後就能使用 AI 回饋，或到設定填上自己的 AI 金鑰。',
+    aiInvited: 'AI 回饋目前只開放給部分帳號。可以到<link>設定</link>填上自己的 AI 金鑰，或用下面的提示詞貼到 ChatGPT、Claude。',
     aiOff: '這個伺服器沒有開啟 AI 回饋。可以到設定填上自己的 AI 金鑰。',
     aiNotAllowed: '這個帳號沒有開放 AI 回饋。可以到設定填上自己的 AI 金鑰。',
     aiRequest: '取得 AI 回饋',
@@ -993,6 +995,7 @@ const zhTW = {
 
   solving: {
     title: '解題步驟',
+    optionalTitle: '解題步驟（選填）',
     stepShort: {
       clarify: '題意',
       examples: '舉例',
@@ -1009,7 +1012,6 @@ const zhTW = {
     board: '用白板走一遍',
     writeScript: '照步驟寫英文講解稿',
     writeScriptHint: '把這些想法一句一句講成英文，存成這題的講解稿。',
-    afterTitle: '解題步驟（選填）',
     stepsLabel: '解題步驟',
     stepCount: (n: number, total: number) => `第 ${n} / ${total} 步`,
     prev: '上一步',

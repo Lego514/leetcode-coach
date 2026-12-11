@@ -3172,12 +3172,42 @@ audio {
   color: var(--ink-3);
 }
 
-/* 題庫的批次標記 */
+/* 題庫的批次標記：勾選框放在方格的位置，這一欄寬一點，做過的題的方格置中 */
+.rows[data-selecting] .problem-row {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+}
+
+.rows[data-selecting] .problem-row > .cell {
+  justify-self: center;
+}
+
 .batch-check {
   width: 20px;
   height: 20px;
-  margin: 0 4px;
+  margin: 0;
   accent-color: var(--pen);
+}
+
+/* 還沒勾題：一行，說要做什麼和離開 */
+.batch-bar[data-empty] {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.batch-bar[data-empty] .batch-count {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* 標記的時候手機上只留搜尋（清單照設定的，其他篩選用不太到） */
+@media (max-width: 599px) {
+  .rows[data-selecting] .problem-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .filters[data-marking] > :not(.field-search) {
+    display: none;
+  }
 }
 
 .batch-bar {

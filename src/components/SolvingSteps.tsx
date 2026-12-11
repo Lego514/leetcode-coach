@@ -215,7 +215,7 @@ export function StepWizard({ problemId, onStepChange, onOpenBoard, onFinish }: S
   useEffect(() => onStepChange?.(step.id), [step.id, onStepChange]);
 
   return (
-    <Sheet title={s.title} id="solving-steps" actions={state.edited ? <SaveStatus status={state.status} /> : undefined}>
+    <Sheet title={s.optionalTitle} id="solving-steps" actions={state.edited ? <SaveStatus status={state.status} /> : undefined}>
       <div className="sheet-body wizard">
         <ol className="wizard-nav" aria-label={s.stepsLabel}>
           {INTERVIEW_STEPS.map((item, i) => {
@@ -267,7 +267,8 @@ export function StepWizard({ problemId, onStepChange, onOpenBoard, onFinish }: S
               {t.practice.finish}
             </button>
           ) : (
-            <button type="button" className="btn btn-primary" onClick={() => go(current + 1)}>
+            // 選填的步驟：「下一步」不搶「在 LeetCode 作答」的主要按鈕
+            <button type="button" className="btn" onClick={() => go(current + 1)}>
               {s.next}
             </button>
           )}

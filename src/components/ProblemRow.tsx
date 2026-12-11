@@ -22,14 +22,17 @@ interface ProblemRowProps {
   note?: string;
   /** 放在「該複習的題目」裡：到期是理所當然，今天到期的不再寫「該複習了」 */
   dueList?: boolean;
+  /** 放在最左邊、取代方格（批次標記時的勾選框） */
+  lead?: ReactNode;
   actions?: ReactNode;
 }
 
 /**
  * 一列題目。字盡量少：到期只寫逾期幾天、記得幾 % 只在快忘了才出現；
- * 上次的結果寫在方格和「重寫」的說明裡（方格的紅框是上次沒解出來，「重寫」是上次靠提示或解答）
+ * 上次的結果寫在方格和「重寫」的說明裡（方格的紅框是上次沒解出來，「重寫」是上次靠提示或解答）。
+ * 還沒做的題不畫方格、只留空位：列表裡的虛線方格看起來像可以勾的框，新手會去點它
  */
-export function ProblemRow({ problem, progress, today, marked, showPattern, companies, note, dueList, actions }: ProblemRowProps) {
+export function ProblemRow({ problem, progress, today, marked, showPattern, companies, note, dueList, lead, actions }: ProblemRowProps) {
   const { t, fmt, locale } = useI18n();
   // 寫得不順被提早拉回來確認的題寫「該確認了」，不用紅字：照記憶曲線還記得很多
   const due = progress && dueState(progress, today);
@@ -44,7 +47,12 @@ export function ProblemRow({ problem, progress, today, marked, showPattern, comp
 
   return (
     <div className="problem-row">
-      <MasteryCell progress={progress} label={lastResult ? t.row.cellLabel(stage, lastResult) : stage} today={today} />
+      {lead ??
+        (progress ? (
+          <MasteryCell progress={progress} label={lastResult ? t.row.cellLabel(stage, lastResult) : stage} today={today} />
+        ) : (
+          <span className="row-slot" aria-hidden="true" />
+        ))}
       <div className="problem-main">
         <div className="problem-title">
           <span className="problem-num">{problem.id}</span>
