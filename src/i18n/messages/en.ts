@@ -42,6 +42,7 @@ const en: Messages = {
     backToProblems: 'Back to Problems',
     showPattern: 'Show pattern',
     lastResult: (label) => `Last time: ${label}`,
+    solvedBefore: 'solved before using the app',
     rewriteTag: 'Rewrite',
     recallChance: (pct) => `${pct}% likely you still remember it`,
     reviewIn: (days) => `Review in ${count(days, 'day')}`,
@@ -587,8 +588,9 @@ const en: Messages = {
     needsPremium: 'Requires LeetCode Premium',
     batchStart: 'Mark problems I solved before',
     batchTitle: 'Mark problems you solved before',
-    batchIntro:
-      'Select problems you solved before using the app to schedule them for review in one go. Skip the ones you’ve forgotten; they’ll come up as new problems in your daily list. Marked problems don’t count toward streaks or session totals.',
+    batchIntro: 'Select problems you solved before using the app to schedule them for review in one go.',
+    batchInfo: 'Skip the ones you’ve forgotten; they’ll come up as new problems in your daily list. Marked problems don’t count toward streaks or session totals.',
+    batchEmpty: 'Check the problems you solved before',
     batchSelectLabel: (title) => `Select ${title}`,
     batchSelectGroup: 'Select all in this group',
     batchSelected: (n) => `${count(n, 'problem')} selected`,
@@ -899,6 +901,7 @@ const en: Messages = {
     aiIntro: 'Claude scores this transcript on the five points, points out what was unclear, and suggests a model answer. The transcript is sent to Anthropic for processing.',
     aiIntroTyped: 'Claude scores your typed explanation on the five points, points out what was unclear, and suggests a model answer to say out loud. What you typed is sent to Anthropic for processing.',
     aiSignIn: '<link>Sign in</link> to use AI feedback, or add your own AI key in Settings.',
+    aiInvited: 'AI feedback is open to invited accounts only for now. Add your own AI key in <link>Settings</link>, or paste the prompt below into ChatGPT or Claude.',
     aiOff: 'AI feedback isn’t turned on for this server. You can add your own AI key in Settings.',
     aiNotAllowed: 'AI feedback isn’t enabled for this account. You can add your own AI key in Settings.',
     aiRequest: 'Get AI feedback',
@@ -1004,6 +1007,7 @@ const en: Messages = {
 
   solving: {
     title: 'Solving steps',
+    optionalTitle: 'Solving steps (optional)',
     stepShort: {
       clarify: 'Clarify',
       examples: 'Examples',
@@ -1019,7 +1023,6 @@ const en: Messages = {
     start: 'Write it down',
     board: 'Trace it on the whiteboard',
     writeScript: 'Write the English script from these steps',
-    afterTitle: 'Solving steps (optional)',
     stepsLabel: 'Solving steps',
     stepCount: (n, total) => `Step ${n} of ${total}`,
     prev: 'Back',
@@ -1636,6 +1639,7 @@ const en: Messages = {
   chatPrompt: {
     title: 'Use your own ChatGPT or Claude',
     intro: 'No account or AI requests needed: copy a prompt and paste it into a new ChatGPT or Claude chat. It scores you on the same points as the AI feedback above. Your transcript goes to whichever service you paste it into.',
+    introTyped: 'No account or AI requests needed: copy a prompt and paste it into a new ChatGPT or Claude chat. It scores you on the same points as the AI feedback above. What you typed goes to whichever service you paste it into.',
     copy: (label) => `Copy prompt: ${label}`,
     feedbackPrompt: 'feedback',
     followUpPrompt: 'interviewer follow-ups',
@@ -1643,6 +1647,7 @@ const en: Messages = {
     copyFailed: 'This browser doesn’t let pages write to the clipboard. Select the text below and copy it yourself.',
     manualLabel: 'Prompt',
     needsText: 'You need a transcript before you can copy a prompt.',
+    needsTextTyped: 'Type your answer before you copy a prompt.',
     openChatGpt: 'Open ChatGPT',
     openClaude: 'Open Claude',
     replyLabel: 'Paste the reply (optional, saved with this session)',

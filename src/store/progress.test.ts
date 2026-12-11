@@ -37,6 +37,17 @@ describe('explanations', () => {
   });
 });
 
+describe('marked problems', () => {
+  it('remembers that the latest record was a mark, so the last result is not shown as a hint', () => {
+    // 標記「大概記得」存成 hint，可是沒在這裡看過提示
+    const marked = [attempt('2026-09-01', { rating: 'hint', mode: 'import' })];
+    expect(progressFromAttempts(20, marked, 0.9, 15)!.lastImported).toBe(true);
+    // 之後真的練了一次，上次的結果就是那一次
+    const practiced = [...marked, attempt('2026-10-01', { rating: 'hint' })];
+    expect(progressFromAttempts(20, practiced, 0.9, 15)!.lastImported).toBeUndefined();
+  });
+});
+
 describe('explainLatest', () => {
   it('explains the latest attempt from the state just before it, matching the schedule', () => {
     // 故意打亂順序：照時間重播

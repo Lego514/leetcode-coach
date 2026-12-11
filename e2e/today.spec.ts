@@ -179,8 +179,12 @@ test('marks problems solved before without counting them as practice', async ({ 
   await page.getByRole('button', { name: 'Mark problems I solved before' }).click();
 
   const group = page.getByRole('region', { name: /^Arrays & Hashing/ });
-  await group.getByRole('button', { name: 'Select all in this group' }).click();
   const bar = page.getByRole('region', { name: 'Mark problems you solved before' }).last();
+  // 還沒做的題不畫方格（虛線方格像可以勾的框），勾選框放在那個位置；還沒勾題時標記列只有一行
+  await expect(group.locator('.cell')).toHaveCount(0);
+  await expect(bar).toContainText('Check the problems you solved before');
+  await expect(bar.getByRole('button', { name: /^Mark / })).toHaveCount(0);
+  await group.getByRole('button', { name: 'Select all in this group' }).click();
   const total = await group.getByRole('checkbox').count();
   expect(total).toBeGreaterThan(2);
   await expect(bar).toContainText(`${total} problems selected`);
@@ -193,11 +197,16 @@ test('marks problems solved before without counting them as practice', async ({ 
   await bar.getByRole('button', { name: `Mark ${marked} problems` }).click();
   // 題目多的時候分散到之後幾天
   await expect(page.getByRole('status')).toContainText(new RegExp(`Scheduled ${marked} problems for review (on|between) `));
-  await expect(bar).toContainText('0 problems selected');
+  await expect(bar).toContainText('Check the problems you solved before');
   // 標記過的題目不能再選
   await expect(group.getByRole('checkbox')).toHaveCount(1);
   await bar.getByRole('button', { name: 'Done' }).click();
   await expect(group).toContainText('Next review');
+  // 標記過的題才有方格
+  await expect(group.locator('.cell')).toHaveCount(marked);
+  // 「大概記得」排程照看了提示算，可是上次的結果不寫「看了提示」：沒在這裡看過提示
+  await expect(group.getByRole('img', { name: /Last time: solved before using the app$/ })).toHaveCount(marked);
+  await expect(group.getByRole('img', { name: /Last time: Needed a hint$/ })).toHaveCount(0);
 
   // 不算今天的練習，也不佔新題額度：清單從還沒標記的 Two Sum 開始
   await page.goto('/');

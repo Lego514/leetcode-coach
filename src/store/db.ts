@@ -22,6 +22,8 @@ export interface ProgressRecord extends ReviewState {
   lastDay: Day;
   firstDay: Day;
   attempts: number;
+  /** 最後一筆是標記以前刷過的題：畫面上「上次」寫「以前刷過」，不寫標記時選的評分（那不是在這裡練的結果） */
+  lastImported?: boolean;
   /** 這題最近一次講解講得清楚（「已熟練」要有這個）；從模擬面試的紀錄算出來 */
   explained?: boolean;
 }
@@ -332,6 +334,8 @@ export class CoachDB extends Dexie {
     this.version(11).stores({}).upgrade(rebuildInUpgrade);
     // 第 12 版：同一天又做一次、看了解答或還不懂，隔天再看（以前照 FSRS 會比看了提示還晚回來），重算一次
     this.version(12).stores({}).upgrade(rebuildInUpgrade);
+    // 第 13 版：記下最後一筆是不是標記的（「上次」寫「以前刷過」，不寫「看了提示」），重算一次
+    this.version(13).stores({}).upgrade(rebuildInUpgrade);
   }
 
   /** 會同步的資料表，依集合名稱查 */

@@ -31,6 +31,11 @@ export function stageLabel(t: Messages, progress: ProgressRecord | undefined | n
   return progress && fade ? t.legend.fadeLabel(stage, diffDays(progress.lastReview, today), fade) : stage;
 }
 
+/** 上次的結果：標記以前刷過的題寫「以前刷過」，不寫標記時選的評分（大概記得記成看了提示，可是沒在這裡看過提示） */
+export function lastResultLabel(t: Messages, progress: Pick<ProgressRecord, 'lastRating' | 'lastImported'>): string {
+  return progress.lastImported ? t.common.solvedBefore : t.ratings[progress.lastRating].label;
+}
+
 /**
  * 熟練度方格。顏色是曾經練到哪，不會因為很久沒碰就掉；
  * 給了 today，很久沒碰的題目右上角多一個橘點（空心有點忘了、實心可能忘了，門檻跟樹葉一樣）

@@ -56,6 +56,8 @@ test('types an explanation where talking isn’t possible, and gets AI feedback 
   await expect(page.getByLabel('Record my explanation')).toHaveCount(0);
   await expect(page.getByLabel('Time (minutes)')).toHaveAttribute('placeholder', '5');
   await page.getByRole('button', { name: 'Start timer' }).click();
+  // 開始計時捲回最上面：看得到抽到哪一題
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
   // 邊看講解的架構邊打，打的字算字數；沒有錄音的區塊
   const box = page.getByRole('textbox', { name: 'Your explanation, in English' });
@@ -73,6 +75,9 @@ test('types an explanation where talking isn’t possible, and gets AI feedback 
   const review = page.getByRole('region', { name: 'Your typed explanation' });
   await expect(review.getByRole('textbox', { name: 'Your explanation, in English' })).toHaveValue(EXPLANATION);
   await expect(review).toContainText('40 words');
+  // 用自己的 ChatGPT 那段：沒有逐字稿，寫「你打的內容」
+  await expect(review).toContainText('What you typed goes to whichever service you paste it into.');
+  await expect(review).not.toContainText('Your transcript goes to');
   await expect(review).not.toContainText('words per minute');
   await expect(page.getByRole('region', { name: 'Listen back' })).toHaveCount(0);
 

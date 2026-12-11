@@ -106,7 +106,7 @@ test('schedules fewer Mediums after recent Mediums needed help, unless turned of
   const bar = page.getByRole('region', { name: 'Mark problems you solved before' }).last();
   await bar.getByRole('button', { name: 'Roughly remember' }).click();
   await bar.getByRole('button', { name: /^Mark \d+ problems/ }).click();
-  await expect(bar).toContainText('0 problems selected');
+  await expect(bar).toContainText('Check the problems you solved before');
   await page.goto('/');
   await openInfo(fresh);
   await expect(fresh).toContainText('your list has none left, so Mediums fill the rest');

@@ -12,7 +12,7 @@ import { ScheduleWhy } from '../components/ScheduleWhy';
 import { ReferenceExplanation, useHasExplanation } from '../components/ReferenceExplanation';
 import { NodeIcon } from '../components/TreeArt';
 import { useToast } from '../components/toast';
-import { CheckIcon, DifficultyTag, Dialog, LeetCodeLink, MasteryCell, MicIcon, PageHead, Sheet, stageLabel } from '../components/ui';
+import { CheckIcon, DifficultyTag, Dialog, lastResultLabel, LeetCodeLink, MasteryCell, MicIcon, PageHead, Sheet, stageLabel } from '../components/ui';
 import { EXPLANATION_SCAFFOLD, MOCK_MINUTES } from '../data/interview';
 import { STUDY_LISTS } from '../data/lists';
 import { getPattern } from '../data/patterns';
@@ -164,7 +164,7 @@ function ProblemDetail({ problem }: { problem: Problem }) {
                       </>
                     )}
                     <dt>{t.detail.lastResult}</dt>
-                    <dd>{t.ratings[progress.lastRating].label}</dd>
+                    <dd>{lastResultLabel(t, progress)}</dd>
                   </dl>
                   {/* 記得住但還沒講清楚：只差講解就是已熟練 */}
                   {stage === 'remembered' && (

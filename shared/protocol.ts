@@ -491,6 +491,14 @@ export interface BehavioralFeedbackResponse {
   dailyLimit: number;
 }
 
+/**
+ * AI 回饋開放給誰（GET /api/ai/open-to，不用登入）：沒登入的人看到的說明照這個寫，
+ * 不會叫只開放部分帳號的伺服器的使用者「登入後就能用」
+ */
+export interface AiOpenTo {
+  openTo: 'everyone' | 'invited' | 'nobody';
+}
+
 export interface AiStatus {
   available: boolean;
   /** available 為 false 的原因：伺服器沒設定 API key，或這個帳號不在允許名單 */

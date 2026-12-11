@@ -86,9 +86,9 @@ test.describe('explanation drill with a transcript', () => {
     // 修正辨識錯誤後存成講解稿
     await textarea.fill('The key insight is to store each value in a hash map. It runs in linear time.');
     await expect(review).toContainText('No common filler words detected.');
-    // 沒登入時提示登入後才能用 AI 回饋：回饋和追問合成一行，不各寫一次
-    await expect(review).toContainText('Sign in to use AI feedback, or add your own AI key in Settings.');
-    await expect(review.getByText('Sign in to use AI feedback, or add your own AI key in Settings.')).toHaveCount(1);
+    // AI 不能用（e2e 的伺服器沒開 AI）：回饋和追問合成一行，不各寫一次
+    await expect(review).toContainText('AI feedback isn’t turned on for this server.');
+    await expect(review.getByText('AI feedback isn’t turned on for this server.')).toHaveCount(1);
     await expect(review.getByRole('heading', { name: 'AI feedback and follow-ups' })).toBeVisible();
     await expect(review.getByRole('heading', { name: 'Interviewer follow-ups' })).toHaveCount(0);
     await review.getByRole('button', { name: 'Save as this problem’s script' }).click();

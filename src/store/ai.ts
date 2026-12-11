@@ -1,5 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type {
+  AiOpenTo,
   AiStatus,
   BehavioralFeedbackRequest,
   BehavioralFeedbackResponse,
@@ -95,6 +96,34 @@ export async function requestFollowUpGrade(body: FollowUpGradeRequest): Promise<
     }),
   );
   return { grade, ...NO_QUOTA };
+}
+
+// 沒登入時 AI 開放給誰：整個 App 只問一次；讀不到（離線）就當成開給所有人，照舊寫「登入後就能用」，下次再問
+let openToRequest: Promise<AiOpenTo['openTo']> | null = null;
+
+function fetchAiOpenTo(): Promise<AiOpenTo['openTo']> {
+  openToRequest ??= apiRequest<AiOpenTo>(fetchImpl, '/api/ai/open-to').then(
+    (body) => body.openTo,
+    () => {
+      openToRequest = null;
+      return 'everyone' as const;
+    },
+  );
+  return openToRequest;
+}
+
+/** AI 回饋開放給誰（所有帳號、名單上的、沒開）；enabled 是 false 或還沒讀到時是 undefined */
+export function useAiOpenTo(enabled: boolean): AiOpenTo['openTo'] | undefined {
+  const [openTo, setOpenTo] = useState<AiOpenTo['openTo']>();
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void fetchAiOpenTo().then((value) => active && setOpenTo(value));
+    return () => {
+      active = false;
+    };
+  }, [enabled]);
+  return enabled ? openTo : undefined;
 }
 
 /** 用自己的金鑰時的 AI 狀態：一定能用、沒有每日上限；own 是供應商的名稱 */

@@ -40,6 +40,7 @@ export function progressFromAttempts(
     firstDay: sorted[0].day,
     attempts: sorted.length,
   };
+  if (last.mode === 'import') record.lastImported = true;
   if (explanations.at(-1)?.clear) record.explained = true;
   return record;
 }

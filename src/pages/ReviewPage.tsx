@@ -7,7 +7,7 @@ import { ReviewForecast } from '../components/ReviewForecast';
 import { SpotArt } from '../components/SpotArt';
 import { ReferenceExplanation } from '../components/ReferenceExplanation';
 import { StuckNotes } from '../components/StuckNotes';
-import { DifficultyTag, MicIcon, PageHead, Sheet } from '../components/ui';
+import { DifficultyTag, lastResultLabel, MicIcon, PageHead, Sheet } from '../components/ui';
 import { getPattern } from '../data/patterns';
 import type { Problem } from '../data/problems';
 import { useI18n } from '../i18n';
@@ -282,7 +282,7 @@ function ReviewCard({ problem, progress, remaining, doneCount, today, onRated, o
             {t.common.showPattern}
           </button>
         )}
-        <span>{t.common.lastResult(t.ratings[progress.lastRating].label)}</span>
+        <span>{t.common.lastResult(lastResultLabel(t, progress))}</span>
         {/* 跟今天頁的小框同一種說法：記得 N%，完整的句子在滑鼠移上去的說明 */}
         {recall !== undefined && <span title={t.common.recallChance(recallPercent(recall))}>{t.row.recallTag(recallPercent(recall))}</span>}
         <Link to={`/problems/${problem.id}`}>{t.review.details}</Link>

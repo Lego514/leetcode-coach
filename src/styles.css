@@ -1228,9 +1228,11 @@ kbd,
   cursor: pointer;
 }
 
-.rating-option:hover {
-  border-color: var(--pen);
-  background: var(--pen-soft);
+/* 滑鼠停上去只換框線：底色留給選了的那格，不然看起來像選了兩格；觸控螢幕沒有 hover，點完不會卡在這個樣子 */
+@media (hover: hover) {
+  .rating-option:hover {
+    border-color: var(--pen);
+  }
 }
 
 .rating-option[aria-pressed='true'] {
@@ -3170,12 +3172,42 @@ audio {
   color: var(--ink-3);
 }
 
-/* 題庫的批次標記 */
+/* 題庫的批次標記：勾選框放在方格的位置，這一欄寬一點，做過的題的方格置中 */
+.rows[data-selecting] .problem-row {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+}
+
+.rows[data-selecting] .problem-row > .cell {
+  justify-self: center;
+}
+
 .batch-check {
   width: 20px;
   height: 20px;
-  margin: 0 4px;
+  margin: 0;
   accent-color: var(--pen);
+}
+
+/* 還沒勾題：一行，說要做什麼和離開 */
+.batch-bar[data-empty] {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.batch-bar[data-empty] .batch-count {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* 標記的時候手機上只留搜尋（清單照設定的，其他篩選用不太到） */
+@media (max-width: 599px) {
+  .rows[data-selecting] .problem-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .filters[data-marking] > :not(.field-search) {
+    display: none;
+  }
 }
 
 .batch-bar {

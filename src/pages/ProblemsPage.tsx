@@ -125,7 +125,8 @@ export function ProblemsPage() {
     <div className="page">
       <PageHead title={t.problems.title} lede={t.problems.lede(t.lists.labels[list], listTotal.length, listStarted)} info={t.problems.info} />
 
-      <div className="filters" role="search">
+      {/* 標記的時候手機上只留搜尋，第一屏才看得到題目（styles.css 的 .filters[data-marking]） */}
+      <div className="filters" role="search" data-marking={selecting ? '' : undefined}>
         <label className="field">
           <span className="field-label">{t.problems.list}</span>
           <select className="select" value={list} onChange={(e) => setParam('list', e.target.value, settings.activeList)}>
@@ -213,7 +214,7 @@ export function ProblemsPage() {
       </div>
 
       {selecting && (
-        <Sheet title={t.problems.batchTitle} id="batch">
+        <Sheet title={t.problems.batchTitle} id="batch" info={t.problems.batchInfo}>
           <p className="sheet-body sheet-note">{t.problems.batchIntro}</p>
         </Sheet>
       )}
@@ -250,7 +251,7 @@ export function ProblemsPage() {
                 ) : undefined
               }
             >
-              <ul className="rows">
+              <ul className="rows" data-selecting={selecting ? '' : undefined}>
                 {problems.map((p) => {
                   const state = progress.get(p.id);
                   return (
@@ -261,21 +262,19 @@ export function ProblemsPage() {
                         today={day}
                         marked={!!state && state.due <= day}
                         companies={metaMap.get(p.id)?.companies}
-                        actions={
-                          selecting ? (
-                            !state && (
-                              <input
-                                type="checkbox"
-                                className="batch-check"
-                                aria-label={t.problems.batchSelectLabel(p.title)}
-                                checked={selected.has(p.id)}
-                                onChange={(e) => toggle([p.id], e.target.checked)}
-                              />
-                            )
-                          ) : (
-                            <RowActions problem={p} plain onLog={() => setRecording(p)} />
-                          )
+                        // 標記的時候勾選框放在方格的位置，一列只有一個框；做過的題照樣是方格
+                        lead={
+                          selecting && !state ? (
+                            <input
+                              type="checkbox"
+                              className="batch-check"
+                              aria-label={t.problems.batchSelectLabel(p.title)}
+                              checked={selected.has(p.id)}
+                              onChange={(e) => toggle([p.id], e.target.checked)}
+                            />
+                          ) : undefined
                         }
+                        actions={selecting ? undefined : <RowActions problem={p} plain onLog={() => setRecording(p)} />}
                       />
                     </li>
                   );
@@ -330,6 +329,20 @@ function BatchBar({ day, selectedIds, onMarked, onExit, exitLabel }: BatchBarPro
     }
   }
 
+  // 還沒勾題時只留一行：說要做什麼和離開，記得多少、標記的按鈕勾了才出現
+  if (count === 0) {
+    return (
+      <div className="batch-bar" role="region" aria-label={t.problems.batchTitle} data-empty="">
+        <span className="batch-count" aria-live="polite">
+          {t.problems.batchEmpty}
+        </span>
+        <button className="btn btn-quiet" onClick={onExit}>
+          {exitLabel}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="batch-bar" role="region" aria-label={t.problems.batchTitle}>
       <span className="batch-count" aria-live="polite">
@@ -350,7 +363,7 @@ function BatchBar({ day, selectedIds, onMarked, onExit, exitLabel }: BatchBarPro
       </div>
       <span className="sheet-note">{t.problems.batchReviewIn(schedule(undefined, rating, day, 0, retention).interval, IMPORT_DUE_PER_DAY)}</span>
       <div className="btn-row batch-actions">
-        <button className="btn btn-primary" disabled={count === 0 || busy} onClick={() => void mark()}>
+        <button className="btn btn-primary" disabled={busy} onClick={() => void mark()}>
           {t.problems.batchMark(count)}
         </button>
         <button className="btn btn-quiet" onClick={onExit}>
