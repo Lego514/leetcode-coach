@@ -75,6 +75,8 @@ test('counts down a rest between sets', async ({ page }) => {
   await page.clock.install();
   await page.goto('/#/cards');
   await page.getByRole('combobox', { name: 'Rest' }).selectOption({ label: '60 seconds' });
+  // 按鈕上寫「Rest」，看得出是休息計時
+  await expect(page.getByRole('button', { name: 'Start a 60-second rest timer' })).toHaveText('Rest 1:00');
   await page.getByRole('button', { name: 'Start a 60-second rest timer' }).click();
   await expect(page.getByRole('button', { name: 'Stop the rest timer' })).toContainText('1:00');
 
@@ -98,7 +100,7 @@ test('does not repeat cards answered today, and offers everything when a topic r
   await dialog.getByLabel('Problem number, title, or LeetCode URL').fill('20');
   await dialog.getByRole('button', { name: 'Find problem' }).click();
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(dialog).toBeHidden();
 
   await page.goto('/#/cards');

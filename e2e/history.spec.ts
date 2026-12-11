@@ -7,7 +7,7 @@ async function recordTwoSum(page: Page, rating: RegExp) {
   await dialog.getByLabel('Problem number, title, or LeetCode URL').fill('1');
   await dialog.getByRole('button', { name: 'Find problem' }).click();
   await dialog.getByRole('button', { name: rating }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(dialog).toBeHidden();
 }
 
@@ -25,7 +25,7 @@ test('edits and deletes past records on the problem page', async ({ page }) => {
   await expect(edit).toContainText('1. Two Sum ·');
   await edit.getByRole('button', { name: /Still stuck/ }).click();
   await edit.getByRole('button', { name: 'Logic / edge cases' }).click();
-  await edit.getByRole('button', { name: 'Save', exact: true }).click();
+  await edit.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(edit).toBeHidden();
   await expect(history).toContainText('Still stuck');
   await expect(history).toContainText('Logic / edge cases');
@@ -48,7 +48,7 @@ test('writes where exactly I got stuck, and sees it again on the problem page an
   await dialog.getByRole('button', { name: /Needed a hint/ }).click();
   await dialog.getByRole('button', { name: 'Logic / edge cases' }).click();
   await dialog.getByLabel('What exactly tripped you up (optional)').fill('  forgot the empty array  ');
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(dialog).toBeHidden();
 
   await page.goto('/#/problems/1');
@@ -61,7 +61,7 @@ test('writes where exactly I got stuck, and sees it again on the problem page an
   const note = edit.getByLabel('What exactly tripped you up (optional)');
   await expect(note).toHaveValue('forgot the empty array');
   await note.fill('forgot the empty array and the single element');
-  await edit.getByRole('button', { name: 'Save', exact: true }).click();
+  await edit.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(edit).toBeHidden();
   await expect(history.locator('q')).toHaveText('forgot the empty array and the single element');
 

@@ -1039,6 +1039,7 @@ const en: Messages = {
       test: 'What testing turned up',
       complexity: 'Final complexity',
     },
+    examplePlaceholder: (input: string) => `A small example and its answer, like ${input} → ?`,
     placeholders: {
       clarify: 'In your own words: the input, what to return, and the constraints',
       example: 'A small example and its answer, like [2,7,11,15], target 9 → [0,1]',

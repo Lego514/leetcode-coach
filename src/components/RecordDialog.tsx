@@ -216,6 +216,10 @@ export function RecordForm({
             );
           })}
         </div>
+        {/* 手機上表單很長，「儲存紀錄」要捲到最底：評分格下面再放一顆（下面的欄位都是選填的）。寬的畫面藏起來 */}
+        <button type="submit" className="btn btn-primary record-save-early" disabled={!rating || saving}>
+          {t.common.saveRecord}
+        </button>
         {why && <ScheduleWhy explanation={why} target={target} />}
       </fieldset>
 

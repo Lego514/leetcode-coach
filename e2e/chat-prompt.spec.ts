@@ -67,7 +67,7 @@ test('copies a prompt for my own ChatGPT or Claude without signing in, and saves
 
   await review.getByLabel('Paste the reply (optional, saved with this session)').fill('Total 6/10.\nAdd a walkthrough with [2, 7, 11, 15].');
   await page.getByRole('button', { name: /^Smooth/ }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
   const history = page.getByRole('region', { name: /Past sessions/ });
   await history.getByText('Show the AI reply I pasted').click();
   await expect(history).toContainText('Add a walkthrough with [2, 7, 11, 15].');

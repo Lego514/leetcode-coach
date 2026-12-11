@@ -18,7 +18,7 @@ test('starts empty, then charts an explanation drill from the points I ticked', 
   await page.getByLabel('Which data structure you used, and why').check();
   await page.getByRole('button', { name: 'Finish and review' }).click();
   await page.getByRole('button', { name: /^Smooth/ }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 
   // 過去的練習旁邊有連結，直接跳到進度頁的講解能力
   await page.getByRole('region', { name: /Past sessions/ }).getByRole('link', { name: 'See your progress' }).click();

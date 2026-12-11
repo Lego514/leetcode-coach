@@ -18,7 +18,7 @@ test('dozes until I practice, then collects head items I can wear', async ({ pag
   // 第一次練習：練習了一天（柚子）、自己解出（小芽），一次收集到兩個，放在同一則慶祝訊息
   await page.goto('/#/practice/1');
   await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
-  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).last().click();
   const items = page.locator('.toast-win').filter({ hasText: 'New head items: Yuzu and Sprout!' });
   await expect(items).toBeVisible();
   await expect(items.locator('svg[data-item="yuzu"]')).toBeVisible();
@@ -99,7 +99,7 @@ test('celebrates with bubble tea or a hot spring once today’s goal is done', {
     await page.getByRole('button', { name: 'Record without timer' }).click();
     const dialog = page.getByRole('dialog', { name: 'Record this attempt' });
     await dialog.getByRole('button', { name: /Solved alone/ }).click();
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
     await expect(dialog).toBeHidden();
   }
   await page.goto('/');

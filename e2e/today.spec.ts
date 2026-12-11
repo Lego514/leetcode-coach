@@ -144,7 +144,7 @@ test('records problems outside the daily list, adding missing ones first', async
   await dialog.getByRole('button', { name: 'Find problem' }).click();
   await expect(dialog).toContainText('Median of Two Sorted Arrays');
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(dialog).toBeHidden();
   await expect(doneList(page)).toContainText('Median of Two Sorted Arrays');
   // 自己加練的新題也算進每天的目標
@@ -161,7 +161,7 @@ test('records problems outside the daily list, adding missing ones first', async
   await dialog.getByLabel('LeetCode URL').fill('https://leetcode.com/problems/practice-problem/');
   await dialog.getByRole('button', { name: 'Add problem' }).click();
   await dialog.getByRole('button', { name: /Needed a hint/ }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(dialog).toBeHidden();
   await expect(doneList(page)).toContainText('Practice Problem');
   await expect(newList(page).getByRole('listitem')).toHaveCount(1);
@@ -252,7 +252,7 @@ test('edits or deletes a record from today', async ({ page }) => {
   await record.getByLabel('Problem number, title, or LeetCode URL').fill('1');
   await record.getByRole('button', { name: 'Find problem' }).click();
   await record.getByRole('button', { name: /Solved alone/ }).click();
-  await record.getByRole('button', { name: 'Save', exact: true }).click();
+  await record.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(record).toBeHidden();
   // 上次的結果寫在方格的說明裡
   await expect(doneList(page).getByRole('img', { name: /Last time: Solved alone$/ })).toBeVisible();
@@ -263,7 +263,7 @@ test('edits or deletes a record from today', async ({ page }) => {
   await expect(edit.getByRole('button', { name: /Solved alone/ })).toHaveAttribute('aria-pressed', 'true');
   await edit.getByRole('button', { name: /Read the solution/ }).click();
   await edit.getByLabel('Minutes spent (optional)').fill('25');
-  await edit.getByRole('button', { name: 'Save', exact: true }).click();
+  await edit.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(edit).toBeHidden();
   await expect(page.getByText(/^Updated\. Next review/)).toBeVisible();
   await expect(doneList(page).getByRole('img', { name: /Last time: Read the solution$/ })).toBeVisible();
@@ -445,7 +445,7 @@ test('turns into the next day at midnight with the app left open', async ({ page
   await newList(page).getByRole('listitem').first().getByRole('button', { name: 'Log it' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(doneList(page).getByRole('listitem')).toHaveCount(1);
   await expect(newList(page).getByRole('listitem')).toHaveCount(2);
 
@@ -523,7 +523,7 @@ test('lists remembered problems one clear explanation from Mastered, and drops o
   }
   await page.getByRole('button', { name: 'Finish and review' }).click();
   await page.getByRole('button', { name: /^Smooth/ }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 
   // 存好回到今天頁：這題已熟練，不再列
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();

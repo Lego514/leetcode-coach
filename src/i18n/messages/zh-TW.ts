@@ -1027,6 +1027,8 @@ const zhTW = {
       test: '驗證時發現的事',
       complexity: '最終複雜度',
     },
+    /** 舉例那一格：這題有範例就用它，答案留給自己算 */
+    examplePlaceholder: (input: string) => `一個小例子和它的答案，例如 ${input} → ?`,
     placeholders: {
       clarify: '用自己的話重述：輸入什麼、要回傳什麼、有什麼限制',
       example: '一個小例子和它的答案，例如 [2,7,11,15]、target 9 → [0,1]',
