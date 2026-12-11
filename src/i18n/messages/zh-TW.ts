@@ -473,7 +473,6 @@ const zhTW = {
       focusDone: (pattern: string) => `「${pattern}」做完了，回到路線圖`,
       mix: '穿插別的題型',
       reinforce: '鞏固：最近常在這類題卡住',
-      topUp: 'Easy 做完了，用 Medium 補',
       reinforceNamed: (pattern: string) => `鞏固：最近常在「${pattern}」卡住`,
     },
     listFinished: (list: string) => `${list} 的題目都做過一輪了。可以到設定換一份清單，或專心把複習做完。`,

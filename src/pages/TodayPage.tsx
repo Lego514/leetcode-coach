@@ -146,7 +146,6 @@ export function TodayPage() {
   const showPatterns = settings.showPatterns ?? false;
   const pickNote = (pick: NewPick): string | undefined => {
     if (pick.reason === 'mix') return t.today.pick.mix;
-    if (pick.reason === 'topUp') return t.today.pick.topUp;
     if (pick.reason !== 'reinforce') return undefined;
     // 題型名稱不顯示時，也不在說明裡講出來
     return showPatterns ? t.today.pick.reinforceNamed(getPattern(pick.problem.pattern, locale).name) : t.today.pick.reinforce;
