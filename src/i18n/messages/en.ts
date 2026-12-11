@@ -476,7 +476,6 @@ const en: Messages = {
       focusDone: (pattern) => `${pattern} is done; back to the roadmap`,
       mix: 'Mixed in from another pattern',
       reinforce: 'Extra practice: you got stuck on this kind lately',
-      topUp: 'No Easy left, so a Medium fills in',
       reinforceNamed: (pattern) => `Extra practice: you got stuck on ${pattern} lately`,
     },
     listFinished: (list) => `You’ve done every problem in ${list} once. Pick another list in Settings, or focus on reviews.`,

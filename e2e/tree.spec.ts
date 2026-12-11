@@ -112,7 +112,6 @@ test('schedules fewer Mediums after recent Mediums needed help, unless turned of
   await expect(fresh).toContainText('your list has none left, so Mediums fill the rest');
   await expect(fresh.locator('.difficulty[data-level="Easy"]')).toHaveCount(0);
   await expect(fresh.locator('.difficulty[data-level="Hard"]')).toHaveCount(0);
-  await expect(fresh).toContainText('No Easy left, so a Medium fills in');
 
   await openAdvancedSettings(page);
   const adaptive = page.getByLabel('Adjust difficulty automatically');
