@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import type { StepId as InterviewStepId } from '../data/interview';
 import { STEP_NOTE_KEYS, type StepNoteKey } from '../../shared/constants';
 import { INTERVIEW_STEPS, STEP_NOTE_FIELDS, type StepId } from '../data/interview';
+import { PROBLEM_EXAMPLES } from '../data/examples';
 import { useI18n } from '../i18n';
 import { firstOpenStep } from '../lib/practice';
 import { saveNote } from '../store/actions';
@@ -38,6 +39,8 @@ export interface StepNotesState {
   edited: boolean;
   /** 目前的英文講解稿，照步驟寫講解稿時帶進去 */
   explanation: string;
+  /** 哪一題：舉例那一格的提示字用這題自己的範例 */
+  problemId: number;
   set: (key: StepNoteKey, text: string) => void;
   status: AutosaveStatus;
 }
@@ -56,6 +59,7 @@ export function useStepNotes(problemId: number): StepNotesState {
     value: draft ?? stored,
     edited: draft !== null,
     explanation: note?.explanation ?? '',
+    problemId,
     set: (key, text) => setDraft((prev) => ({ ...(prev ?? stored ?? {}), [key]: text })),
     status,
   };
@@ -67,6 +71,9 @@ export function StepFields({ step, state }: { step: StepId; state: StepNotesStat
   const s = t.solving;
   const id = useId();
   const keys = STEP_NOTE_FIELDS[step];
+  // 舉例那一格用這題自己的範例（自己新增的題目沒有，照舊用通用的例子）
+  const sample = PROBLEM_EXAMPLES[state.problemId];
+  const placeholderOf = (key: StepNoteKey) => (key === 'example' && sample ? s.examplePlaceholder(sample) : s.placeholders[key]);
   return (
     <div className="step-fields">
       {keys.map((key) => {
@@ -83,7 +90,7 @@ export function StepFields({ step, state }: { step: StepId; state: StepNotesStat
               maxLength={MAX_LENGTH}
               disabled={state.value === undefined}
               value={state.value?.[key] ?? ''}
-              placeholder={s.placeholders[key]}
+              placeholder={placeholderOf(key)}
               onChange={(e) => state.set(key, e.target.value)}
             />
           </div>

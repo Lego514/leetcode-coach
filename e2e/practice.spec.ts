@@ -26,7 +26,7 @@ test('practice a new problem with hints, then review it once it is due', async (
   // 用過提示，評分預先選好「Needed a hint」
   await expect(page.getByRole('button', { name: /Needed a hint/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Key idea in one line').fill('Hash map from value to index');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
@@ -97,4 +97,23 @@ test('skips LeetCode Premium problems everywhere once turned on', async ({ page 
   await expect(setting).not.toBeChecked();
   await page.goto('/#/problems?list=neetcode150&q=meeting');
   await expect(page.getByRole('link', { name: 'Meeting Rooms', exact: true })).toBeVisible();
+});
+
+test('phones get a Save button right under the ratings', async ({ page }) => {
+  // 手機上記錄表單很長：評分格下面就有一顆「Save」，不用捲到最底
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/practice/217');
+  await page.getByRole('button', { name: 'I’m done' }).click();
+  const form = page.getByRole('region', { name: 'Record this attempt' });
+  const saves = form.getByRole('button', { name: 'Save', exact: true });
+  await expect(saves).toHaveCount(2);
+  await expect(form.locator('.rating-grid + .record-save-early')).toBeVisible();
+  await saves.first().click();
+  await expect(page.locator('.toast')).toContainText('Saved. Next review');
+
+  // 寬的畫面只有表單最下面那一顆
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#/practice/1');
+  await page.getByRole('button', { name: 'I’m done' }).click();
+  await expect(form.getByRole('button', { name: 'Save', exact: true })).toHaveCount(1);
 });

@@ -47,7 +47,7 @@ test('counts a fast solve as Easy once it is explained clearly', async ({ page }
   await dialog.getByRole('button', { name: /^Solved alone/ }).click();
   await dialog.getByText(/^Why \d+ days?\?$/).click();
   await expect(dialog.locator('.why-steps')).toContainText('Fast solve! Explain it clearly in English within 3 days');
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   const schedule = page.getByRole('region', { name: 'Review schedule' });
   await expect(schedule).toContainText('in 2 days');
 
@@ -68,7 +68,7 @@ test('counts a fast solve as Easy once it is explained clearly', async ({ page }
   }
   await page.getByRole('button', { name: 'Finish and review' }).click();
   await page.getByRole('button', { name: /^Smooth/ }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 
   await page.goto('/#/problems/1');
   await expect(schedule).toContainText('in 8 days');
@@ -99,7 +99,7 @@ test('calls a shaky solve that came back early a check, not overdue, and compare
   await expect(why).toContainText('Needed a hint (FSRS “Hard”), up to the direction: memory grows about 80% as much as solving it alone.');
   await expect(why).not.toContainText('×1.3');
   await expect(why).toContainText('Not smooth this time, so check again in 7 days.');
-  await record.getByRole('button', { name: 'Save', exact: true }).click();
+  await record.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
   await expect(page).not.toHaveURL(/#\/practice\//);
 
@@ -145,7 +145,7 @@ test('brings a problem back tomorrow when a same-day redo needed the solution', 
   const record = page.getByRole('region', { name: 'Record this attempt' });
   await expect(record.getByRole('button', { name: /Solved alone/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(record.getByText(/^Why \d{2,} days\?$/)).toBeVisible();
-  await record.getByRole('button', { name: 'Save', exact: true }).click();
+  await record.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
 
   // 同一天下午再寫一次，看了解答：明天再看
@@ -162,7 +162,7 @@ test('brings a problem back tomorrow when a same-day redo needed the solution', 
   await record.getByRole('button', { name: /Needed a hint/ }).click();
   await expect(record.getByText('Why 7 days?')).toBeVisible();
   await record.getByRole('button', { name: /Read the solution/ }).click();
-  await record.getByRole('button', { name: 'Save', exact: true }).click();
+  await record.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
 
   await page.goto('/#/problems/1');

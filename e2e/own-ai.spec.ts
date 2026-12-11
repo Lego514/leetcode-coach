@@ -108,7 +108,7 @@ test('adds my own Anthropic key and gets explanation feedback without signing in
   await settings.getByRole('button', { name: 'Test connection' }).click();
   await expect(settings).toContainText('Connected. Found 2 models.');
   await expect(settings.getByLabel('Model')).toHaveValue('claude-opus-5-5');
-  await settings.getByRole('button', { name: 'Save', exact: true }).click();
+  await settings.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(settings).toContainText('Using Anthropic (Claude) (claude-opus-5-5), key sk-ant…7890');
   await expect(settings.getByLabel('API key', { exact: true })).toHaveValue('');
 

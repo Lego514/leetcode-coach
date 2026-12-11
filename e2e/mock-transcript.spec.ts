@@ -112,7 +112,7 @@ test.describe('explanation drill with a transcript', () => {
     await expect(reference).toBeVisible();
 
     await page.getByRole('button', { name: /^Smooth/ }).click();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 
     const history = page.getByRole('region', { name: /Past sessions/ });
     await history.getByText('Show transcript').click();
@@ -258,7 +258,7 @@ test('gets AI feedback for the transcript and saves the model answer', { tag: '@
   await expect(page.getByRole('status')).toContainText('Saved as your explanation script.');
 
   await page.getByRole('button', { name: /^Smooth/ }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
   const history = page.getByRole('region', { name: /Past sessions/ });
   await history.getByText('Show AI feedback').click();
   await expect(history).toContainText('Led with the key insight');

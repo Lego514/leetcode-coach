@@ -29,7 +29,7 @@ async function recordSolved(page: Page, problemId: number) {
   await page.getByRole('button', { name: 'Record without timer' }).click();
   const dialog = page.getByRole('dialog', { name: 'Record this attempt' });
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(dialog).toBeHidden();
 }
 

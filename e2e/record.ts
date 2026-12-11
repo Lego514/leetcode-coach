@@ -9,6 +9,6 @@ export async function logFirstNewProblem(page: Page) {
   await first.getByRole('button', { name: 'Log it' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(dialog).toBeHidden();
 }

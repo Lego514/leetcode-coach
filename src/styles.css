@@ -1215,6 +1215,19 @@ kbd,
   gap: 8px;
 }
 
+/* 評分格下面的「儲存紀錄」：只在手機上出現，寬的畫面用表單最下面那顆 */
+.record-save-early {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .record-save-early {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+  }
+}
+
 .rating-option {
   display: flex;
   flex-direction: column;

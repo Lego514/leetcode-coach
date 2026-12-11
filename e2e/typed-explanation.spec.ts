@@ -98,7 +98,7 @@ test('types an explanation where talking isn’t possible, and gets AI feedback 
   const rating = page.getByRole('region', { name: 'How did writing it go?' });
   await expect(rating.getByRole('button', { name: /^Couldn’t write it/ })).toBeVisible();
   await rating.getByRole('button', { name: /^Smooth/ }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 
   // 紀錄標「打字」，可以打開看打的講解
   const history = page.getByRole('region', { name: /Past sessions/ });
@@ -138,7 +138,7 @@ test('explains a problem from the review page, then comes back to rate it', asyn
   await expect(page.getByRole('heading', { level: 1, name: '1. Two Sum' })).toBeVisible();
   await page.getByRole('button', { name: 'Finish and review' }).click();
   await page.getByRole('button', { name: /^Smooth/ }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 
   // 存好回到複習頁，這題還在，接著看筆記、評分
   await expect(page).toHaveURL(/#\/review$/);

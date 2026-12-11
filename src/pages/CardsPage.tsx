@@ -575,7 +575,10 @@ function TimerButton({ timer }: { timer: RestTimer }) {
       onClick={running ? timer.stop : timer.start}
     >
       {TimerIcon}
-      <span aria-hidden>{formatDuration(timer.remaining ?? timer.seconds)}</span>
+      {/* 只寫時間看不出是休息計時，前面加「休息」 */}
+      <span aria-hidden>
+        {t.cards.restLabel} {formatDuration(timer.remaining ?? timer.seconds)}
+      </span>
     </button>
   );
 }

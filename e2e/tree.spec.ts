@@ -136,7 +136,7 @@ test('starts as a seed and sprouts after the first problem', async ({ page }) =>
 
   await page.goto('/#/practice/1');
   await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
-  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).last().click();
   // 同時也會收集到卡皮巴拉的頭飾，所以挑樹發芽的那一則
   const sprouted = page.locator('.toast-win').filter({ hasText: 'Your algorithm tree sprouted!' });
   await expect(sprouted).toBeVisible();
@@ -159,7 +159,7 @@ test('a problem you conquer bears fruit even while the tree is a sprout', async 
   await page.getByRole('button', { name: /Give me a hint/ }).click();
   await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
   await expect(page.getByRole('button', { name: /Needed a hint/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
 
   const card = page.getByRole('region', { name: 'Today’s goal' });
@@ -172,7 +172,7 @@ test('a problem you conquer bears fruit even while the tree is a sprout', async 
   await page.clock.setFixedTime(new Date(Date.now() + 5 * 24 * 60 * 60 * 1000));
   await page.goto('/#/practice/1');
   await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
-  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.locator('.toast-win')).toContainText('Conquered! Two Sum');
 
   await page.goto('/');

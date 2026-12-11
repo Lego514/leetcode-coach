@@ -32,7 +32,7 @@ test('lets me fix the points I covered after explaining, with the rating and sav
   }
 
   await rating.getByRole('button', { name: /^Smooth/ }).click();
-  await rating.getByRole('button', { name: 'Save', exact: true }).click();
+  await rating.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.locator('.toast')).toContainText('Session saved.');
   // 存的是改過之後的重點
   await expect(page.getByRole('region', { name: /^Past sessions/ })).toContainText('Points 2/5');

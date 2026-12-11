@@ -124,7 +124,7 @@ test('answers the interviewer’s follow-up questions out loud, gets them graded
   });
 
   await page.getByRole('button', { name: /^Smooth/ }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
   const history = page.getByRole('region', { name: /Past sessions/ });
   await history.getByText('Show interviewer follow-ups (2)').click();
   await expect(history).toContainText('A stronger answer: I check the map before inserting');

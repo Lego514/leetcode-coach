@@ -21,7 +21,7 @@ test('leaves my own records alone when I open a ?demo link', async ({ page }) =>
   // 先記錄一題，變成有自己資料的人
   await page.goto('/#/practice/1');
   await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
-  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
 
   await page.goto('/?demo');

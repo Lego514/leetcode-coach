@@ -64,6 +64,8 @@ test('writes the English explanation script from the steps', async ({ page }) =>
   await steps.getByRole('button', { name: 'Optimize', exact: true }).click();
   await steps.getByLabel('What should I keep?').fill('A map from value to index');
   await steps.getByRole('button', { name: 'Examples', exact: true }).click();
+  // 例子的提示字是這題自己的範例，不寫答案
+  await expect(steps.getByLabel('Example', { exact: true })).toHaveAttribute('placeholder', 'A small example and its answer, like nums = [2,7,11,15], target = 9 → ?');
   await steps.getByLabel('Edge cases').fill('The same number can’t be used twice');
 
   await steps.getByRole('button', { name: 'Write the English script from these steps' }).click();
@@ -223,7 +225,7 @@ test('keeps I’m stuck and I’m done at hand, and asks for one key insight at 
   await expect(dock).toHaveCount(0);
 
   // 存起來的是調過的時間
-  await record.getByRole('button', { name: 'Save', exact: true }).click();
+  await record.getByRole('button', { name: 'Save', exact: true }).last().click();
   // 存好之後練習頁會自己回上一頁；等它離開再去題目頁，不然會被拉回去
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
   await expect(page).not.toHaveURL(/#\/practice\//);

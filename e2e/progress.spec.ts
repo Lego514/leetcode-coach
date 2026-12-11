@@ -7,7 +7,7 @@ test('shows a year of practice as a heatmap', async ({ page, isMobile }) => {
   await page.getByRole('button', { name: 'Record without timer' }).click();
   const dialog = page.getByRole('dialog', { name: 'Record this attempt' });
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
 
   await page.goto('/#/progress');
   // 熱度圖預設收起來，收起來時看得到標題和一行摘要
@@ -43,7 +43,7 @@ test('records where I got stuck and shows what I get stuck on most', async ({ pa
     await dialog.getByRole('button', { name: /Needed a hint/ }).click();
     for (const reason of reasons) await dialog.getByRole('button', { name: reason, exact: true }).click();
     await expect(dialog.getByRole('button', { name: reasons[0], exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
     await expect(dialog).toBeHidden();
   }
   await expect(page.getByRole('region', { name: /^History/ })).toContainText('Can’t optimize');

@@ -10,7 +10,7 @@ async function recordProblem(page: Page, url: string, title: string) {
   await dialog.getByRole('button', { name: 'Find problem' }).click();
   await expect(dialog).toContainText(title);
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(dialog).toBeHidden();
 }
 
@@ -87,7 +87,7 @@ test('celebrates conquering a problem, and shows readiness, the pattern map, and
   // 計時重寫、自己寫出來才是征服：跟第一次比花的時間
   await page.goto('/#/practice/153');
   await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
-  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.locator('.toast-win')).toContainText(/^Conquered! Find Minimum in Rotated Sorted Array: \d+ min with help the first time, 1 min on your own now\./);
   // 一起出來的「已儲存」在同一張裡
   await expect(page.locator('.toast-win')).toContainText('Saved. Next review');

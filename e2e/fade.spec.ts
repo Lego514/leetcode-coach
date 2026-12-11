@@ -10,7 +10,7 @@ test('marks long-untouched problems with a dot on the mastery cell, without drop
   await page.goto('/#/practice/1');
   await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
   await page.getByRole('button', { name: /^Solved alone/ }).click();
-  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
 
   // 剛做完：沒有點
@@ -70,7 +70,7 @@ test('shows no fading note on Progress when nothing has faded', async ({ page })
   await page.goto('/#/practice/1');
   await page.getByRole('group', { name: 'While solving' }).getByRole('button', { name: 'I’m done' }).click();
   await page.getByRole('button', { name: /^Solved alone/ }).click();
-  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('region', { name: 'Record this attempt' }).getByRole('button', { name: 'Save', exact: true }).last().click();
   await expect(page.getByRole('status')).toContainText('Saved. Next review');
   await page.goto('/#/progress');
   await expect(page.getByRole('region', { name: 'By pattern' })).not.toContainText('touched in a while');
