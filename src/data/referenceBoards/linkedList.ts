@@ -97,7 +97,8 @@ function isPalindromeList(): BoardDoc {
   const list = (links?: ('next' | 'prev' | 'none')[], colors?: Colors) => chain('head', 0, 0, 'head', ['1', '2', '2', '1'], { links, colors });
   return walk(234, {
     open: [list()],
-    setup: [list(), pointer('slow', 'slow', 'head', 2), pointer('fast', 'fast', 'head', 3)],
+    // 偶數個：fast 一次走兩步，剛好走出尾巴
+    setup: [list(), pointer('slow', 'slow', 'head', 2), variable('fast', 0, 120, 'fast', 'None')],
     before: [
       {
         caption: 'Reverse the second half in place: now the last 1 points back to the second 2.',
@@ -182,7 +183,7 @@ function findDuplicate(): BoardDoc {
     open: [nums()],
     setup: [nums(), path(), ...at(0, 0)],
     before: [{ caption: 'Phase 1: slow moves one, fast two. They meet at index 4.', elements: [nums(), path([null, null, null, null, 'yellow']), ...at(4, 4)] }],
-    result: [nums([null, null, 'green', null, 'green']), path([null, null, null, 'green', null]), ...at(3, 3, ['p1', 'p2']), variable('ans', 260, 0, 'entrance', 'index 2: duplicate 2')],
+    result: [nums([null, null, null, 'green', 'green']), path([null, null, null, 'green', null]), ...at(3, 3, ['p1', 'p2']), variable('ans', 260, 0, 'entrance', 'node 2: the duplicate is 2')],
     cx: complexity('cx', 380, 60, 'n', 'two Floyd phases', '1', 'two indices, array untouched'),
     edge: note('edge', 380, 200, 'A value repeated many times still has one entrance.'),
   });

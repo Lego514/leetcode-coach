@@ -110,7 +110,7 @@ export const PROBLEM_EXAMPLES: Record<number, string> = {
   103: 'root = [3,9,20,null,null,15,7]',
   199: 'root = [1,2,3,null,5,null,4]',
   1448: 'root = [3,1,4,3,null,1,5]',
-  98: 'root = [5,1,4,null,null,3,6]',
+  98: 'root = [5,4,6,null,null,3,7]',
   230: 'root = [3,1,4,null,2], k = 1',
   285: 'root = [2,1,3], p = 1',
   105: 'preorder = [3,9,20,15,7], inorder = [9,3,15,20,7]',

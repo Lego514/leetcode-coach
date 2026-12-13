@@ -103,7 +103,8 @@ function ransomNote(): BoardDoc {
 function majorityElement(): BoardDoc {
   const nums = (colors?: Colors) => array('nums', 0, 0, 'nums', ['2', '2', '1', '1', '1', '2', '2'], colors);
   const vote = (at: number, candidate: string, count: string) => [pointer('i', 'i', 'nums', at), variable('cand', 340, 0, 'candidate', candidate), variable('count', 340, 50, 'count', count)];
-  const done = [nums([null, null, null, null, null, 'green', 'green']), ...vote(6, '2', '1')];
+  // i = 5 的 2 只是把 1 抵銷掉，接手的是 i = 6 那個
+  const done = [nums([null, null, null, null, null, 'gray', 'green']), ...vote(6, '2', '1')];
   return walk(169, {
     open: [nums()],
     setup: [nums(), ...vote(0, '2', '1')],
@@ -243,16 +244,18 @@ function productExceptSelf(): BoardDoc {
 // ---------- 36. Valid Sudoku ----------
 
 function validSudoku(): BoardDoc {
-  const rows = grid('board', 0, 0, 'board (rows 0–2)', [
-    ['5', '3', '.', '.', '7', '.', '.', '.', '.'],
-    ['6', '.', '.', '1', '9', '5', '.', '.', '.'],
-    ['.', '9', '8', '.', '.', '.', '.', '6', '.'],
-  ]);
-  const sets = [set('row0', 0, 200, 'rows[0]', ['5', '3', '7']), set('box0', 180, 200, 'boxes[0]', ['5', '3', '6', '9', '8'])];
+  const rows = (last = '.') =>
+    grid('board', 0, 0, 'board (rows 0–2)', [
+      ['5', '3', '.', '.', '7', '.', '.', '.', last],
+      ['6', '.', '.', '1', '9', '5', '.', '.', '.'],
+      ['.', '9', '8', '.', '.', '.', '.', '6', '.'],
+    ]);
+  // 一格一格看到 (0, 8) 那時候：第 1、2 列還沒看，所以九宮格裡只有第 0 列的 5 和 3
+  const sets = [set('row0', 0, 200, 'rows[0]', ['5', '3', '7']), set('box0', 180, 200, 'boxes[0]', ['5', '3'])];
   return walk(36, {
-    open: [rows],
-    setup: [rows, ...sets, variable('box', 460, 22, 'box', '(r // 3) * 3 + c // 3')],
-    result: [rows, ...sets, variable('dup', 460, 22, 'another 5 in row 0', '5 in rows[0]: invalid')],
+    open: [rows()],
+    setup: [rows(), ...sets, variable('box', 460, 22, 'box', '(r // 3) * 3 + c // 3')],
+    result: [rows('5'), ...sets, variable('dup', 460, 22, 'another 5 at (0, 8)', '5 in rows[0]: invalid')],
     cx: complexity('cx', 460, 80, '1', 'always 81 cells', '1', '27 small sets'),
     edge: note('edge', 460, 200, 'Skip the dots. Valid doesn’t mean solvable.'),
   });

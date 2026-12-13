@@ -156,7 +156,7 @@ function minWindow(): BoardDoc {
 function maxSlidingWindow(): BoardDoc {
   const nums = (colors?: Colors) => array('nums', 0, 0, 'nums', ['1', '3', '-1', '-3', '5', '3', '6', '7'], colors);
   const window = (r: number) => [pointer('l', 'l', 'nums', r - 2), pointer('r', 'r', 'nums', r), range('window', 'l', 'r')];
-  const deque = (items: string[]) => queue('dq', 0, 150, 'deque', items);
+  const deque = (items: string[]) => queue('dq', 0, 150, 'deque (indices)', items);
   const out = (items: string[]) => array('out', 200, 150, 'max', items);
   return walk(239, {
     open: [nums(), variable('k', 390, 0, 'k', '3')],

@@ -98,7 +98,7 @@ function mergeTriplets(): BoardDoc {
   return walk(1899, {
     open: [trips(['', '', '']), target],
     setup: [trips(['', 'skip', '']), target, variable('why', 300, 50, '8 > 7', 'never usable')],
-    result: [trips(['1', 'skip', '2 & 3']), target, variable('got', 300, 50, 'matched', 'all three: True')],
+    result: [trips(['✓ 1', 'skip', '✓ 2, 3']), target, variable('got', 300, 50, 'matched', 'all three: True')],
     cx: complexity('cx', 300, 110, 'n', 'one pass', '1', 'three flags'),
     edge: note('edge', 300, 250, 'Matches one value but exceeds another: skip it.'),
   });

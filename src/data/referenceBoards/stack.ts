@@ -42,10 +42,17 @@ function dailyTemperatures(): BoardDoc {
   const temps = (colors?: (CellColor | null)[]) => array('temps', 0, 0, 'temperatures', items, colors);
   const answer = (values: string[]) => array('answer', 0, 150, 'answer', values);
   const waiting = [
-    temps(['green', null, null, 'yellow', null, 'green', null, null]),
+    temps([null, null, null, 'yellow', null, 'green', null, null]),
     pointer('i', 'i', 'temps', 5),
     stack('stack', 400, 0, 'stack', ['2', '5']),
     answer(['1', '1', '0', '2', '1', '0', '0', '0']),
+  ];
+  // 走到最後，留在堆疊上的才是真的等不到更暖的那天
+  const done = [
+    temps([null, null, null, null, null, null, 'gray', 'gray']),
+    pointer('i', 'i', 'temps', 7),
+    stack('stack', 400, 0, 'stack', ['6', '7']),
+    answer(['1', '1', '4', '2', '1', '1', '0', '0']),
   ];
   const result = complexity('cx', 470, 0, 'n', 'each index is pushed and popped once', 'n', 'the stack of indices');
   return board([
@@ -63,10 +70,14 @@ function dailyTemperatures(): BoardDoc {
       elements: [temps(), pointer('i', 'i', 'temps', 4), stack('stack', 400, 0, 'stack', ['2', '3', '4']), answer(['1', '1', '0', '0', '0', '0', '0', '0'])],
     },
     { caption: example, elements: waiting },
-    { caption: cost, elements: [...waiting, result] },
+    {
+      caption: 'i = 6: 76 is warmer than both, so answer[5] = 1 and answer[2] = 4. Nothing beats 76, and 73 is the last day.',
+      elements: done,
+    },
+    { caption: cost, elements: [...done, result] },
     {
       caption: edge,
-      elements: [...waiting, result, note('edge', 470, 140, 'Days still on the stack at the end never warm up: answer stays 0.')],
+      elements: [...done, result, note('edge', 470, 140, 'Days still on the stack at the end never warm up: answer stays 0.')],
     },
   ]);
 }

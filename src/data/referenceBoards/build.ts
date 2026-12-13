@@ -235,19 +235,25 @@ export interface Scene {
 
 /**
  * 最常見的板書，講解的五句各一步：open 是關鍵想法那一步的畫面、setup 是用什麼結構、
- * before 是「範例」那句之前多走的幾步、result 是範例走完的畫面；
- * 複雜度那一步在 result 上加 cx，最後一步再加邊界情況的便利貼 edge
+ * before 是「範例」那句之前多走的幾步、result 是範例那句的畫面、
+ * after 是那句還沒走到答案時，後面再走的幾步；
+ * 複雜度那一步在走完的畫面上加 cx，最後一步再加邊界情況的便利貼 edge
  */
-export function walk(problemId: number, scenes: { open: BoardElement[]; setup: BoardElement[]; before?: Scene[]; result: BoardElement[]; cx: BoardElement; edge: BoardElement }): BoardDoc {
+export function walk(
+  problemId: number,
+  scenes: { open: BoardElement[]; setup: BoardElement[]; before?: Scene[]; result: BoardElement[]; after?: Scene[]; cx: BoardElement; edge: BoardElement },
+): BoardDoc {
   const [insight, structure, example, cost, edgeCase] = lines(problemId);
-  const { open, setup, before = [], result, cx, edge } = scenes;
+  const { open, setup, before = [], result, after = [], cx, edge } = scenes;
+  const finished = after.at(-1)?.elements ?? result;
   return board([
     { caption: insight, elements: open },
     { caption: structure, elements: setup },
     ...before,
     { caption: example, elements: result },
-    { caption: cost, elements: [...result, cx] },
-    { caption: edgeCase, elements: [...result, cx, edge] },
+    ...after,
+    { caption: cost, elements: [...finished, cx] },
+    { caption: edgeCase, elements: [...finished, cx, edge] },
   ]);
 }
 

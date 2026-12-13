@@ -38,6 +38,50 @@ function nodesWithTwoNext(elements: BoardDoc['elements']): string[] {
   });
 }
 
+/**
+ * DP 的箭頭從已經算好的格子指到正在算的那一格。邊界（第一列、第一欄、一維的起始值）是直接填的，
+ * 不是從別格算來，標在那裡就會畫出多餘的箭頭；來源還是空格的話，順序就錯了
+ */
+function wrongDpArrows(elements: BoardDoc['elements']): string[] {
+  return elements.flatMap((el) => {
+    if (el.type !== 'dp' || !el.at || !el.deps || el.deps === 'steps' || el.deps === 'before') return [];
+    const { r, c } = el.at;
+    const from = {
+      prev1: [[r, c - 1]],
+      prev2: [
+        [r, c - 1],
+        [r, c - 2],
+      ],
+      upLeft: [
+        [r - 1, c],
+        [r, c - 1],
+      ],
+      upLeftDiag: [
+        [r - 1, c],
+        [r, c - 1],
+        [r - 1, c - 1],
+      ],
+      diag: [[r - 1, c - 1]],
+      upDiag: [
+        [r - 1, c],
+        [r - 1, c - 1],
+      ],
+      downLeft: [[r + 1, c - 1]],
+    }[el.deps];
+    return from.flatMap(([fr, fc]) => (el.cells[fr]?.[fc] ? [] : [`${el.id} (${r}, ${c}) from empty (${fr}, ${fc})`]));
+  });
+}
+
+/** 跟畫面上一樣的字寬：等寬字一個字是字級的 0.6 倍 */
+const measure = (text: string, font: string) => text.length * Number(/(\d+)px/.exec(font)![1]) * 0.6;
+
+/** 放不進格子、被截成 … 的字；白板上本來就寫 … 的不算 */
+function cutOff(elements: BoardDoc['elements']): string[] {
+  const svg = boardToSvg({ elements }, undefined, { measure, front: 'f', back: 'b' })!.svg;
+  const written = JSON.stringify(elements);
+  return [...svg.matchAll(/>([^<>]*…)</g)].map((match) => match[1]).filter((shown) => !written.includes(shown.split(' = ').at(-1)!));
+}
+
 describe('reference boards', () => {
   it('has one board for every problem, in the file of its pattern', () => {
     for (const [pattern, made] of modules) {
@@ -60,6 +104,8 @@ describe('reference boards', () => {
       for (const step of doc.steps!) {
         expect(pointersInRange(step.elements), `${id} ${step.id}`).toEqual([]);
         expect(nodesWithTwoNext(step.elements), `${id} ${step.id}`).toEqual([]);
+        expect(wrongDpArrows(step.elements), `${id} ${step.id}`).toEqual([]);
+        expect(cutOff(step.elements), `${id} ${step.id}`).toEqual([]);
         expect(
           boardToSvg({ elements: step.elements }, undefined, {
             measure: (s) => s.length * 8,

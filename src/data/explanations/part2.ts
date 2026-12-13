@@ -46,7 +46,7 @@ One edge case is a query earlier than every timestamp, which returns an empty st
 
   528: `The key insight is that if I lay the weights end to end, a random point on that line lands in each index with probability proportional to its weight.
 So I build prefix sums of the weights and binary search for the first prefix sum greater than a random number.
-For example, with weights [1, 3], the prefixes are [1, 4], and a random value in [0, 4) lands in index 1 three quarters of the time.
+For example, with weights [1, 3], the prefixes are [1, 4], and a random integer from 1 to 4 lands in index 1 three quarters of the time.
 Setup is O(n), each pick is O(log n), and space is O(n).
 One edge case is off-by-one at the boundaries, so I pick a random integer from 1 to the total and search for the first prefix at least that large.`,
 
@@ -252,7 +252,7 @@ One edge case is the root, which is always good.`,
 
   98: `The key insight is that every node must fall within bounds set by all its ancestors, not just its parent.
 So I use DFS that passes down a low and high bound, narrowing them at each step.
-For example, a 3 in the right subtree of 5 is invalid, even if it's greater than its own parent.
+For example, in [5, 4, 6, null, null, 3, 7], the 3 is fine as the left child of 6, but it's in the right subtree of 5, so the tree is invalid.
 This takes O(n) time and O(h) space; an in-order traversal that checks for strictly increasing values also works.
 One edge case is values at the integer limits, so I use null or infinity for the bounds instead of min and max ints.`,
 
@@ -337,7 +337,7 @@ One edge case is the empty string, which pairs with every word that is already a
 
   588: `The key insight is that a file system path is a sequence of names, which maps naturally onto a trie.
 So each node holds a map of children, a flag for whether it's a file, and the file's content.
-For example, mkdir("/a/b") creates two nodes, and ls("/a") lists "b" in sorted order.
+For example, after mkdir("/a/b/c") and mkdir("/a/d"), ls("/a") lists "b" and "d" in sorted order.
 Each operation takes O(path length) plus sorting names for ls, and space is O(total path length plus content).
 One edge case is ls on a file path, which should return just that file's name.`,
 
