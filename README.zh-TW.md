@@ -20,7 +20,7 @@
 
 照一天用的順序：
 
-1. **今天**：列出到期的複習，和從 NeetCode 150、Blind 75、Grind 169（共 213 題、18 個模式）挑的新題，照你有的時間排。**面試衝刺**會排好到面試那天以前的每一天。
+1. **今天**：列出到期的複習，和從 NeetCode 150、Blind 75、Grind 169（共 213 題、18 個題型）挑的新題，照你有的時間排。**面試衝刺**會排好到面試那天以前的每一天。
 2. **練習**：在 LeetCode 寫題，這裡計時、照面試的七個步驟各寫一句想法，提示一層一層打開。
 3. **記錄**：寫得怎麼樣、卡在哪。FSRS 排下一次複習，也寫出為什麼隔這幾天。
 4. **講解**：用英文講一次解法（也可以打字）。Claude 依五個重點打分數、給更好的講法，還能扮演面試官追問。也可以用自己的 API 金鑰，或自己的 ChatGPT、Claude 對話。
@@ -41,7 +41,7 @@
     <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/explaining-dark.png"><img src="docs/images/explaining-light.png" alt="八次講解練習的分數曲線，和五個重點各講到幾成"></picture><br><b>講解能力</b>：每次練習的分數、五個重點各講到幾成、最常漏掉哪一個。</td>
   </tr>
   <tr>
-    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="進度頁的演算法樹：模式是樹枝，題目是葉子、果實和花"></picture><br><b>演算法樹</b>：模式是樹枝，會了的題目是葉子；快忘了會變黃，征服的題目結果實，熟練的模式開花。</td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="進度頁的演算法樹：題型是樹枝，題目是葉子、果實和花"></picture><br><b>演算法樹</b>：題型是樹枝，會了的題目是葉子；快忘了會變黃，征服的題目結果實，熟練的題型開花。</td>
     <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/capybara-day-dark.svg"><img src="docs/images/capybara-day-light.svg" alt="卡皮巴拉的一天：還沒練習在床上睡覺，打卡後用電腦，做完今天的目標就喝珍奶或泡溫泉"></picture><br><b>卡皮巴拉</b>：還沒練習時睡覺、陪你寫到做完今天的目標，再一起慶祝；會長大，也會收集頭飾。</td>
   </tr>
 </table>

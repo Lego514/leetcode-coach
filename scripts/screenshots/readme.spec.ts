@@ -7,6 +7,14 @@ import { OUT, VIEWPORT, prepareDemoAccount, writeGif } from './helpers';
 // README 的截圖，淺色和深色各一張。資料是 src/lib/demo.ts 的示範紀錄（約六週的練習），不是任何人的真實資料。
 // 執行：npm run screenshots（最後再跑 capybara.ts 畫卡皮巴拉的動畫）
 
+/** 等跑得完的動畫都跑完（深淺色開關的點要飛一陣子），一直重複的不等 */
+async function finishAnimations(page: Page) {
+  await page.evaluate(async () => {
+    const finite = document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(finite.map((a) => a.finished));
+  });
+}
+
 /** 準備好畫面一次，再切換淺色、深色各截一張（同一個畫面，不用再操作一次） */
 async function shoot(page: Page, name: string, prepare: () => Promise<void>) {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -16,6 +24,7 @@ async function shoot(page: Page, name: string, prepare: () => Promise<void>) {
     // 等字型和動畫穩定
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
+    await finishAnimations(page);
     await page.screenshot({ path: path.join(OUT, `${name}-${scheme}.png`) });
   }
 }
