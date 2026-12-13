@@ -55,11 +55,15 @@ function reverseBits(): BoardDoc {
   const output = [...input].reverse().join('');
   const row = (id: string, y: number, label: string, text: string, colors?: Colors) => bits(id, 0, y, label, [...text], colors);
   const half = (text: string, from: number) => text.slice(from, from + 16);
-  const n = [row('n1', 0, 'n, bits 31–16', half(input, 0)), row('n2', 100, 'n, bits 15–0', half(input, 16), [...Array<CellColor | null>(15).fill(null), 'yellow'])];
+  // 每次拿最低的那一位；拿 8 次之後，n 最後 8 個位元反過來就是結果最前面的 8 個
+  const n = (taken: number) => [
+    row('n1', 0, 'n, bits 31–16', half(input, 0)),
+    row('n2', 100, 'n, bits 15–0', half(input, 16), [...Array<null>(16 - taken).fill(null), ...Array<CellColor>(taken).fill('yellow')]),
+  ];
   return walk(190, {
-    open: n,
-    setup: [...n, variable('loop', 0, 210, '32 times', 'res = (res << 1) | (n & 1); n >>= 1')],
-    result: [...n, row('r1', 210, 'result, bits 31–16', half(output, 0), ['yellow']), row('r2', 310, 'result, bits 15–0', half(output, 16))],
+    open: n(1),
+    setup: [...n(1), variable('loop', 0, 210, '32 times', 'res = (res << 1) | (n & 1); n >>= 1')],
+    result: [...n(8), row('r1', 210, 'result, bits 31–16', half(output, 0), Array<CellColor>(8).fill('yellow')), row('r2', 310, 'result, bits 15–0', half(output, 16))],
     cx: complexity('cx', 0, 420, '1', 'always 32 steps', '1', 'one number'),
     edge: note('edge', 380, 420, 'Leading zeros become trailing zeros: loop all 32 times.'),
   });

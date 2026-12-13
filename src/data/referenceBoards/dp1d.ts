@@ -40,7 +40,7 @@ function climbStairs(): BoardDoc {
   const ways = (cells: string[], at: number) => dpRow('dp', 0, 0, 'ways to reach step i', cells, at, 'prev2');
   return walk(70, {
     open: [variable('n', 0, 0, 'n', '4')],
-    setup: [ways(['1', '1', '', '', ''], 1)],
+    setup: [ways(['1', '1', '', '', ''], 2)],
     before: [{ caption: 'ways(2) = 1 + 1 = 2, ways(3) = 2 + 1 = 3.', elements: [ways(['1', '1', '2', '3', ''], 3)] }],
     result: [ways(['1', '1', '2', '3', '5'], 4)],
     cx: complexity('cx', 300, 0, 'n', 'one pass', '1', 'two variables'),
@@ -54,7 +54,7 @@ function minCostClimbing(): BoardDoc {
   const dp = (cells: string[], at: number) => dpRow('dp', 0, 0, 'cost to i', cells, at, 'prev2', ['10', '15', '20']);
   return walk(746, {
     open: [array('cost', 0, 0, 'cost', ['10', '15', '20'])],
-    setup: [dp(['10', '15', ''], 1)],
+    setup: [dp(['10', '15', ''], 2)],
     result: [dp(['10', '15', '30'], 2), variable('top', 0, 140, 'top', 'min(15, 30) = 15')],
     cx: complexity('cx', 300, 0, 'n', 'one pass', '1', 'two variables'),
     edge: note('edge', 300, 130, 'The top is past the last step: min of the last two.'),
@@ -67,7 +67,7 @@ function rob(): BoardDoc {
   const dp = (cells: string[], at: number) => dpRow('dp', 0, 0, 'best through house i', cells, at, 'prev2', ['2', '7', '9', '3', '1']);
   return walk(198, {
     open: [array('nums', 0, 0, 'nums', ['2', '7', '9', '3', '1'])],
-    setup: [dp(['2', '7', '', '', ''], 1)],
+    setup: [dp(['2', '7', '', '', ''], 2)],
     before: [{ caption: 'House 9: rob it (2 + 9 = 11) or skip it (7). 11 wins.', elements: [dp(['2', '7', '11', '', ''], 2)] }],
     result: [dp(['2', '7', '11', '11', '12'], 4), variable('pick', 0, 140, 'robbed', '2 + 9 + 1 = 12')],
     cx: complexity('cx', 300, 0, 'n', 'one pass', '1', 'two variables'),
@@ -78,8 +78,8 @@ function rob(): BoardDoc {
 // ---------- 213. House Robber II ----------
 
 function robCircle(): BoardDoc {
-  const a = dpRow('a', 0, 0, 'no first', ['3', '3'], 1, 'prev2', ['3', '2']);
-  const b = dpRow('b', 0, 170, 'no last', ['2', '3'], 1, 'prev2', ['2', '3']);
+  const a = dpRow('a', 0, 0, 'no first', ['3', '3'], 1, 'prev1', ['3', '2']);
+  const b = dpRow('b', 0, 170, 'no last', ['2', '3'], 1, 'prev1', ['2', '3']);
   return walk(213, {
     open: [array('nums', 0, 0, 'nums (a circle)', ['2', '3', '2'])],
     setup: [a, b],
@@ -111,7 +111,7 @@ function countSubstrings(): BoardDoc {
     open: [s()],
     setup: [s([null, 'yellow']), pointer('l', 'l', 's', 1), pointer('r', 'r', 's', 1), count('0')],
     before: [
-      { caption: 'Center at index 1: "a", then "aaa" as the ends keep matching.', elements: [s(['green', 'green', 'green']), pointer('l', 'l', 's', 0), pointer('r', 'r', 's', 2), count('…')] },
+      { caption: 'Center at index 1: "a", then "aaa" as the ends keep matching.', elements: [s(['green', 'green', 'green']), pointer('l', 'l', 's', 0), pointer('r', 'r', 's', 2), count('0 + 2 = 2')] },
     ],
     result: [s(['green', 'green', 'green']), count('3 + 2 + 1 = 6')],
     cx: complexity('cx', 180, 60, 'n²', 'expand around 2n - 1 centers', '1', 'just indices'),
@@ -125,7 +125,7 @@ function numDecodings(): BoardDoc {
   const dp = (cells: string[], at: number) => dpRow('dp', 0, 0, 'ways', cells, at, 'prev2', ['', '2', '2', '6']);
   return walk(91, {
     open: [array('s', 0, 0, 's', ['2', '2', '6'])],
-    setup: [dp(['1', '1', '', ''], 1)],
+    setup: [dp(['1', '1', '', ''], 2)],
     before: [{ caption: 'i = 2: "2" works alone and "22" works as a pair: 1 + 1 = 2.', elements: [dp(['1', '1', '2', ''], 2)] }],
     result: [dp(['1', '1', '2', '3'], 3), variable('all', 0, 140, 'decodings', '2 2 6, 22 6, 2 26')],
     cx: complexity('cx', 300, 0, 'n', 'one pass', '1', 'two variables'),

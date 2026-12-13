@@ -1,6 +1,6 @@
 import type { BoardDoc } from 'dsa-whiteboard';
 import type { ReferenceBoards } from './index';
-import { array, board, complexity, grid, lines, note, pointer, range, variable, walk, type CellColor, type Colors } from './build';
+import { array, board, complexity, grid, lines, note, pointer, range, table, variable, walk, type CellColor, type Colors } from './build';
 
 // 參考板書：二分搜尋。版面橫著排，下面留給播放列；複雜度區塊和便利貼放右邊。
 
@@ -61,9 +61,24 @@ function searchMatrix(): BoardDoc {
       matrix,
       target,
       flat([null, null, null, null, null, 'yellow']),
+      pointer('lo', 'lo', 'flat', 0),
+      pointer('hi', 'hi', 'flat', 11),
       pointer('mid', 'mid', 'flat', 5),
       variable('row', 240, 50, 'row', '5 // 4 = 1'),
       variable('col', 240, 100, 'col', '5 % 4 = 1'),
+    ],
+    after: [
+      {
+        caption: 'That cell is 11, bigger than 3, so hi moves to 4. Halving the rest lands on index 1: found.',
+        elements: [
+          matrix,
+          target,
+          flat(['gray', 'green', ...Array<CellColor>(10).fill('gray')]),
+          pointer('mid', 'mid', 'flat', 1),
+          variable('row', 240, 50, 'row', '1 // 4 = 0'),
+          variable('col', 240, 100, 'col', '1 % 4 = 1'),
+        ],
+      },
     ],
     cx: complexity('cx', 600, 0, 'log(m·n)', 'binary search over m·n cells', '1', 'just indices'),
     edge: note('edge', 600, 130, 'Empty matrix or empty rows: check first.'),
@@ -77,17 +92,19 @@ function kokoBananas(): BoardDoc {
   const speeds = (colors?: Colors) => array('k', 0, 140, 'speed', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'], colors);
   const bounds = (l: number, r: number) => [pointer('lo', 'lo', 'k', l), pointer('hi', 'hi', 'k', r), range('window', 'lo', 'hi')];
   const h = variable('h', 220, 0, 'h', '8');
+  // 6 夠快之後，7 到 11 就不用看了
+  const tooFast = Array<CellColor>(5).fill('gray');
   return walk(875, {
     open: [piles, h],
     setup: [piles, h, speeds(), ...bounds(0, 10)],
     before: [
       {
         caption: 'Speed 6: 1 + 1 + 2 + 2 = 6 hours, fast enough, so hi = 6.',
-        elements: [piles, h, speeds([null, null, null, null, null, 'green']), ...bounds(0, 5), variable('hours', 220, 50, 'hours', '6')],
+        elements: [piles, h, speeds([null, null, null, null, null, 'green', ...tooFast]), ...bounds(0, 5), variable('hours', 220, 50, 'hours', '6')],
       },
-      { caption: 'Speed 3: 1 + 2 + 3 + 4 = 10 hours, too slow, so lo = 4.', elements: [piles, h, speeds(['gray', 'gray', 'red']), ...bounds(3, 5), variable('hours', 220, 50, 'hours', '10')] },
+      { caption: 'Speed 3: 1 + 2 + 3 + 4 = 10 hours, too slow, so lo = 4.', elements: [piles, h, speeds(['gray', 'gray', 'red', null, null, null, ...tooFast]), ...bounds(3, 5), variable('hours', 220, 50, 'hours', '10')] },
     ],
-    result: [piles, h, speeds(['gray', 'gray', 'gray', 'green', 'gray', 'gray']), ...bounds(3, 3), variable('hours', 220, 50, 'hours', '1 + 2 + 2 + 3 = 8')],
+    result: [piles, h, speeds(['gray', 'gray', 'gray', 'green', 'gray', 'gray', ...tooFast]), ...bounds(3, 3), variable('hours', 220, 50, 'hours', '1 + 2 + 2 + 3 = 8')],
     cx: complexity('cx', 520, 0, 'n log m', 'n piles per guess', '1', 'a few counters'),
     edge: note('edge', 520, 130, 'h = number of piles: the answer is the largest pile.'),
   });
@@ -118,6 +135,12 @@ function searchRotated(): BoardDoc {
     open: [nums(), target],
     setup: [nums(), target, ...bounds(0, 6), pointer('mid', 'mid', 'nums', 3)],
     result: [nums(['gray', 'gray', 'gray', 'gray', null, null, null]), target, ...bounds(4, 6), variable('why', 340, 50, '4..7 sorted', '0 not in it, go right')],
+    after: [
+      {
+        caption: 'mid = 5: 0 to 1 is sorted and 0 is in it, so right moves to 4. One number is left, and it’s 0.',
+        elements: [nums(['gray', 'gray', 'gray', 'gray', 'green', 'gray', 'gray']), target, ...bounds(4, 4), variable('ans', 340, 50, 'return', '4')],
+      },
+    ],
     cx: complexity('cx', 0, 160, 'log n', 'each step halves the range', '1', 'three indices'),
     edge: note('edge', 380, 160, 'Two elements left: compare with <= on the left.', 220),
   });
@@ -142,7 +165,11 @@ function timeMap(): BoardDoc {
 function randomPickWeight(): BoardDoc {
   const w = array('w', 0, 0, 'w', ['1', '3']);
   const prefix = (colors?: Colors) => array('pre', 0, 130, 'prefix', ['1', '4'], colors);
-  const line = array('line', 140, 130, 'r = 1..4 picks', ['0', '1', '1', '1'], ['blue', 'green', 'green', 'green']);
+  // 上面一列是抽到的 r，下面一列是選到的索引；用表格才不會跟陣列自己的索引（從 0 開始）混在一起
+  const line = table('line', 140, 130, 'r → index', [
+    ['1', '2', '3', '4'],
+    ['0', '1', '1', '1'],
+  ]);
   return walk(528, {
     open: [w],
     setup: [w, prefix()],

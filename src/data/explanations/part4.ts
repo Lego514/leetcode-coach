@@ -260,7 +260,7 @@ One edge case is n = 0, which returns [0].`,
 
   190: `The key insight is that I can build the reversed number by taking bits off the input's end and pushing them onto the result.
 So I loop 32 times, shifting the result left and adding the input's lowest bit.
-For example, a number whose lowest bit is 1 ends up with its highest bit set.
+For example, 43261596 ends in 10011100 in binary, so the result starts with 00111001, which makes 964176192.
 This takes O(1) time for 32 steps and O(1) space.
 One edge case is leading zeros in the input, which become trailing zeros, so I always loop all 32 times.`,
 

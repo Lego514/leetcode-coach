@@ -291,12 +291,12 @@ function goodNodes(): BoardDoc {
 // ---------- 98. Validate Binary Search Tree ----------
 
 function isValidBST(): BoardDoc {
-  const t = (colors?: Colors) => tree('root', 0, 0, 'root', ['5', '1', '4', null, null, '3', '6'], colors);
+  const t = (colors?: Colors) => tree('root', 0, 0, 'root', ['5', '4', '6', null, null, '3', '7'], colors);
   return walk(98, {
     open: [t()],
     setup: [t(), pointer('node', 'node', 'root', 0), variable('b', 290, 0, 'bounds', '(-inf, inf)')],
     before: [{ caption: 'Going right from 5, every node must be greater than 5.', elements: [t(['green', 'green']), pointer('node', 'node', 'root', 2), variable('b', 290, 0, 'bounds', '(5, inf)')] }],
-    result: [t(['green', 'green', 'red', null, null, 'red']), pointer('node', 'node', 'root', 5), variable('b', 290, 0, 'bounds for 3', '(5, 4): invalid')],
+    result: [t(['green', 'green', 'green', null, null, 'red']), pointer('node', 'node', 'root', 5), variable('b', 290, 0, 'bounds for 3', '(5, 6): invalid')],
     cx: complexity('cx', 290, 60, 'n', 'each node checked once', 'h', 'recursion depth'),
     edge: note('edge', 290, 200, 'Use None or infinity for bounds, not int limits.'),
   });

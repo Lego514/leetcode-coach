@@ -265,7 +265,7 @@ One edge case is days with no warmer day, which stay 0.`,
 
   853: `The key insight is that a car can't pass the car ahead of it, so if it would arrive sooner it joins that fleet.
 So I sort cars by position from closest to the target and compute each arrival time, keeping a stack of fleet times.
-For example, a car behind that would arrive in 1 hour catches a car ahead arriving in 3 hours and becomes part of its fleet.
+For example, a car at 3 needs only 3 hours, but the car ahead at 5 needs 7, so it catches up and becomes part of that fleet.
 This takes O(n log n) time for the sort and O(n) space.
 One edge case is two cars arriving at exactly the same time, which count as one fleet.`,
 
