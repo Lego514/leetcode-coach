@@ -1,6 +1,7 @@
 import { boardToSvg, MAX_STEPS, type BoardDoc } from 'dsa-whiteboard';
 import { boardDocSchema } from 'dsa-whiteboard/schema';
 import { describe, expect, it } from 'vitest';
+import { cutOff } from '../../test/cutOff';
 import { EXPLANATIONS_EN } from '../explanations';
 import { BUILTIN_PROBLEMS } from '../problems';
 import { leetTree } from './build';
@@ -70,16 +71,6 @@ function wrongDpArrows(elements: BoardDoc['elements']): string[] {
     }[el.deps];
     return from.flatMap(([fr, fc]) => (el.cells[fr]?.[fc] ? [] : [`${el.id} (${r}, ${c}) from empty (${fr}, ${fc})`]));
   });
-}
-
-/** 跟畫面上一樣的字寬：等寬字一個字是字級的 0.6 倍 */
-const measure = (text: string, font: string) => text.length * Number(/(\d+)px/.exec(font)![1]) * 0.6;
-
-/** 放不進格子、被截成 … 的字；白板上本來就寫 … 的不算 */
-function cutOff(elements: BoardDoc['elements']): string[] {
-  const svg = boardToSvg({ elements }, undefined, { measure, front: 'f', back: 'b' })!.svg;
-  const written = JSON.stringify(elements);
-  return [...svg.matchAll(/>([^<>]*…)</g)].map((match) => match[1]).filter((shown) => !written.includes(shown.split(' = ').at(-1)!));
 }
 
 describe('reference boards', () => {
