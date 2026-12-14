@@ -1,5 +1,6 @@
 import { EMPTY_DOC, insertExample } from 'dsa-whiteboard';
 import { describe, expect, it } from 'vitest';
+import { cutOff } from '../test/cutOff';
 import { PROBLEM_EXAMPLES } from './examples';
 import { EXPLANATIONS_EN } from './explanations/index';
 import { BUILTIN_PROBLEMS } from './problems';
@@ -20,6 +21,12 @@ const ANSWER_FIRST = new Set<number>([
   438, // [0, 6] 是答案
 ]);
 
+/** 按「放上這題的範例」會畫出來的元件 */
+function draw(text: string) {
+  const result = insertExample(EMPTY_DOC, text, { x: 0, y: 0 });
+  return 'error' in result ? [] : result.doc.elements;
+}
+
 describe('problem examples for the whiteboard', () => {
   it('has one for every built-in problem and nothing else', () => {
     const builtin = BUILTIN_PROBLEMS.map((p) => p.id).sort((a, b) => a - b);
@@ -35,6 +42,25 @@ describe('problem examples for the whiteboard', () => {
       return 'error' in result ? [`${id}: ${result.error}`] : [];
     });
     expect(broken).toEqual([]);
+  });
+
+  it('shows every value in full, with nothing shortened to …', () => {
+    const short = Object.entries(PROBLEM_EXAMPLES).flatMap(([id, text]) => cutOff(draw(text)).map((shown) => `${id}: ${shown}`));
+    expect(short).toEqual([]);
+  });
+
+  it('draws what the problem means: a cycle, courses in the order you take them, nodes counted from 1', () => {
+    expect(draw(PROBLEM_EXAMPLES[141])).toMatchObject([{ type: 'list', variant: 'linked', cycle: 1 }]);
+    // [1, 0] 是修 1 之前要先修 0，所以箭頭是 0 → 1
+    const courses = draw(PROBLEM_EXAMPLES[210]).find((el) => el.type === 'graph')!;
+    expect(courses.edges.map(({ a, b }) => [a, b])).toEqual([
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [2, 3],
+    ]);
+    const extra = draw(PROBLEM_EXAMPLES[684]).find((el) => el.type === 'graph')!;
+    expect(extra.nodes).toEqual(['1', '2', '3']);
   });
 
   it('uses the same data as the reference explanation’s example', () => {
