@@ -147,6 +147,21 @@ test('puts the problem’s example on an empty problem board in one click', asyn
   await expect(page.getByRole('button', { name: /^Put this problem’s example/ })).toHaveCount(0);
 });
 
+test('on a phone, shows all of a problem’s example even when it is wider than the screen', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  // 692 的範例是一整串字，比手機還寬：白板縮小到整個看得到，不會超出畫面
+  await page.goto('/#/board/692');
+  await page.getByRole('button', { name: /^Put this problem’s example on the board/ }).click();
+  const added = page.locator('.board-el[data-selected]');
+  await expect(added).toHaveCount(2);
+  const canvas = (await page.getByRole('region', { name: 'Whiteboard canvas' }).boundingBox())!;
+  for (const el of await added.all()) {
+    const box = (await el.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(canvas.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(canvas.x + canvas.width);
+  }
+});
+
 test('writes a complexity block on a problem board and keeps it after reloading', async ({ page }) => {
   await page.goto('/#/board/1');
   await page.getByRole('button', { name: 'Complexity', exact: true }).click();
