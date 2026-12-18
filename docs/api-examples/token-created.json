@@ -1,0 +1,15 @@
+{
+  "token": "lcc_fake_desktop_key_for_local_testing_only_0000",
+  "info": {
+    "id": "11111111-2222-4333-8444-555555555555",
+    "name": "Desktop To-Do",
+    "prefix": "lcc_fake",
+    "scopes": [
+      "today:read",
+      "attempts:read"
+    ],
+    "createdAt": "2026-09-16T23:30:00.000Z",
+    "expiresAt": "2026-12-15T23:30:00.000Z",
+    "lastUsedAt": null
+  }
+}

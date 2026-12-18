@@ -27,6 +27,14 @@ export class RateLimiter {
     return { allowed: true };
   }
 
+  /** 已經超過上限了嗎（不算一次）：先擋下，不用再查資料庫 */
+  isLimited(key: string): { limited: false } | { limited: true; retryAfterSec: number } {
+    const now = this.now();
+    const entry = this.hits.get(key);
+    if (!entry || entry.resetAt <= now || entry.count < this.limit) return { limited: false };
+    return { limited: true, retryAfterSec: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+
   reset(key: string): void {
     this.hits.delete(key);
   }

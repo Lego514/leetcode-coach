@@ -1,0 +1,54 @@
+{
+  "apiVersion": 1,
+  "generatedAt": "2026-09-17T01:15:00.000Z",
+  "dataVersion": "113",
+  "items": [
+    {
+      "uid": "00000000-0000-4000-8000-000000000068",
+      "deleted": false,
+      "changedAt": "2026-09-17T01:10:00.000Z",
+      "problemId": 875,
+      "title": "Koko Eating Bananas",
+      "day": "2026-09-14",
+      "at": "2026-09-14T19:15:00.000Z",
+      "mode": "practice",
+      "countsAsPractice": true,
+      "coding": true,
+      "rating": "hint",
+      "minutes": 35,
+      "hints": 2,
+      "sawSolution": false,
+      "stuck": [
+        "pattern"
+      ],
+      "recalled": false,
+      "editedAt": "2026-09-17T01:10:00.000Z"
+    },
+    {
+      "uid": "00000000-0000-4000-8000-000000000069",
+      "deleted": true,
+      "changedAt": "2026-09-17T01:10:00.000Z"
+    },
+    {
+      "uid": "00000000-0000-4000-8000-000000000111",
+      "deleted": false,
+      "changedAt": "2026-09-17T01:10:00.000Z",
+      "problemId": 56,
+      "title": "Merge Intervals",
+      "day": "2026-09-16",
+      "at": "2026-09-16T22:40:00.000Z",
+      "mode": "practice",
+      "countsAsPractice": true,
+      "coding": true,
+      "rating": "solo",
+      "minutes": 28,
+      "hints": 0,
+      "sawSolution": false,
+      "stuck": [],
+      "recalled": false,
+      "editedAt": null
+    }
+  ],
+  "nextCursor": "113",
+  "hasMore": false
+}

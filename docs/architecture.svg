@@ -103,7 +103,7 @@
 
     <rect class="item" x="490" y="314" width="300" height="54" rx="6" />
     <text class="t" x="506" y="336">Auth</text>
-    <text class="d" x="506" y="355">scrypt sessions · GitHub OAuth with PKCE</text>
+    <text class="d" x="506" y="355">scrypt sessions · GitHub PKCE · API keys</text>
 
     <rect class="item" x="490" y="376" width="300" height="54" rx="6" />
     <text class="t" x="506" y="398">Static hosting</text>
@@ -134,7 +134,7 @@
   <text class="d" x="900" y="140">users · sessions · oauth_accounts</text>
   <text class="d" x="900" y="160">records (jsonb) · 11 synced collections</text>
   <text class="d" x="900" y="180">password_resets · ai_usage · reports</text>
-  <text class="d" x="900" y="200">push_subscriptions</text>
+  <text class="d" x="900" y="200">push_subscriptions · api_tokens</text>
   <text class="sub" x="900" y="226">Serverless · AWS US East 2 (Ohio)</text>
 
   <rect class="ext" x="880" y="260" width="290" height="110" rx="10" />

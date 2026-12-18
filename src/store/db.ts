@@ -212,12 +212,7 @@ export interface SettingsRecord {
   adaptiveDifficulty?: boolean;
 }
 
-export const DEFAULT_SETTINGS: SettingsRecord = {
-  key: 'app',
-  activeList: 'neetcode150',
-  dailyNew: 3,
-  language: 'python',
-};
+export { DEFAULT_SETTINGS } from '../lib/defaultSettings';
 
 /** 還沒上傳的本機變更；同一筆資料只留最後一次 */
 export interface OutboxRecord {

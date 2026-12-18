@@ -9,6 +9,7 @@ import { authRoutes, type MailOptions } from './auth/routes';
 import { aiRoutes, type AiOptions } from './ai/routes';
 import type { Database } from './db/client';
 import { errorBody, HttpError, requestGuard, type AppDeps, type AppEnv } from './http';
+import { apiTokenRoutes, personalApiRoutes } from './personalApi/routes';
 import { pushRoutes, type PushOptions } from './push/routes';
 import { reportRoutes } from './reports/routes';
 import { SYNC_LIMITS, type SyncLimits } from './sync/limits';
@@ -83,6 +84,9 @@ export function createApp(options: AppOptions) {
   app.route('/api/ai', aiRoutes(deps, options.ai));
   app.route('/api/reports', reportRoutes(deps, options.adminEmails ?? []));
   app.route('/api/push', pushRoutes(deps, options.push));
+  // 個人 API：用金鑰讀自己的刷題紀錄（docs/api.md）；金鑰在帳號頁管理
+  app.route('/api/v1', personalApiRoutes(deps));
+  app.route('/api/tokens', apiTokenRoutes(deps));
   app.all('/api/*', (c) => c.json(errorBody('not_found', 'Not found'), 404));
 
   if (options.staticDir) {

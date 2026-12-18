@@ -418,6 +418,10 @@ export type ApiErrorCode =
   | 'mail_unavailable'
   | 'invalid_token'
   | 'last_login_method'
+  | 'too_many_tokens'
+  | 'token_expired'
+  | 'insufficient_scope'
+  | 'not_implemented'
   | 'server_error';
 
 export interface ApiErrorBody {
