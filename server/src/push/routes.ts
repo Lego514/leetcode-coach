@@ -6,7 +6,10 @@ import { dayPortions, streakState, type Portions, type StreakState } from '../..
 import type { Database } from '../db/client';
 import { pushSubscriptions, records } from '../db/schema';
 import { HttpError, readJson, requireUser, type AppDeps, type AppEnv } from '../http';
+import { localTime, validTimeZone } from '../time';
 import { isPushService } from './endpoints';
+
+export { localTime };
 
 // 每日提醒：使用者在設定裡選幾點提醒，瀏覽器訂閱推播後把訂閱存在這裡。
 // Render 免費方案閒置會睡，伺服器裡的計時器靠不住，所以由 GitHub Actions 每小時呼叫一次 POST /api/push/send-due（帶 CRON_SECRET），
@@ -33,29 +36,6 @@ export interface PushOptions {
   send: PushSender;
   /** 排程呼叫 send-due 時要帶的密碼；沒設定就不能觸發寄送 */
   cronSecret?: string;
-}
-
-/** 某個時區現在的日期（YYYY-MM-DD）和幾點 */
-export function localTime(now: Date, timeZone: string): { day: string; hour: number } {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return { day: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) };
-}
-
-function validTimeZone(timeZone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function daysBefore(day: string, n: number): string {

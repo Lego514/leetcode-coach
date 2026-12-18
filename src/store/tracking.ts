@@ -2,7 +2,8 @@ import { COLLECTIONS, type Collection } from '../../shared/constants';
 import type { PatternId } from '../data/patterns';
 import { BUILTIN_PROBLEMS } from '../data/problems';
 import { explanationsByProblem } from '../lib/explainProgress';
-import { groupByProblem, progressFromAttempts, retentionOf, targetMinutesOf } from './progress';
+import { buildProgress } from '../lib/dailyPlan';
+import { progressFromAttempts, retentionOf, targetMinutesOf } from './progress';
 import type {
   AttemptRecord,
   BoardRecord,
@@ -291,16 +292,16 @@ export async function practiceTargets(database: CoachDB): Promise<Map<number, nu
 
 /** 全部重算：改了目標記憶率、收到別台裝置改的設定、匯入備份之後 */
 export async function rebuildAllProgress(database: CoachDB): Promise<void> {
-  const retention = retentionOf(await database.settings.get('app'));
-  const targets = await practiceTargets(database);
+  // 跟伺服器算今天的計畫用同一個函式（src/lib/dailyPlan.ts 的 buildProgress）。
   // 整張表讀出來自己分組：iOS 的 WebKit 在某些索引游標上會出錯
-  const groups = groupByProblem(await database.attempts.toArray());
-  const explanations = explanationsByProblem(await database.mocks.toArray());
+  const progress = buildProgress({
+    attempts: await database.attempts.toArray(),
+    mocks: await database.mocks.toArray(),
+    customProblems: await database.customProblems.toArray(),
+    settings: await database.settings.get('app'),
+  });
   await database.progress.clear();
-  for (const [problemId, attempts] of groups) {
-    const record = progressFromAttempts(problemId, attempts, retention, targets.get(problemId), explanations.get(problemId));
-    if (record) await database.progress.put(record);
-  }
+  await database.progress.bulkPut([...progress.values()]);
 }
 
 export async function getSyncState(database: CoachDB): Promise<SyncStateRecord> {

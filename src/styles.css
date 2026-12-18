@@ -6551,6 +6551,94 @@ button.head-item-slot:hover {
   visibility: hidden;
 }
 
+/* ---------- 個人 API 金鑰（帳號頁） ---------- */
+.api-keys {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.api-key {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.api-key:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.api-key-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.api-key-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.api-key-prefix {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.api-key-meta {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.api-key .btn {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.api-key-scopes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.api-key-scopes legend {
+  padding: 0;
+  margin-bottom: 4px;
+  width: 100%;
+}
+
+/* 剛產生的金鑰只顯示一次：用醒目的底色，旁邊就是複製 */
+.api-key-new {
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--pen-soft);
+}
+
+.api-key-copy {
+  display: flex;
+  gap: 8px;
+}
+
+.api-key-copy .input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
 /* ---------- 自己的 AI 金鑰、AI 陪你想 ---------- */
 .own-ai-current {
   margin: 0;

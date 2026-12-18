@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, gt, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import type { Database, Executor } from '../db/client';
 import { passwordResets, sessions, users } from '../db/schema';
+import { revokeAllApiTokens } from '../personalApi/tokens';
 import { hashPassword } from './password';
 import { sessionId } from './sessions';
 
@@ -44,6 +45,8 @@ export async function consumeReset(db: Database, token: string, password: string
     if (!claimed) return null;
     await tx.update(users).set({ passwordHash }).where(eq(users.id, claimed.userId));
     await tx.delete(sessions).where(eq(sessions.userId, claimed.userId));
+    // 帳號可能被別人用過：他產生的個人 API 金鑰也一起作廢
+    await revokeAllApiTokens(tx, claimed.userId, now);
     return claimed.userId;
   });
 }

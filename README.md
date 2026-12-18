@@ -101,6 +101,7 @@ npm test       # unit, API, and two-device sync tests
 - [Development](docs/development.md): commands, tests, Docker
 - [Deploying](docs/deploying.md): Render, Neon, Cloudflare, and the optional services
 - [Data and privacy](docs/privacy.md): what is stored where
+- [Personal API](docs/api.md): read your progress from your own programs, with JSON examples
 
 ## License
 

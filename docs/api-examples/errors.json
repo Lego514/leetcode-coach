@@ -1,0 +1,104 @@
+{
+  "missing key": {
+    "status": 401,
+    "headers": {
+      "www-authenticate": "Bearer realm=\"LeetCode Coach\""
+    },
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Send your key as Authorization: Bearer lcc_…"
+      }
+    }
+  },
+  "wrong or revoked key": {
+    "status": 401,
+    "headers": {
+      "www-authenticate": "Bearer realm=\"LeetCode Coach\", error=\"invalid_token\""
+    },
+    "body": {
+      "error": {
+        "code": "invalid_token",
+        "message": "This key is wrong or has been revoked"
+      }
+    }
+  },
+  "scope not granted": {
+    "status": 403,
+    "headers": {
+      "www-authenticate": "Bearer realm=\"LeetCode Coach\", error=\"insufficient_scope\", scope=\"attempts:read\""
+    },
+    "body": {
+      "error": {
+        "code": "insufficient_scope",
+        "message": "This key does not have the attempts:read scope"
+      }
+    }
+  },
+  "bad time zone": {
+    "status": 400,
+    "headers": {},
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "message": "tz: use an IANA time zone such as America/New_York"
+      }
+    }
+  },
+  "bad cursor": {
+    "status": 400,
+    "headers": {},
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "message": "cursor: use the nextCursor from the previous page"
+      }
+    }
+  },
+  "stats not available yet": {
+    "status": 501,
+    "headers": {},
+    "body": {
+      "error": {
+        "code": "not_implemented",
+        "message": "GET /api/v1/stats is planned for a later version"
+      }
+    }
+  },
+  "expired key": {
+    "status": 401,
+    "headers": {
+      "www-authenticate": "Bearer realm=\"LeetCode Coach\", error=\"invalid_token\""
+    },
+    "body": {
+      "error": {
+        "code": "token_expired",
+        "message": "This key has expired; create a new one in the app"
+      }
+    }
+  },
+  "too many requests": {
+    "status": 429,
+    "headers": {
+      "retry-after": "60"
+    },
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Up to 60 requests a minute per key"
+      }
+    }
+  },
+  "server waking up or down (from the Cloudflare edge)": {
+    "status": 503,
+    "headers": {
+      "retry-after": "30"
+    },
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "The server is waking up or unavailable"
+      }
+    }
+  }
+}

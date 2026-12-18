@@ -13,6 +13,8 @@ src/                 Web app
     tree.ts              Algorithm tree: shape, growth stages, and how each problem looks
     companion.ts         Capybara: growth, head items, today's pose
     explainProgress.ts   Explanation scores over time
+    dailyPlan.ts         Today's plan (reviews, new problems, sprint), shared by the Today page and the personal API
+    activity.ts          What one day's practice was, for the personal API
   store/               Data layer
     db.ts                Dexie schema (v2: sync ids, outbox, sync state; v3: flashcard answers; v4: whiteboards; v5: FSRS rebuild; v6–7: behavioral stories and practice; v8–12: schedule rebuilds after scheduling rule changes)
     actions.ts           Every local write; each one also records a change in the outbox
@@ -34,12 +36,14 @@ server/              API
   src/sync/            Sync endpoint and last-write-wins upserts
   src/ai/              Explanation, follow-up, and behavioral feedback through Claude, quota-limited routes
   src/reports/         Bug reports and the admin inbox
+  src/personalApi/     Personal API: read-only keys, /api/v1/today and /api/v1/attempts (see api.md)
   src/monitoring.ts    Sentry, with personal data kept out
   src/db/              Drizzle schema, database client (PostgreSQL or PGlite), migration runner
   migrations/          Plain SQL migrations, applied in order at startup
   test/                API tests and two-device end-to-end sync tests
-e2e/                 Playwright tests: practice and review, mock interview with a transcript, flashcards, whiteboard, the tree and the capybara, language, sync between two browsers; fake-github.mjs stands in for GitHub
+e2e/                 Playwright tests: practice and review, mock interview with a transcript, flashcards, whiteboard, the tree and the capybara, language, sync between two browsers, personal API keys; fake-github.mjs stands in for GitHub
 scripts/screenshots/ README screenshots from demo data, and the capybara animation
+scripts/fake-personal-api.mjs  A fake personal API serving docs/api-examples/, for testing desktop clients
 ```
 
 On Render, one Node service serves both `/api` and the built web app. On Cloudflare, a Worker (`edge/worker.ts`) serves the same build from the edge, so it never waits for the free Render service to wake, and forwards `/api/*` to Render with cookies, redirects, and the client IP. Either way the browser only talks to its own origin, so the session cookie can be `SameSite=Lax` and the API needs no CORS. In development, Vite proxies `/api` to the API server.
@@ -72,6 +76,7 @@ erDiagram
   users ||--o{ records : "syncs"
   users ||--o{ ai_usage : "uses AI"
   users ||--o{ push_subscriptions : "is reminded on"
+  users ||--o{ api_tokens : "reads with"
   users |o--o{ reports : "files"
 
   users {
@@ -118,6 +123,14 @@ erDiagram
     smallint hour "local hour to remind"
     text time_zone
     date last_sent_day
+  }
+  api_tokens {
+    uuid id PK
+    uuid user_id FK
+    text token_hash UK "SHA-256 of the key"
+    text_array scopes "today:read, attempts:read, stats:read"
+    timestamptz expires_at
+    timestamptz revoked_at
   }
   reports {
     uuid id PK
@@ -231,6 +244,7 @@ erDiagram
 - **Passwords** are hashed with scrypt (N=2^15) and a random salt. A failed login for an unknown email still runs a dummy hash, so response times don't reveal which emails are registered.
 - **Session tokens** are random 256-bit values. The database stores only their SHA-256 hash.
 - **Password reset links** carry a random 256-bit token, also stored only as a SHA-256 hash. A link lasts an hour, only the newest one for an account works, and it works once: the token is claimed with a single `UPDATE … WHERE used_at IS NULL` in the same transaction that changes the password, so two requests sent with the same link at the same moment can't both change it. A reset signs the account out everywhere else.
+- **Personal API keys** (`lcc_` + 256 random bits) are also stored only as a SHA-256 hash and shown once. They are read-only, limited to the scopes chosen when created, expire after 30 to 365 days, can be revoked, and are all revoked by a password reset. The `/api/v1` routes read only the `Authorization: Bearer` header, never the session cookie, and send no CORS headers, so a web page on another site can't use a signed-in visitor's session to read them. Each key gets 60 requests a minute; an IP sending wrong keys is blocked after 20 a minute. Responses leave out notes, transcripts, AI feedback, and the stuck note. Details in [api.md](api.md).
 - **The session cookie** is `HttpOnly` and `SameSite=Lax`. In production it is also `Secure` and uses the `__Host-` prefix. Sessions last 30 days and renew when used.
 - **CSRF**: writes must be `application/json`, which a cross-site browser request can't send without a CORS preflight that this API never grants. Requests from foreign `Origin`s and requests marked `Sec-Fetch-Site: cross-site` are rejected.
 - **Rate limits** apply to registration, to login attempts (per IP, per IP-plus-email, and per email alone, so one account stays protected even against many IPs), to password reset requests (per IP and per email), to reports, to starting a GitHub sign-in, and to bursts of AI requests.

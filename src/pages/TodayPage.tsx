@@ -20,8 +20,6 @@ import { startOfWeek, type Day } from '../lib/dates';
 import { explanationMark } from '../lib/explainProgress';
 import { nextStep, oneExplanationAway } from '../lib/motivation';
 import {
-  capDue,
-  dueProblems,
   finishDay,
   planToTarget,
   practiceAttempts,
@@ -33,8 +31,7 @@ import { useCloud } from '../store/cloud';
 import { retentionOf } from '../store/progress';
 import { updateSettings } from '../store/actions';
 import { loadDemoData, useCanTryDemo } from '../store/demo';
-import { useNewProblemPlan } from '../store/newProblems';
-import { useSprint } from '../store/sprint';
+import { useDailyPlan } from '../store/dailyPlan';
 import type { AttemptMode, AttemptRecord } from '../store/db';
 import { useAttempts, useCardReviews, useCatalog, useMocks, useProgressMap, useRehearsals, useSettings, useToday } from '../store/queries';
 
@@ -106,9 +103,6 @@ export function TodayPage() {
   const cardReviews = useCardReviews();
   const rehearsals = useRehearsals();
   const mocks = useMocks();
-  const sprint = useSprint();
-  /** 衝刺中今天的計畫；面試當天和之後沒有 */
-  const sprintDay = sprint && sprint.daysLeft > 0 ? sprint.plan.days[0] : null;
   const [recording, setRecording] = useState<{ problem: Problem; mode: AttemptMode } | null>(null);
   const [quickRecord, setQuickRecord] = useState(false);
   const [editing, setEditing] = useState<{ problem: Problem; attempt: AttemptRecord } | null>(null);
@@ -117,7 +111,11 @@ export function TodayPage() {
   const extraToday = extra.day === day ? extra.count : 0;
 
   const listName = t.lists.labels[settings.activeList];
-  const plan = useNewProblemPlan(extraToday);
+  // 今天的計畫：複習、新題、衝刺都從這裡來（src/lib/dailyPlan.ts），跟複習頁和 To-Do 的 API 一樣
+  const daily = useDailyPlan({ extraNew: extraToday });
+  /** 衝刺；衝刺中今天的計畫（面試當天和之後沒有） */
+  const { sprint, sprintDay } = daily;
+  const plan = daily.newProblems;
   const { listProblems, picks: newPicks, startedToday, untouched, moreAvailable } = plan;
   // 沒有 LeetCode Premium 的人卡在 Premium 題：還沒決定要不要跳過（設定沒碰過）時，在新題下面問一次
   const askPremium = settings.skipPremium === undefined && newPicks.some((pick) => pick.problem.premium);
@@ -125,12 +123,8 @@ export function TodayPage() {
     void updateSettings({ skipPremium: true });
     toast(t.today.premiumSkipped);
   };
-  const dueNow = useMemo(() => dueProblems(catalog.problems, progress, day), [catalog, progress, day]);
-  // 衝刺時，面試那天會忘記的題目提前到最後幾天複習
-  const pulled = (sprintDay?.pulled ?? []).filter((p) => !dueNow.some((d) => d.id === p.id));
-  // 每天最多複習幾題：最可能忘的先做，其他的留到之後（衝刺提前排的不受影響）
-  const capped = capDue(dueNow, settings.maxReviews, reviewsDoneOn(attempts ?? [], day));
-  const due = pulled.length > 0 ? [...capped.shown, ...pulled] : capped.shown;
+  // 每天最多複習幾題：最可能忘的先做，其他的留到之後；衝刺時面試那天會忘記的題目提前排進來（pulled，不受上限限制）
+  const { pulled, later: dueLater, today: due } = daily.reviews;
   const pulledIds = new Set(pulled.map((p) => p.id));
   const rewrites = due.filter((p) => needsRewrite(progress.get(p.id))).length;
 
@@ -343,7 +337,7 @@ export function TodayPage() {
             title={t.today.dueTitle}
             count={due.length}
             id="due"
-            note={pulled.length > 0 ? t.today.sprint.pulledNote(pulled.length) : capped.later > 0 ? t.today.dueLater(capped.later) : undefined}
+            note={pulled.length > 0 ? t.today.sprint.pulledNote(pulled.length) : dueLater > 0 ? t.today.dueLater(dueLater) : undefined}
             info={rewrites > 0 ? t.today.dueRewrite(rewrites) : undefined}
             actions={
               due.length > 0 ? (

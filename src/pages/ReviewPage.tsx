@@ -14,14 +14,14 @@ import { useI18n } from '../i18n';
 import { diffDays } from '../lib/dates';
 import { languageLabel } from '../lib/languages';
 import { RATINGS, recallOn, schedule, type Rating } from '../lib/srs';
-import { capDue, dueProblems, dueState, needsRewrite, reviewForecast, reviewsDoneOn } from '../lib/stats';
+import { dueState, needsRewrite, reviewForecast } from '../lib/stats';
 import { nextStep } from '../lib/motivation';
 import { recallPercent } from '../lib/tree';
 import { recordAttempt, saveNote } from '../store/actions';
 import type { ProgressRecord } from '../store/db';
-import { useNewProblemPlan } from '../store/newProblems';
+import { useDailyPlan } from '../store/dailyPlan';
 import { retentionOf } from '../store/progress';
-import { useAttempts, useCardReviews, useCatalog, useNote, useProgressMap, useSettings, useToday } from '../store/queries';
+import { useCardReviews, useCatalog, useNote, useProgressMap, useSettings, useToday } from '../store/queries';
 
 export function ReviewPage() {
   const { t, fmt } = useI18n();
@@ -29,7 +29,6 @@ export function ReviewPage() {
   const catalog = useCatalog();
   const { progress, loaded } = useProgressMap();
   const settings = useSettings();
-  const attempts = useAttempts();
   const [skipped, setSkipped] = useState<number[]>([]);
   const [doneCount, setDoneCount] = useState(0);
   // 在清單上點了哪一題，就先做它；從今天頁的「複習」來的（?problem=N）也是
@@ -38,10 +37,9 @@ export function ReviewPage() {
   // 做完今天的上限後，按「再複習 5 題」加上去（只算這次打開的時候）
   const [extra, setExtra] = useState(0);
 
-  const due = useMemo(() => dueProblems(catalog.problems, progress, day), [catalog, progress, day]);
-  const cap = settings.maxReviews === undefined ? undefined : settings.maxReviews + extra;
-  const doneToday = reviewsDoneOn(attempts ?? [], day);
-  const { shown, later } = capDue(due, cap, doneToday);
+  // 到期的題、今天的上限、今天的新題都從今天的計畫來（src/lib/dailyPlan.ts），跟今天頁和 To-Do 的 API 一樣
+  const plan = useDailyPlan({ extraReviews: extra });
+  const { shown, later, cap, doneToday } = plan.reviews;
   // 接下來 7 天：只算題庫裡還有的題目（刪掉的自訂題不算）
   const forecast = reviewForecast(
     catalog.problems.flatMap((p) => progress.get(p.id) ?? []),
@@ -56,9 +54,8 @@ export function ReviewPage() {
   const current = queue[0];
 
   // 複習做完（或本來就沒有要複習的）：接著做今天的第一題新題，或一回合卡片，跟今天頁的「下一步」一樣
-  const newPlan = useNewProblemPlan();
   const cardsToday = (useCardReviews() ?? []).filter((r) => r.day === day).length;
-  const next = nextStep({ due: 0, newProblems: newPlan.picks.map((pick) => pick.problem), cardsToday });
+  const next = nextStep({ due: 0, newProblems: plan.newProblems.picks.map((pick) => pick.problem), cardsToday });
 
   const nextDue = useMemo(() => {
     let min: string | null = null;
