@@ -1,29 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { signUpWithGithub } from './github';
 import { openMoreActions } from './info';
 
 // 個人 API 金鑰：在帳號頁產生、只顯示一次；只帶金鑰（沒有 cookie）就讀得到今天的進度；作廢後馬上讀不到。
-// 測試專用的假帳號，只存在這次測試的資料庫裡
-const password = 'e2e-password-123';
-
-async function register(page: Page, email: string) {
-  await page.goto('/#/account');
-  const account = page.getByRole('region', { name: 'Account & sync' });
-  await account.getByRole('group', { name: 'Sign in or register' }).getByRole('button', { name: 'Register' }).click();
-  await account.getByLabel('Email', { exact: true }).fill(email);
-  await account.getByLabel('Password').fill(password);
-  await account.getByRole('button', { name: 'Create account' }).last().click();
-  await expect(account.getByText(email)).toBeVisible();
-  return account;
-}
+// 帳號用假 GitHub 建立，不用密碼註冊（同一個 IP 每小時只能註冊 10 次，見 e2e/github.ts）。
 
 test('creates a key, reads today with it alone, and revokes it', { tag: '@desktop' }, async ({ page, playwright }) => {
-  const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
   // 沒登入時帳號頁沒有金鑰這一塊
   await page.goto('/#/account');
   await expect(page.getByRole('region', { name: 'Account & sync' })).toBeVisible();
   await expect(page.getByRole('region', { name: /Personal API keys/ })).toHaveCount(0);
 
-  const account = await register(page, email);
+  const { email } = await signUpWithGithub(page);
   await page.goto('/#/problems/1');
   await openMoreActions(page);
   await page.getByRole('button', { name: 'Record without timer' }).click();
@@ -31,7 +19,6 @@ test('creates a key, reads today with it alone, and revokes it', { tag: '@deskto
   await dialog.getByRole('button', { name: /Solved alone/ }).click();
   await dialog.getByRole('button', { name: 'Save', exact: true }).last().click();
   await page.goto('/#/account');
-  await expect(account.getByText('Nothing')).toBeVisible();
 
   const keys = page.getByRole('region', { name: /Personal API keys/ });
   await expect(keys.getByText('No keys yet.')).toBeVisible();
@@ -53,13 +40,18 @@ test('creates a key, reads today with it alone, and revokes it', { tag: '@deskto
   // 桌面的程式：全新的請求，沒有這個瀏覽器的 cookie，只帶金鑰；時區跟瀏覽器一樣，今天才對得上
   const timeZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const desktop = await playwright.request.newContext({ baseURL: new URL(page.url()).origin });
-  const today = await desktop.get(`/api/v1/today?tz=${encodeURIComponent(timeZone)}`, { headers: { authorization: `Bearer ${key}` } });
+  const auth = { authorization: `Bearer ${key}` };
+  // 網頁存檔後 1.5 秒才上傳（src/store/cloud.ts 的 PUSH_DELAY_MS），等這一題到了伺服器再看今天的進度
+  await expect
+    .poll(async () => (await (await desktop.get('/api/v1/attempts', { headers: auth })).json()).items?.length, { timeout: 15_000 })
+    .toBe(1);
+  const today = await desktop.get(`/api/v1/today?tz=${encodeURIComponent(timeZone)}`, { headers: auth });
   expect(today.status()).toBe(200);
   expect(today.headers()['access-control-allow-origin']).toBeUndefined();
   const body = await today.json();
   expect(body).toMatchObject({ apiVersion: 1, timezone: timeZone, activity: { practiced: true, codingPracticed: true, coding: { problems: 1, solo: 1 } } });
   expect(JSON.stringify(body)).not.toContain(email);
-  const attempts = await (await desktop.get('/api/v1/attempts', { headers: { authorization: `Bearer ${key}` } })).json();
+  const attempts = await (await desktop.get('/api/v1/attempts', { headers: auth })).json();
   expect(attempts.items).toEqual([expect.objectContaining({ problemId: 1, title: 'Two Sum', rating: 'solo', deleted: false })]);
   // 只有 cookie、沒有金鑰：讀不到
   expect((await page.request.get('/api/v1/today')).status()).toBe(401);
@@ -72,7 +64,7 @@ test('creates a key, reads today with it alone, and revokes it', { tag: '@deskto
   await expect(page.locator('.toast')).toContainText('Key revoked');
   await expect(keys.getByText('No keys yet.')).toBeVisible();
 
-  const after = await desktop.get('/api/v1/today', { headers: { authorization: `Bearer ${key}` } });
+  const after = await desktop.get('/api/v1/today', { headers: auth });
   expect(after.status()).toBe(401);
   expect((await after.json()).error.code).toBe('invalid_token');
   await desktop.dispose();

@@ -1,19 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { approveOnGithub, githubAccount } from './github';
 
 // 用 GitHub 登入：伺服器和瀏覽器都連到 e2e/fake-github.mjs（假 GitHub），
 // 授權頁直接「按授權」轉回網站。登入要用 Secure cookie，所以只在桌面版 Chromium 跑。
-
-/** 每個測試用自己的 GitHub 帳號，同一台伺服器上不會撞到 */
-function githubAccount() {
-  const n = Date.now() + Math.floor(Math.random() * 1000);
-  return { id: n, login: `octo${n}`, email: `octo${n}@e2e.test` };
-}
-
-/** 在假 GitHub 上選好要用的帳號：之後到授權頁就會直接「按授權」轉回網站 */
-async function approveOnGithub(page: Page, account: ReturnType<typeof githubAccount>) {
-  const encoded = Buffer.from(JSON.stringify(account)).toString('base64url');
-  await page.goto(`http://localhost:4320/as?account=${encoded}`);
-}
 
 test('signs up and back in with GitHub', { tag: '@desktop' }, async ({ page }) => {
   const account = githubAccount();

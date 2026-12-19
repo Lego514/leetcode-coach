@@ -90,6 +90,7 @@ e2e/                 Playwright；fake-github.mjs 是測試用的假 GitHub
 - 每個改動都要有測試：純邏輯寫單元測試（`src/**/*.test.ts`、`server/test/`），畫面流程寫 Playwright（`e2e/`）。
 - **e2e 跑的是正式建置**：Playwright 會用 `npm start` 開 API（port 4310，記憶體 PGlite）和假 GitHub（port 4320），所以改了程式要先 `npm run build:all`，不然測到的是舊版。
 - 需要登入的 e2e 標 `@desktop`：正式模式的 cookie 是 Secure，WebKit 在 http://localhost 不收。
+- **密碼註冊同一個 IP 每小時只能 10 次**（`server/src/auth/routes.ts`），整套 e2e 共用一台伺服器，已經剛好用了 10 次：新的測試只是需要一個帳號時，用 `e2e/github.ts` 的 `signUpWithGithub`（假 GitHub，不算註冊次數），不要再用密碼註冊。登入後的寫入 1.5 秒後才上傳（`PUSH_DELAY_MS`），要從伺服器讀剛存的東西先 `expect.poll` 等它到。
 - **本機的 iPhone 測試不可信**：這台 Windows 電腦的顯示縮放是 125%，模擬的 iPhone 寬度變成 312px，底部分頁列會擋住按鈕，有幾個測試在 main 上也會失敗。iPhone 的結果看 CI（Linux）。截手機畫面用 Chromium 加 390×844、isMobile。
 - 外部服務一律用假的：GitHub 用 `e2e/fake-github.mjs`；白板共用的 WebSocket 用 `page.routeWebSocket`（見 `e2e/board-share.spec.ts`）。注意 `page.route` 攔不到轉址（302）之後的請求。
 - 截圖確認畫面：寫一個暫時的 `e2e/zz-*.tmp.spec.ts` 截圖，用完刪掉。
